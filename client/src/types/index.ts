@@ -71,6 +71,7 @@ export interface Review {
   rating: number;
   text?: string | null;
   author: string;
+  isDemo: boolean;
   createdAt: string;
   editedAt?: string | null;
 }

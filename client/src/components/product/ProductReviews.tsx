@@ -125,6 +125,14 @@ const ProductReviews: React.FC<{ product: Product }> = ({ product }) => {
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                     <Stars value={review.rating} />
                     <span className="font-medium text-white">{isMine ? 'You' : review.author}</span>
+                    {review.isDemo && (
+                      <span
+                        title="Generated for demonstration, not written by a real customer"
+                        className="px-1.5 py-0.5 rounded-md text-xs border border-amber-500/30 bg-amber-500/10 text-amber-400"
+                      >
+                        Demo
+                      </span>
+                    )}
                     <span className="text-xs text-slate-500">
                       {formatDate(review.createdAt)}
                       {review.editedAt && ' · edited'}

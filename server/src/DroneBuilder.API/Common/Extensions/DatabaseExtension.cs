@@ -10,8 +10,9 @@ public static class DatabaseExtension
     {
         bool applyMigrations = app.Configuration.GetValue<bool>("DatabaseInitialization:ApplyMigrations");
         bool seedIdentity = app.Configuration.GetValue<bool>("DatabaseInitialization:SeedIdentity");
+        bool seedDemoData = app.Configuration.GetValue<bool>("DatabaseInitialization:SeedDemoData");
 
-        if (!applyMigrations && !seedIdentity)
+        if (!applyMigrations && !seedIdentity && !seedDemoData)
         {
             return;
         }
@@ -30,6 +31,11 @@ public static class DatabaseExtension
         if (seedIdentity)
         {
             await IdentitySeeder.SeedUsersAsync(services, app.Configuration);
+        }
+
+        if (seedDemoData)
+        {
+            await DemoDataSeeder.SeedAsync(services.GetRequiredService<ApplicationDbContext>());
         }
     }
 }
