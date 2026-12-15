@@ -223,6 +223,20 @@ public class RaceDayQuadsProductParserTests
     }
 
     [Theory]
+    [InlineData("AxisFlying Manta 5 Pro O4 Pro Frame Kit - Squashed X", ProductCategory.Frame)]
+    [InlineData("GEPRC BNF Mark5 6S 5\" Analog Quad - ELRS 2.4GHz", ProductCategory.ReadyToFly)]
+    public void CategoryOf_WhenListedAsReadyToFly_ShouldRecognizeFrameKits(string title, ProductCategory expected)
+    {
+        // Arrange
+        RaceDayQuadsCategorySource readyToFly =
+            RaceDayQuadsCatalog.Categories.First(c => c.Category == ProductCategory.ReadyToFly);
+        var product = new ShopifyProduct(1, title, "h", null, null, null, [], [], []);
+
+        // Act & Assert
+        Assert.Equal(expected, RaceDayQuadsCatalog.CategoryOf(product, readyToFly));
+    }
+
+    [Theory]
     [InlineData("NewBeeDrone INERTIA 5\" FPV Frame Parts - Top Plate", "Frames", true)]
     [InlineData("PlasmaFPV Hyperion SE 5\" Racing Frame Kit", "Frame", false)]
     [InlineData("WREKD Frame Sticker", "WREKD Swag", true)]
