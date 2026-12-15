@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { useAuthStore } from '../../store/authStore';
 import { useCartStore } from '../../store/cartStore';
 import { getCartItems } from '../../api/cart';
 import { signOut } from '../../api/auth';
+import { getSupportUnreadCount } from '../../api/support';
 
 const DroneIcon = () => (
   <svg className="w-7 h-7" viewBox="0 0 32 32" fill="none">
@@ -44,6 +46,12 @@ const Navbar: React.FC = () => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
+  const { data: unreadSupport = 0 } = useQuery({
+    queryKey: ['support', 'unread'],
+    queryFn: getSupportUnreadCount,
+    enabled: user?.role === 'Admin',
+  });
+
   useEffect(() => {
     const handler = () => setScrolled(window.scrollY > 20);
     window.addEventListener('scroll', handler);
@@ -71,7 +79,7 @@ const Navbar: React.FC = () => {
   };
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-    `text-sm font-medium transition-colors duration-200 ${
+    `text-sm font-medium whitespace-nowrap transition-colors duration-200 ${
       isActive ? 'text-cyan-400' : 'text-slate-400 hover:text-white'
     }`;
 
@@ -88,13 +96,17 @@ const Navbar: React.FC = () => {
           {/* Logo */}
           <Link to="/" id="nav-logo" className="flex items-center gap-2 group">
             <DroneIcon />
-            <span className="font-orbitron font-bold text-lg text-white group-hover:text-cyan-400 transition-colors">
+            <span
+              className={`font-orbitron font-bold text-lg text-white group-hover:text-cyan-400 transition-colors ${
+                user?.role === 'Admin' ? 'lg:hidden xl:inline' : ''
+              }`}
+            >
               DRONE<span className="text-cyan-400">BUILDER</span>
             </span>
           </Link>
 
           {/* Desktop Nav */}
-          <nav className="hidden lg:flex items-center gap-4 xl:gap-6">
+          <nav className="hidden lg:flex items-center gap-3 xl:gap-6">
             <NavLink to="/" id="nav-home" className={navLinkClass} end>Catalog</NavLink>
             <NavLink to="/builder" id="nav-builder" className={navLinkClass}>Builder</NavLink>
             {user?.role === 'Admin' && (
@@ -110,6 +122,14 @@ const Navbar: React.FC = () => {
                 </NavLink>
                 <NavLink to="/admin/orders" id="nav-admin-orders" className={navLinkClass}>
                   Manage Orders
+                </NavLink>
+                <NavLink to="/admin/support" id="nav-admin-support" className={navLinkClass}>
+                  Support
+                  {unreadSupport > 0 && (
+                    <span className="ml-1.5 inline-flex min-w-4.5 h-4.5 px-1 items-center justify-center rounded-full bg-red-500 text-white text-[11px] font-bold">
+                      {unreadSupport > 9 ? '9+' : unreadSupport}
+                    </span>
+                  )}
                 </NavLink>
               </>
             )}
@@ -130,7 +150,7 @@ const Navbar: React.FC = () => {
                   to="/builds"
                   id="nav-builds"
                   className={({ isActive }) =>
-                    `hidden sm:block text-sm font-medium transition-colors ${
+                    `hidden sm:block text-sm font-medium whitespace-nowrap transition-colors ${
                       isActive ? 'text-cyan-400' : 'text-slate-400 hover:text-white'
                     }`
                   }
@@ -141,7 +161,7 @@ const Navbar: React.FC = () => {
                   to="/orders"
                   id="nav-orders"
                   className={({ isActive }) =>
-                    `hidden sm:block text-sm font-medium transition-colors ${
+                    `hidden sm:block text-sm font-medium whitespace-nowrap transition-colors ${
                       isActive ? 'text-cyan-400' : 'text-slate-400 hover:text-white'
                     }`
                   }
@@ -149,11 +169,11 @@ const Navbar: React.FC = () => {
                   Orders
                 </NavLink>
                 <div className="hidden sm:flex items-center gap-2 pl-2 border-l border-white/10">
-                  <span className="hidden xl:block text-xs text-slate-500 max-w-[120px] truncate">
+                  <span className="hidden 2xl:block text-xs text-slate-500 max-w-[120px] truncate">
                     {user.email}
                   </span>
                   {user.role === 'Admin' && (
-                    <span className="text-xs px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-400 border border-violet-500/30 font-medium">
+                    <span className="lg:hidden xl:inline text-xs px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-400 border border-violet-500/30 font-medium">
                       Admin
                     </span>
                   )}
@@ -238,6 +258,9 @@ const Navbar: React.FC = () => {
                 </NavLink>
                 <NavLink to="/admin/orders" className={navLinkClass} onClick={() => setMenuOpen(false)}>
                   <div className="py-2">Manage Orders</div>
+                </NavLink>
+                <NavLink to="/admin/support" className={navLinkClass} onClick={() => setMenuOpen(false)}>
+                  <div className="py-2">Support{unreadSupport > 0 && ` (${unreadSupport})`}</div>
                 </NavLink>
               </>
             )}

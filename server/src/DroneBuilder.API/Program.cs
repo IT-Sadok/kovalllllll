@@ -1,6 +1,8 @@
 using DroneBuilder.API.Common.Extensions;
 using DroneBuilder.API.Common.Middleware;
+using DroneBuilder.API.Hubs;
 using DroneBuilder.Application;
+using DroneBuilder.Application.Common.Abstractions;
 using DroneBuilder.Infrastructure;
 using Microsoft.AspNetCore.HttpOverrides;
 
@@ -24,6 +26,9 @@ public abstract class Program
             .AddAuth(builder.Configuration);
 
         builder.Services.AddRateLimitingConfig(builder.Configuration);
+
+        builder.Services.AddSignalR();
+        builder.Services.AddSingleton<ISupportNotifier, SupportNotifier>();
 
         bool trustForwardedHeaders = builder.Configuration.GetValue<bool>("ForwardedHeaders:Enabled");
 

@@ -1,6 +1,8 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
+import { useSupportConnection } from '../../hooks/useSupportConnection';
+import SupportWidget from '../support/SupportWidget';
 import Navbar from './Navbar';
 
 interface LayoutProps {
@@ -8,6 +10,8 @@ interface LayoutProps {
 }
 
 const Layout: React.FC<LayoutProps> = ({ children }) => {
+  useSupportConnection();
+
   return (
     <div className="min-h-screen flex flex-col" style={{ background: 'var(--color-bg)' }}>
       <Navbar />
@@ -31,6 +35,10 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
           </div>
         </div>
       </footer>
+
+      <div className="fixed z-40 bottom-5 right-5 flex gap-3">
+        <SupportWidget />
+      </div>
 
       <Toaster
         position="top-right"

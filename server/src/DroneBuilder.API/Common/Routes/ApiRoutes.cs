@@ -50,6 +50,22 @@ public abstract class ApiRoutes
         public const string Delete = Base + "/reviews/{reviewId:guid}";
     }
 
+    public static class Support
+    {
+        private const string BaseRoute = Base + "/support";
+        private const string ConversationRoute = BaseRoute + "/conversations/{conversationId:guid}";
+        public const string Hub = BaseRoute + "/hub";
+        public const string MyChat = BaseRoute + "/chat";
+        public const string SendMessage = MyChat + "/messages";
+        public const string MarkMyChatRead = MyChat + "/read";
+        public const string GetConversations = BaseRoute + "/conversations";
+        public const string GetUnreadCount = BaseRoute + "/conversations/unread-count";
+        public const string GetConversation = ConversationRoute;
+        public const string Reply = ConversationRoute + "/messages";
+        public const string MarkRead = ConversationRoute + "/read";
+        public const string Close = ConversationRoute + "/close";
+    }
+
     public static class Imports
     {
         private const string BaseRoute = Base + "/imports";

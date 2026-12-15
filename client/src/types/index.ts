@@ -76,6 +76,39 @@ export interface Review {
   editedAt?: string | null;
 }
 
+export interface SupportMessage {
+  id: string;
+  fromAdmin: boolean;
+  text: string;
+  productId?: string | null;
+  productName?: string | null;
+  createdAt: string;
+}
+
+export interface SupportChat {
+  customerEmail: string;
+  isClosed: boolean;
+  unreadCount: number;
+  messages: SupportMessage[];
+}
+
+export interface SupportConversation {
+  id: string;
+  customerEmail: string;
+  isClosed: boolean;
+  unreadCount: number;
+  lastMessage: string;
+  lastMessageFromAdmin: boolean;
+  lastMessageAt: string;
+}
+
+export interface SupportMessageSent {
+  conversationId: string;
+  customerEmail: string;
+  fromAdmin: boolean;
+  text: string;
+}
+
 export interface MyReview {
   canReview: boolean;
   review?: Review | null;

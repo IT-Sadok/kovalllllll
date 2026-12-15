@@ -13,6 +13,7 @@ public static class RateLimitingExtension
 {
     public const string LoginPolicy = "LoginPolicy";
     public const string EmailPolicy = "EmailPolicy";
+    public const string SupportPolicy = "SupportPolicy";
 
     public static IServiceCollection AddRateLimitingConfig(this IServiceCollection services, IConfiguration configuration)
     {
@@ -25,6 +26,11 @@ public static class RateLimitingExtension
 
         services.AddOptions<RateLimitPolicyOptions>(EmailPolicy)
             .Bind(configuration.GetSection("RateLimiting:Email"))
+            .ValidateFluentValidation()
+            .ValidateOnStart();
+
+        services.AddOptions<RateLimitPolicyOptions>(SupportPolicy)
+            .Bind(configuration.GetSection("RateLimiting:Support"))
             .ValidateFluentValidation()
             .ValidateOnStart();
 
@@ -58,6 +64,7 @@ public static class RateLimitingExtension
             {
                 options.AddPolicy(LoginPolicy, context => CreatePerIpLimiter(context, policyOptions.Get(LoginPolicy)));
                 options.AddPolicy(EmailPolicy, context => CreatePerIpLimiter(context, policyOptions.Get(EmailPolicy)));
+                options.AddPolicy(SupportPolicy, context => CreatePerIpLimiter(context, policyOptions.Get(SupportPolicy)));
             });
 
         return services;

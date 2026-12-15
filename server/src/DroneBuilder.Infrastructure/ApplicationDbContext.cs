@@ -36,6 +36,8 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
     public DbSet<Build> Builds { get; set; }
     public DbSet<BuildItem> BuildItems { get; set; }
     public DbSet<Review> Reviews { get; set; }
+    public DbSet<SupportConversation> SupportConversations { get; set; }
+    public DbSet<SupportMessage> SupportMessages { get; set; }
     public DbSet<Warehouse> Warehouses { get; set; }
     public DbSet<WarehouseItem> WarehouseItems { get; set; }
 }

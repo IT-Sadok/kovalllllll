@@ -1,0 +1,13 @@
+namespace DroneBuilder.Domain.Entities;
+
+public class SupportConversation
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid UserId { get; set; }
+    public User? User { get; set; }
+    public bool IsClosed { get; set; }
+    public DateTime LastMessageAt { get; set; } = DateTime.UtcNow;
+    public DateTime? CustomerReadAt { get; set; }
+    public DateTime? AdminReadAt { get; set; }
+    public ICollection<SupportMessage> Messages { get; set; } = [];
+}

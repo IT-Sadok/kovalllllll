@@ -7,6 +7,7 @@ import PageSpinner from './components/ui/PageSpinner';
 import { useAuthStore } from './store/authStore';
 import { useCartStore } from './store/cartStore';
 import { useBuilderStore } from './store/builderStore';
+import { useSupportStore } from './store/supportStore';
 
 // Pages
 import HomePage from './pages/HomePage';
@@ -26,6 +27,7 @@ const AdminProductAttributesPage = lazy(() => import('./pages/admin/AdminProduct
 const AdminProductSpecPage = lazy(() => import('./pages/admin/AdminProductSpecPage'));
 const AdminImportPage = lazy(() => import('./pages/admin/AdminImportPage'));
 const AdminOrdersPage = lazy(() => import('./pages/admin/AdminOrdersPage'));
+const AdminSupportPage = lazy(() => import('./pages/admin/AdminSupportPage'));
 
 const queryClient = new QueryClient({
   mutationCache: new MutationCache({
@@ -59,6 +61,7 @@ function App() {
           queryClient.clear();
           useCartStore.getState().setItemCount(0);
           useBuilderStore.setState({ saved: null });
+          useSupportStore.getState().setOpen(false);
         }
       }),
     [],
@@ -113,6 +116,9 @@ function App() {
               } />
               <Route path="/admin/orders" element={
                 <PrivateRoute requireAdmin><AdminOrdersPage /></PrivateRoute>
+              } />
+              <Route path="/admin/support" element={
+                <PrivateRoute requireAdmin><AdminSupportPage /></PrivateRoute>
               } />
 
               {/* Fallback */}
