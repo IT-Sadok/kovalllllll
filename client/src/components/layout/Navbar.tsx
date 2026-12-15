@@ -78,7 +78,7 @@ const Navbar: React.FC = () => {
   return (
     <header
       className={`fixed top-0 left-0 right-0 z-40 transition-all duration-300 ${
-        scrolled
+        scrolled || menuOpen
           ? 'bg-[#080b14]/90 backdrop-blur-xl border-b border-[rgba(0,212,255,0.08)]'
           : 'bg-transparent'
       }`}
@@ -148,7 +148,7 @@ const Navbar: React.FC = () => {
                 >
                   Orders
                 </NavLink>
-                <div className="flex items-center gap-2 pl-2 border-l border-white/10">
+                <div className="hidden sm:flex items-center gap-2 pl-2 border-l border-white/10">
                   <span className="hidden xl:block text-xs text-slate-500 max-w-[120px] truncate">
                     {user.email}
                   </span>
@@ -171,14 +171,14 @@ const Navbar: React.FC = () => {
                 <Link
                   to="/login"
                   id="nav-login"
-                  className="text-sm text-slate-400 hover:text-white transition-colors"
+                  className="text-sm text-slate-400 hover:text-white transition-colors whitespace-nowrap"
                 >
                   Sign In
                 </Link>
                 <Link
                   to="/register"
                   id="nav-register"
-                  className="text-sm px-4 py-1.5 rounded-lg bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/20 transition-all duration-200"
+                  className="hidden sm:block text-sm px-4 py-1.5 rounded-lg bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/20 transition-all duration-200"
                 >
                   Register
                 </Link>
@@ -190,6 +190,7 @@ const Navbar: React.FC = () => {
               className="lg:hidden text-slate-400 hover:text-white transition-colors"
               onClick={() => setMenuOpen(!menuOpen)}
               id="nav-mobile-toggle"
+              aria-label="Menu"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 {menuOpen ? (
@@ -239,6 +240,18 @@ const Navbar: React.FC = () => {
                   <div className="py-2">Manage Orders</div>
                 </NavLink>
               </>
+            )}
+            {user ? (
+              <button
+                onClick={handleLogout}
+                className="block py-2 text-sm font-medium text-slate-400 hover:text-red-400 transition-colors cursor-pointer"
+              >
+                Logout
+              </button>
+            ) : (
+              <NavLink to="/register" className={navLinkClass} onClick={() => setMenuOpen(false)}>
+                <div className="py-2">Register</div>
+              </NavLink>
             )}
           </div>
         )}

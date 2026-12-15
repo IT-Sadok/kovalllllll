@@ -159,10 +159,10 @@ export const formatSpecValue = (field: SpecField, value: unknown): string => {
   return String(value);
 };
 
-export const specSummary = (spec: ComponentSpec): string => {
+export const specSummary = (spec: ComponentSpec, omit: string[] = []): string => {
   const values = spec as Record<string, unknown>;
   return SPEC_FIELDS[spec.type]
-    .filter((field) => field.key !== 'maxCells')
+    .filter((field) => field.key !== 'maxCells' && !omit.includes(field.key))
     .map((field) => {
       const value = values[field.key];
       if (value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0)) return null;

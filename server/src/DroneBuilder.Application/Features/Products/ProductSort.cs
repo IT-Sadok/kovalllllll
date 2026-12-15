@@ -7,5 +7,6 @@ public enum ProductSort
 {
     Name = 0,
     PriceAsc = 1,
-    PriceDesc = 2
+    PriceDesc = 2,
+    InStockFirst = 3
 }

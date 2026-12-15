@@ -49,8 +49,10 @@ public class ProductRepository(ApplicationDbContext dbContext) : IProductReposit
 
         if (!string.IsNullOrWhiteSpace(filter.Name))
         {
-            string name = filter.Name.Trim().ToLower();
-            query = query.Where(p => p.Name.ToLower().Contains(name));
+            foreach (string word in filter.Name.ToLower().Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            {
+                query = query.Where(p => p.Name.ToLower().Contains(word));
+            }
         }
 
         if (filter.MinPrice.HasValue)
@@ -103,6 +105,10 @@ public class ProductRepository(ApplicationDbContext dbContext) : IProductReposit
         {
             ProductSort.PriceAsc => query.OrderBy(p => p.Price).ThenBy(p => p.Name),
             ProductSort.PriceDesc => query.OrderByDescending(p => p.Price).ThenBy(p => p.Name),
+            ProductSort.InStockFirst => query
+                .OrderByDescending(p => dbContext.WarehouseItems.Any(w => w.Quantity > 0 && !w.Product!.IsDeleted &&
+                    (w.ProductId == p.Id || (p.GroupId != null && w.Product.GroupId == p.GroupId))))
+                .ThenBy(p => p.Name),
             _ => query.OrderBy(p => p.Name)
         };
 
