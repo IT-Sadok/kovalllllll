@@ -304,7 +304,7 @@ public class AddItemToCartCommandHandlerTests
         Assert.True(result.HasError<BadRequestError>());
 
         Assert.Equal(
-            $"Not enough stock. Available: {availableQuantity}, requested: {ValidQuantity}.",
+            "Not enough items in stock.",
             result.Errors[0].Message);
 
         Assert.Equal(availableQuantity, warehouseItem.Quantity);

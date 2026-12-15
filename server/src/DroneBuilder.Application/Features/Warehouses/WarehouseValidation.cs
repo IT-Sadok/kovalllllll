@@ -30,7 +30,7 @@ public class WarehouseValidation
 
         if (warehouseItem.Quantity < requested)
         {
-            return Result.Fail(new BadRequestError($"Not enough stock. Available: {warehouseItem.Quantity}, requested: {requested}."));
+            return Result.Fail(new BadRequestError("Not enough items in stock."));
         }
 
         return Result.Ok();

@@ -108,7 +108,7 @@ public class AddItemsToCartCommandHandlerTests
 
         // Assert
         Assert.True(result.HasError<BadRequestError>());
-        Assert.Contains("Motor (available 3, requested 4)", result.Errors[0].Message);
+        Assert.Equal("Not enough stock for: Motor.", result.Errors[0].Message);
         Assert.Equal(10, _frameStock.Quantity);
         await _cartRepository.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }

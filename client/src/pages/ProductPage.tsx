@@ -44,13 +44,16 @@ const ProductPage: React.FC = () => {
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, [shownKey]);
 
+  const stock = product?.stockQuantity ?? 0;
+  const amount = Math.min(quantity, stock);
+
   const handleAddToCart = () => {
     if (!user) {
       toast.error('Please sign in to add items to cart');
       navigate('/login');
       return;
     }
-    addToCartMutation.mutate({ productId: id!, productName: product?.name ?? 'item', quantity });
+    addToCartMutation.mutate({ productId: id!, productName: product?.name ?? 'item', quantity: amount });
   };
 
   const { buildSlot, slotPart, inBuild, addToBuild } = useAddToBuild(product);
@@ -224,7 +227,7 @@ const ProductPage: React.FC = () => {
                   </span>
                 ) : (
                   <span className="px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-medium">
-                    In Stock ({product?.stockQuantity})
+                    In Stock{user?.role === 'Admin' && ` (${stock})`}
                   </span>
                 )}
               </div>
@@ -233,21 +236,21 @@ const ProductPage: React.FC = () => {
               <div className="flex flex-wrap items-center gap-4 pt-2">
                 <div className={`flex items-center rounded-xl border border-[rgba(0,212,255,0.2)] overflow-hidden ${product?.stockQuantity === 0 ? 'opacity-50 pointer-events-none' : ''}`}>
                   <button
-                    onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                    disabled={product?.stockQuantity === 0}
+                    onClick={() => setQuantity(amount - 1)}
+                    disabled={amount <= 1}
                     id="qty-decrease"
-                    className="w-10 h-10 flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/5 transition-all cursor-pointer"
+                    className="w-10 h-10 flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/5 disabled:opacity-30 disabled:pointer-events-none transition-all cursor-pointer"
                   >
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
                     </svg>
                   </button>
-                  <span className="w-10 text-center text-white font-medium">{product?.stockQuantity === 0 ? 0 : quantity}</span>
+                  <span className="w-10 text-center text-white font-medium">{amount}</span>
                   <button
-                    onClick={() => setQuantity((q) => q + 1)}
-                    disabled={product?.stockQuantity === 0}
+                    onClick={() => setQuantity(amount + 1)}
+                    disabled={amount >= stock}
                     id="qty-increase"
-                    className="w-10 h-10 flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/5 transition-all cursor-pointer"
+                    className="w-10 h-10 flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/5 disabled:opacity-30 disabled:pointer-events-none transition-all cursor-pointer"
                   >
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
