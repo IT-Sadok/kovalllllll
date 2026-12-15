@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
@@ -6,9 +6,16 @@ import { getProduct } from '../api/products';
 import { useAddToBuild } from '../hooks/useAddToBuild';
 import { useAddToCart } from '../hooks/useAddToCart';
 import { useAuthStore } from '../store/authStore';
+import RelatedProducts from '../components/product/RelatedProducts';
 import Skeleton from '../components/ui/Skeleton';
 import Button from '../components/ui/Button';
-import { CATEGORY_LABELS, SPEC_FIELDS, formatSpecValue } from '../utils/componentSpecs';
+import { CATEGORY_LABELS, specRows } from '../utils/componentSpecs';
+import { formatMoney } from '../utils/money';
+
+const KEY_SPECS_COUNT = 6;
+const KEY_SPEC_MAX_LENGTH = 40;
+
+const normalizeValue = (value: string) => value.toLowerCase().replaceAll('–', '-').replaceAll('×', 'x').replace(/\s/g, '');
 
 const ProductPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -24,6 +31,18 @@ const ProductPage: React.FC = () => {
     queryFn: () => getProduct(id!),
     enabled: !!id,
   });
+
+  const productKey = product?.group?.id ?? product?.id;
+  const [shownKey, setShownKey] = useState(productKey);
+  if (productKey && productKey !== shownKey) {
+    setShownKey(productKey);
+    setSelectedImage(0);
+    setQuantity(1);
+  }
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [shownKey]);
 
   const handleAddToCart = () => {
     if (!user) {
@@ -45,17 +64,17 @@ const ProductPage: React.FC = () => {
     );
   }
 
-  const spec = product?.spec;
-  const specRows: [string, string][] = [
-    ...(product?.manufacturer ? [['Manufacturer', product.manufacturer] as [string, string]] : []),
+  const mainRows: [string, string][] = [
+    ...(product?.spec ? specRows(product.spec) : []),
     ...(product?.weightGrams ? [['Weight', `${product.weightGrams} g`] as [string, string]] : []),
-    ...(spec
-      ? SPEC_FIELDS[spec.type].map(
-          (field) => [field.label, formatSpecValue(field, (spec as Record<string, unknown>)[field.key])] as [string, string],
-        )
-      : []),
-    ...(product?.attributes ?? []).map((a) => [a.name, a.value] as [string, string]),
+    ...(product?.manufacturer ? [['Manufacturer', product.manufacturer] as [string, string]] : []),
   ];
+  const attributeRows = (product?.attributes ?? []).map((a) => [a.name, a.value] as [string, string]);
+  const rows = [...mainRows, ...attributeRows];
+  const mainValues = mainRows.map(([, value]) => normalizeValue(value));
+  const keyRows = [...mainRows, ...attributeRows.filter(([, value]) => !mainValues.includes(normalizeValue(value)))]
+    .filter(([, value]) => value.length <= KEY_SPEC_MAX_LENGTH)
+    .slice(0, KEY_SPECS_COUNT);
   const sortedImages = [...(product?.images ?? [])].sort((a, b) => (a.isPrimary === b.isPrimary ? 0 : a.isPrimary ? -1 : 1));
 
   const nextImage = () => {
@@ -154,7 +173,7 @@ const ProductPage: React.FC = () => {
         </div>
 
         {/* Right: Details */}
-        <div className="space-y-6">
+        <div className="space-y-6 min-w-0">
           {loadingProduct ? (
             <div className="space-y-3">
               <Skeleton className="h-8 w-3/4" />
@@ -164,11 +183,11 @@ const ProductPage: React.FC = () => {
           ) : (
             <>
               {product?.category && (
-                <span className="text-xs px-2.5 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 font-medium">
+                <span className="inline-block text-xs px-2.5 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 font-medium">
                   {CATEGORY_LABELS[product.category]}
                 </span>
               )}
-              <h1 className="text-2xl sm:text-3xl font-bold text-white font-orbitron wrap-anywhere">{product?.group?.name ?? product?.name}</h1>
+              <h1 className="text-2xl sm:text-3xl font-bold text-white font-orbitron wrap-anywhere">{(product?.group?.name ?? product?.name)?.replaceAll('/', '/\u200B')}</h1>
               {product?.group?.variants && product.group.variants.length > 1 && (
                 <div className="space-y-2" id="product-variants">
                   <p className="text-xs text-slate-400 uppercase tracking-wider">Variant</p>
@@ -195,20 +214,9 @@ const ProductPage: React.FC = () => {
                   </div>
                 </div>
               )}
-              {product?.sourceUrl && (
-                <a
-                  href={product.sourceUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  id="product-source-link"
-                  className="inline-block text-xs text-slate-500 hover:text-cyan-400 transition-colors"
-                >
-                  Product data: RaceDayQuads ↗
-                </a>
-              )}
               <div className="flex items-center gap-3">
                 <div className="text-4xl font-black text-cyan-400 font-orbitron">
-                  ${product?.price.toLocaleString()}
+                  {product && formatMoney(product.price)}
                 </div>
                 {product?.stockQuantity === 0 ? (
                   <span className="px-3 py-1 rounded-full bg-red-500/10 border border-red-500/20 text-red-400 text-[10px] font-bold uppercase tracking-widest font-orbitron">
@@ -222,7 +230,7 @@ const ProductPage: React.FC = () => {
               </div>
 
               {/* Quantity + Add to cart */}
-              <div className="flex items-center gap-4 pt-2">
+              <div className="flex flex-wrap items-center gap-4 pt-2">
                 <div className={`flex items-center rounded-xl border border-[rgba(0,212,255,0.2)] overflow-hidden ${product?.stockQuantity === 0 ? 'opacity-50 pointer-events-none' : ''}`}>
                   <button
                     onClick={() => setQuantity((q) => Math.max(1, q - 1))}
@@ -252,7 +260,7 @@ const ProductPage: React.FC = () => {
                   disabled={product?.stockQuantity === 0}
                   size="lg"
                   variant={product?.stockQuantity === 0 ? 'ghost' : 'primary'}
-                  className="flex-1"
+                  className="flex-1 min-w-fit whitespace-nowrap"
                   id="product-add-to-cart"
                   icon={
                     !adding && product?.stockQuantity !== 0 && (
@@ -264,48 +272,59 @@ const ProductPage: React.FC = () => {
                 >
                   {product?.stockQuantity === 0 ? 'Temporarily Unavailable' : 'Add to Cart'}
                 </Button>
+                {buildSlot && (
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    onClick={addToBuild}
+                    disabled={inBuild}
+                    className="flex-1 min-w-fit whitespace-nowrap"
+                    id="product-add-to-build"
+                  >
+                    {inBuild ? 'In your build' : slotPart ? `Swap into build as ${CATEGORY_LABELS[buildSlot].toLowerCase()}` : 'Add to build'}
+                  </Button>
+                )}
               </div>
-              {buildSlot && (
-                <Button
-                  variant="outline"
-                  fullWidth
-                  onClick={addToBuild}
-                  disabled={inBuild}
-                  id="product-add-to-build"
+              {keyRows.length > 0 && (
+                <dl className="grid grid-cols-2 md:grid-cols-3 gap-3" id="product-key-specs">
+                  {keyRows.map(([label, value], index) => (
+                    <div key={index} className="rounded-xl border border-white/5 bg-white/[0.03] px-4 py-3">
+                      <dt className="text-xs text-slate-400">{label}</dt>
+                      <dd className="text-sm font-medium text-white mt-1 wrap-anywhere">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+              {product && <RelatedProducts key={product.id} product={product} />}
+              {product?.sourceUrl && (
+                <a
+                  href={product.sourceUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  id="product-source-link"
+                  className="inline-block text-xs text-slate-500 hover:text-cyan-400 transition-colors"
                 >
-                  {inBuild ? 'In your build' : slotPart ? `Swap into build as ${CATEGORY_LABELS[buildSlot].toLowerCase()}` : 'Add to build'}
-                </Button>
+                  Product data: RaceDayQuads ↗
+                </a>
               )}
             </>
           )}
-
-          {/* Specifications */}
-          <div className="glass-card p-5">
-            <h2 className="text-sm font-semibold text-white mb-4 flex items-center gap-2">
-              <svg className="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-              </svg>
-              Specifications
-            </h2>
-            {loadingProduct ? (
-              <div className="space-y-2">
-                <Skeleton className="h-4 w-full" count={4} />
-              </div>
-            ) : specRows.length > 0 ? (
-              <div className="divide-y divide-white/5">
-                {specRows.map(([label, value]) => (
-                  <div key={label} className="flex justify-between py-2.5 text-sm">
-                    <span className="text-slate-400">{label}</span>
-                    <span className="text-white text-right max-w-[60%]">{value}</span>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="text-slate-500 text-sm">No specifications available.</p>
-            )}
-          </div>
         </div>
       </div>
+
+      {rows.length > keyRows.length && (
+        <section className="glass-card p-5 sm:p-6 mt-12" id="product-specs">
+          <h2 className="text-lg font-semibold text-white mb-4">Specifications</h2>
+          <dl className="lg:columns-2 gap-x-12">
+            {rows.map(([label, value], index) => (
+              <div key={index} className="grid grid-cols-[2fr_3fr] gap-4 py-2.5 text-sm border-b border-white/5 break-inside-avoid">
+                <dt className="text-slate-400">{label}</dt>
+                <dd className="text-white wrap-anywhere">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
     </div>
   );
 };

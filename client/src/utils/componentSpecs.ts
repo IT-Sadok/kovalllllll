@@ -159,17 +159,30 @@ export const formatSpecValue = (field: SpecField, value: unknown): string => {
   return String(value);
 };
 
+const hasValue = (value: unknown) =>
+  value !== null && value !== undefined && value !== '' && !(Array.isArray(value) && value.length === 0);
+
+const cellRange = ({ minCells, maxCells }: Record<string, unknown>) =>
+  minCells === maxCells ? `${minCells}S` : `${minCells}–${maxCells}S`;
+
+export const specRows = (spec: ComponentSpec): [string, string][] => {
+  const values = spec as Record<string, unknown>;
+  return SPEC_FIELDS[spec.type]
+    .filter((field) => field.key !== 'maxCells' && hasValue(values[field.key]))
+    .map((field) =>
+      field.key === 'minCells' ? ['Cells', cellRange(values)] : [field.label, formatSpecValue(field, values[field.key])],
+    );
+};
+
 export const specSummary = (spec: ComponentSpec, omit: string[] = []): string => {
   const values = spec as Record<string, unknown>;
   return SPEC_FIELDS[spec.type]
-    .filter((field) => field.key !== 'maxCells' && !omit.includes(field.key))
+    .filter((field) => field.key !== 'maxCells' && !omit.includes(field.key) && hasValue(values[field.key]))
     .map((field) => {
       const value = values[field.key];
-      if (value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0)) return null;
-      if (field.key === 'minCells') return value === values.maxCells ? `${value}S` : `${value}–${values.maxCells}S`;
+      if (field.key === 'minCells') return cellRange(values);
       if (field.kind === 'enumList' || (field.kind === 'number' && !field.unit)) return `${field.label} ${formatSpecValue(field, value)}`;
       return formatSpecValue(field, value);
     })
-    .filter((part) => part !== null)
     .join(' · ');
 };
