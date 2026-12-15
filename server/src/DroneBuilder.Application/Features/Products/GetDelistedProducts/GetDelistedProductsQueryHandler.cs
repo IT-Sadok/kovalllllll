@@ -13,7 +13,7 @@ public class GetDelistedProductsQueryHandler(IProductRepository productRepositor
         CancellationToken cancellationToken)
     {
         PagedResult<Product> products =
-            await productRepository.GetDelistedProductsAsync(query.Pagination, cancellationToken);
+            await productRepository.GetDelistedProductsAsync(query.Pagination, query.Name, cancellationToken);
 
         return Result.Ok(new PagedResult<ProductModel>
         {
@@ -25,4 +25,4 @@ public class GetDelistedProductsQueryHandler(IProductRepository productRepositor
     }
 }
 
-public record GetDelistedProductsQuery(PaginationParams Pagination);
+public record GetDelistedProductsQuery(PaginationParams Pagination, string? Name);

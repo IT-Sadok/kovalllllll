@@ -1,17 +1,7 @@
 namespace DroneBuilder.Application.Common.Pagination;
 
-public class PaginationParams
+public class PaginationParams(int page = 1, int pageSize = 20)
 {
-    public PaginationParams()
-    {
-    }
-
-    public PaginationParams(int page, int pageSize)
-    {
-        Page = page;
-        PageSize = pageSize;
-    }
-
-    public int Page { get; set; } = 1;
-    public int PageSize { get; set; } = 20;
+    public int Page { get; set; } = page;
+    public int PageSize { get; set; } = pageSize;
 }

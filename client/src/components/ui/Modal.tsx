@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 
 interface ModalProps {
   isOpen: boolean;
@@ -36,7 +37,7 @@ const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, size = 
 
   if (!isOpen) return null;
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
       aria-modal="true"
@@ -52,13 +53,14 @@ const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, size = 
       <div
         className={`
           relative w-full ${sizeClasses[size]}
+          max-h-[calc(100dvh-2rem)] flex flex-col
           glass-card p-6 shadow-2xl
           animate-[fadeIn_0.2s_ease_forwards]
         `}
       >
         {/* Header */}
         {title && (
-          <div className="flex items-center justify-between mb-5 pb-4 border-b border-[rgba(0,212,255,0.12)]">
+          <div className="flex shrink-0 items-center justify-between mb-5 pb-4 border-b border-[rgba(0,212,255,0.12)]">
             <h2 className="text-lg font-semibold text-white">{title}</h2>
             <button
               onClick={onClose}
@@ -71,9 +73,10 @@ const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, size = 
             </button>
           </div>
         )}
-        {children}
+        <div className="min-h-0 overflow-y-auto -m-1 p-1">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

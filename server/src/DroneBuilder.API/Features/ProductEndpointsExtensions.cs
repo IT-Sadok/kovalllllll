@@ -46,13 +46,12 @@ public static class ProductEndpointsExtensions
             .RequireAuthorization(PolicyNames.Admin);
 
         app.MapGet(ApiRoutes.Products.GetDelisted,
-                async (int page, int pageSize, IMediator mediator, CancellationToken cancellationToken) =>
+                async ([AsParameters] PaginationParams pagination, string? name, IMediator mediator,
+                    CancellationToken cancellationToken) =>
                 {
-                    var pagination = new PaginationParams(page, pageSize);
-
                     Result<PagedResult<ProductModel>> result =
                         await mediator.ExecuteQueryAsync<GetDelistedProductsQuery, PagedResult<ProductModel>>(
-                            new GetDelistedProductsQuery(pagination),
+                            new GetDelistedProductsQuery(pagination, name),
                             cancellationToken);
                     return result.ToHttpResult();
                 }).WithTags("Products")
@@ -76,10 +75,9 @@ public static class ProductEndpointsExtensions
             .RequireAuthorization(PolicyNames.Admin);
 
         app.MapGet(ApiRoutes.Products.GetAll,
-                async (int page, int pageSize, IMediator mediator, [AsParameters] ProductFilterModel filter,
+                async ([AsParameters] PaginationParams pagination, IMediator mediator, [AsParameters] ProductFilterModel filter,
                     CancellationToken cancellationToken) =>
                 {
-                    var pagination = new PaginationParams(page, pageSize);
                     var query = new GetProductsQuery(pagination, filter);
                     Result<PagedResult<ProductModel>> result = await mediator.ExecuteQueryAsync<GetProductsQuery, PagedResult<ProductModel>>(
                         query,

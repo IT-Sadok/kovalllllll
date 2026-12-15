@@ -80,9 +80,8 @@ public static class WarehouseEndpointExtensions
             .RequireAuthorization(PolicyNames.Admin);
 
         app.MapGet(ApiRoutes.Warehouses.GetAllItems,
-                async (int page, int pageSize, IMediator mediator, CancellationToken cancellationToken) =>
+                async ([AsParameters] PaginationParams pagination, IMediator mediator, CancellationToken cancellationToken) =>
                 {
-                    var pagination = new PaginationParams(page, pageSize);
                     Result<PagedResult<WarehouseItemModel>> result =
                         await mediator.ExecuteQueryAsync<GetWarehouseItemsQuery, PagedResult<WarehouseItemModel>>(
                             new GetWarehouseItemsQuery(pagination),
