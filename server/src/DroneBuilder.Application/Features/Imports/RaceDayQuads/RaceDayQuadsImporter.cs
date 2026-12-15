@@ -125,7 +125,8 @@ public class RaceDayQuadsImporter(
     {
         try
         {
-            IReadOnlyList<ImportedProduct> items = RaceDayQuadsProductParser.Parse(product, source.Category, collection,
+            ProductCategory category = RaceDayQuadsCatalog.CategoryOf(product, source);
+            IReadOnlyList<ImportedProduct> items = RaceDayQuadsProductParser.Parse(product, category, collection,
                 options.MaxVariantsPerProduct, options.BaseUrl);
             if (items.Count == 0)
             {
@@ -159,7 +160,7 @@ public class RaceDayQuadsImporter(
                     continue;
                 }
 
-                var created = new Product { Category = source.Category };
+                var created = new Product { Category = category };
                 await ApplyAsync(created, item, group, cancellationToken);
                 created.Images = item.ImageUrls.Select((url, index) => new Image
                 {

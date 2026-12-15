@@ -28,6 +28,13 @@ public static class RaceDayQuadsCatalog
         return ExcludedTitleWords.Any(title.Contains);
     }
 
+    public static ProductCategory CategoryOf(ShopifyProduct product, RaceDayQuadsCategorySource source)
+    {
+        bool isFrameKit = source.Category == ProductCategory.ReadyToFly &&
+                          product.Title.Contains("frame kit", StringComparison.OrdinalIgnoreCase);
+        return isFrameKit ? ProductCategory.Frame : source.Category;
+    }
+
     public static readonly IReadOnlyList<RaceDayQuadsCategorySource> Categories =
     [
         new(ProductCategory.Frame,

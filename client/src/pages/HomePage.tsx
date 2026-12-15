@@ -61,6 +61,7 @@ const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
 
   const group = product.group;
   const title = group?.name ?? product.name;
+  const spec = product.spec && specSummary(product.spec, group ? ['kv'] : []);
   const outOfStock = (group ? group.totalStock : product.stockQuantity) === 0;
 
   const primaryImage = product.images?.find(img => img.isPrimary) || product.images?.[0];
@@ -111,15 +112,10 @@ const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
           <h3 className="font-semibold text-white text-sm leading-tight group-hover:text-cyan-400 transition-colors line-clamp-2">
             {title}
           </h3>
-          {product.spec && (
-            <p className="text-xs text-slate-400 line-clamp-2" id={`product-spec-${product.id}`}>
-              {specSummary(product.spec, group ? ['kv'] : [])}
+          {spec && (
+            <p className="text-xs text-slate-400 truncate" title={spec} id={`product-spec-${product.id}`}>
+              {spec}
             </p>
-          )}
-          {group && (
-            <span className="text-xs text-slate-400" id={`product-variants-${product.id}`}>
-              {group.variantCount} variants
-            </span>
           )}
 
           <div className="mt-auto flex items-center justify-between">
@@ -127,12 +123,26 @@ const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
               {group && group.minPrice !== group.maxPrice && <span className="text-xs text-slate-400 font-sans mr-1">from</span>}
               {formatMoney(group ? group.minPrice : product.price)}
             </span>
-            {!group && (
+            {group && (
+              <span className="text-xs text-slate-400" id={`product-variants-${product.id}`}>
+                {group.variantCount} variants
+              </span>
+            )}
+          </div>
+          {group ? (
+            <span
+              id={`choose-variant-${product.id}`}
+              className="text-xs text-center px-3 py-1.5 rounded-lg border bg-cyan-500/10 border-cyan-500/20 text-cyan-400"
+            >
+              Choose a variant
+            </span>
+          ) : (
+            <div className="flex gap-2">
               <button
                 onClick={handleAddToCart}
                 disabled={adding || outOfStock}
                 id={`add-to-cart-${product.id}`}
-                className={`flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border transition-all duration-200 ${
+                className={`flex-1 flex items-center justify-center gap-1.5 text-xs px-2 py-1.5 rounded-lg border transition-all duration-200 ${
                   outOfStock 
                   ? 'bg-slate-800/50 border-slate-700 text-slate-500 cursor-not-allowed'
                   : 'bg-cyan-500/10 border-cyan-500/20 text-cyan-400 hover:bg-cyan-500/20 hover:border-cyan-500/40 cursor-pointer'
@@ -150,28 +160,22 @@ const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
                     <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
                     </svg>
-                    <span>Add</span>
+                    <span>Add to cart</span>
                   </>
                 )}
               </button>
-            )}
-          </div>
-          {group ? (
-            <span
-              id={`choose-variant-${product.id}`}
-              className="text-xs text-center px-3 py-1.5 rounded-lg border bg-cyan-500/10 border-cyan-500/20 text-cyan-400"
-            >
-              Choose a variant
-            </span>
-          ) : buildSlot && (
-            <button
-              onClick={handleAddToBuild}
-              disabled={inBuild}
-              id={`add-to-build-${product.id}`}
-              className="text-xs px-3 py-1.5 rounded-lg border border-violet-500/30 bg-violet-500/10 text-violet-300 hover:bg-violet-500/20 transition-all cursor-pointer disabled:opacity-60 disabled:cursor-default"
-            >
-              {inBuild ? 'In your build' : slotPart ? `Swap into build as ${CATEGORY_LABELS[buildSlot].toLowerCase()}` : 'Add to build'}
-            </button>
+              {buildSlot && (
+                <button
+                  onClick={handleAddToBuild}
+                  disabled={inBuild}
+                  title={slotPart && !inBuild ? `Replaces the ${CATEGORY_LABELS[buildSlot].toLowerCase()} in your build` : undefined}
+                  id={`add-to-build-${product.id}`}
+                  className="flex-1 text-xs px-2 py-1.5 rounded-lg border border-violet-500/30 bg-violet-500/10 text-violet-300 hover:bg-violet-500/20 transition-all cursor-pointer disabled:opacity-60 disabled:cursor-default"
+                >
+                  {inBuild ? 'In your build' : slotPart ? 'Swap into build' : 'Add to build'}
+                </button>
+              )}
+            </div>
           )}
         </div>
       </div>
@@ -248,7 +252,7 @@ const HomePage: React.FC = () => {
   };
 
   return (
-    <div className="page-enter max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 overflow-x-clip">
+    <div className="page-enter max-w-400 mx-auto px-4 sm:px-6 lg:px-8 py-8 overflow-x-clip">
       {/* Hero */}
       <div className="mb-6 relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="absolute inset-0 pointer-events-none">
@@ -460,8 +464,8 @@ const HomePage: React.FC = () => {
           )}
 
           {isLoading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
-              {Array.from({ length: 6 }).map((_, i) => (
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-5">
+              {Array.from({ length: 12 }).map((_, i) => (
                 <ProductCardSkeleton key={i} />
               ))}
             </div>
@@ -476,7 +480,7 @@ const HomePage: React.FC = () => {
               }
             />
           ) : (
-            <div className={`grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5 transition-opacity ${isPlaceholderData ? 'opacity-60' : ''}`}>
+            <div className={`grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-5 transition-opacity ${isPlaceholderData ? 'opacity-60' : ''}`}>
               {data?.items.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}

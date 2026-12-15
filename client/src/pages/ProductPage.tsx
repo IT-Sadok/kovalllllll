@@ -67,7 +67,7 @@ const ProductPage: React.FC = () => {
   };
 
   return (
-    <div className="page-enter max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <div className="page-enter max-w-400 mx-auto px-4 sm:px-6 lg:px-8 py-12">
       {/* Back */}
       <button
         onClick={() => navigate(-1)}
@@ -80,7 +80,7 @@ const ProductPage: React.FC = () => {
         Back to Catalog
       </button>
 
-      <div className="grid lg:grid-cols-2 gap-12">
+      <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-[600px_minmax(0,1fr)] gap-12">
         {/* Left: Gallery */}
         <div className="space-y-4">
           {/* Main image */}
@@ -168,7 +168,7 @@ const ProductPage: React.FC = () => {
                   {CATEGORY_LABELS[product.category]}
                 </span>
               )}
-              <h1 className="text-3xl font-bold text-white font-orbitron">{product?.group?.name ?? product?.name}</h1>
+              <h1 className="text-2xl sm:text-3xl font-bold text-white font-orbitron wrap-anywhere">{product?.group?.name ?? product?.name}</h1>
               {product?.group?.variants && product.group.variants.length > 1 && (
                 <div className="space-y-2" id="product-variants">
                   <p className="text-xs text-slate-400 uppercase tracking-wider">Variant</p>

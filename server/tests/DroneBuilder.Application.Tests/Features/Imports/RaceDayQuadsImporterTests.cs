@@ -84,6 +84,29 @@ public class RaceDayQuadsImporterTests
     }
 
     [Fact]
+    public async Task RunAsync_WhenFrameKitIsListedAsReadyToFly_ShouldImportItAsFrameWithSpec()
+    {
+        // Arrange
+        var frameKit = new ShopifyProduct(
+            88, "Axisflying MANTA5 5\" Freestyle True X Frame Kit", "axisflying-manta5",
+            "<p>Stack Mounting: 20*20mm,30.5*30.5mm<br>Motor Mounting Holes: 16x16mm (M3)</p>", "Axis Flying", "Frame",
+            [], [new ShopifyVariant(801, "Default Title", "82.99")], []);
+        _client.GetCollectionProductsAsync("5-bnf-pnp-rtf-quadcopters-bind-n-flys-plug-n-plays-ready-to-flys", 1,
+            Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns([frameKit]);
+
+        // Act
+        await _importer.RunAsync(_run.Id, CancellationToken.None);
+
+        // Assert
+        await _productRepository.Received(1).AddProductAsync(
+            Arg.Is<Product>(p => p.ExternalId == "801" && p.Category == ProductCategory.Frame && !p.NeedsReview
+                                 && p.Spec is FrameSpec && ((FrameSpec)p.Spec).MaxPropSizeInch == 5m
+                                 && ((FrameSpec)p.Spec).FcMountPatterns.Count == 2
+                                 && ((FrameSpec)p.Spec).MotorMountPatterns.Count == 1),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task RunAsync_WhenProductWasDelistedByAdmin_ShouldSkipIt()
     {
         // Arrange
