@@ -11,6 +11,7 @@ Built with .NET 9 (ASP.NET Core Minimal APIs, EF Core, PostgreSQL, RabbitMQ) and
 ### For customers
 - **Catalog** with search, brand, price and stock filters, sorted by popularity, rating, price, name or stock. When you pick a category, spec filters appear for it: KV, cell count, mounting, prop size, battery capacity, video system, connectors and radio protocol. Product variants such as colours or KV options show up as one card with a variant picker.
 - **Reviews**: 1 to 5 stars and an optional text from customers whose order with the product is completed. One review per customer, shared by all variants of a product.
+- **Support chat**: a button in the corner of every page. Customers write to the admins, and answers arrive live. A question asked from a product page links to that product.
 - **Builder** (`/builder`):
   - One slot per part: frame, motors, props, stack or FC + ESC, receiver, battery, camera, VTX, antenna and radio.
   - The part picker can show only the parts that fit what's already chosen.
@@ -29,6 +30,7 @@ Built with .NET 9 (ASP.NET Core Minimal APIs, EF Core, PostgreSQL, RabbitMQ) and
 - Warehouse: stock per product, plus a one-click restock of every empty item.
 - **RaceDayQuads import**: runs in the background and reports how many products were added, updated or flagged for review. Running it again updates existing products instead of duplicating them.
 - Order management with status transitions.
+- **Support** (`/admin/support`): customer conversations with live updates, an unread counter in the menu and a pop-up for new messages. The first admin to reply handles the conversation, and another admin can take it over.
 
 ### Compatibility rules
 Errors mean the part will not work. Warnings and notes flag something worth a second look. Nothing blocks checkout.
@@ -70,6 +72,7 @@ Errors mean the part will not work. Warnings and notes flag something worth a se
 - **Clean architecture:** a small in-house mediator dispatches commands and queries. Validation uses FluentValidation, and errors are returned through FluentResults in a common `ApiResponse` envelope.
 - **Component specs:** one EF Core TPH table (`ComponentSpecs`), one subclass per part type. The product category decides which spec a product can have.
 - **Events:** domain events go to an outbox table in the same transaction. A background service publishes them to RabbitMQ.
+- **Live updates:** support messages are saved through the HTTP API, and SignalR (`/api/support/hub`) tells the customer and the admins to refresh. The hub keeps connections in memory, so running several API instances needs a SignalR backplane.
 - **Background services:** outbox publishing, event consumers, expiry of cart reservations, and the catalog import queue.
 
 ## Getting started
@@ -157,8 +160,8 @@ Other settings live in `server/src/DroneBuilder.API/appsettings.json`:
 | `DatabaseInitialization` | `ApplyMigrations`, `SeedIdentity` and `SeedDemoData`. All are off by default. |
 | `RaceDayQuadsImport` | Source URL, products per category, variants per product, and the delay between requests |
 | `CartReservation` | How long cart stock stays reserved and how often expired reservations are released |
-| `RateLimiting` | Limits for sign-in and email endpoints |
-| `Cors`, `ForwardedHeaders` | Needed when the client and API run on different origins or behind a proxy |
+| `RateLimiting` | Limits for sign-in, email and support chat endpoints |
+| `Cors`, `ForwardedHeaders` | Needed when the client and API run on different origins or behind a proxy. The proxy should allow WebSockets for the support chat; without them SignalR falls back to slower transports. |
 
 ## Build, tests and code quality
 

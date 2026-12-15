@@ -1,20 +1,25 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
+import { useSupportConnection } from '../../hooks/useSupportConnection';
+import SupportWidget from '../support/SupportWidget';
 import Navbar from './Navbar';
+import ScrollTopButton from './ScrollTopButton';
 
 interface LayoutProps {
   children: React.ReactNode;
 }
 
 const Layout: React.FC<LayoutProps> = ({ children }) => {
+  useSupportConnection();
+
   return (
     <div className="min-h-screen flex flex-col" style={{ background: 'var(--color-bg)' }}>
       <Navbar />
       <main className="flex-1 pt-16">
         {children}
       </main>
-      <footer className="border-t border-white/5 py-6 mt-16">
+      <footer className="border-t border-white/5 pt-6 pb-24 mt-16">
         <div className="max-w-400 mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <span className="font-orbitron text-sm font-bold">
@@ -31,6 +36,11 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
           </div>
         </div>
       </footer>
+
+      <div className="fixed z-40 bottom-5 right-5 flex gap-3">
+        <ScrollTopButton />
+        <SupportWidget />
+      </div>
 
       <Toaster
         position="top-right"
