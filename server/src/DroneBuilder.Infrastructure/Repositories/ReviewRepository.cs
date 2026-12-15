@@ -32,12 +32,18 @@ public class ReviewRepository(ApplicationDbContext dbContext) : IReviewRepositor
         };
     }
 
-    public async Task<RatingSummary> GetRatingAsync(Product product, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyDictionary<Guid, RatingSummary>> GetRatingsAsync(ICollection<Product> products,
+        CancellationToken cancellationToken = default)
     {
-        return await ReviewsOf(product)
-            .GroupBy(_ => 1)
-            .Select(g => new RatingSummary(g.Average(r => (decimal)r.Rating), g.Count()))
-            .SingleOrDefaultAsync(cancellationToken);
+        var keys = products.Select(p => p.GroupId ?? p.Id).Distinct().ToList();
+
+        Dictionary<Guid, RatingSummary> ratings = await dbContext.Reviews
+            .GroupBy(r => r.Product!.GroupId ?? r.ProductId)
+            .Where(g => keys.Contains(g.Key))
+            .Select(g => new { g.Key, Rating = new RatingSummary(g.Average(r => (decimal)r.Rating), g.Count()) })
+            .ToDictionaryAsync(g => g.Key, g => g.Rating, cancellationToken);
+
+        return products.ToDictionary(p => p.Id, p => ratings.GetValueOrDefault(p.GroupId ?? p.Id));
     }
 
     public async Task<Review?> GetUserReviewAsync(Product product, Guid userId,

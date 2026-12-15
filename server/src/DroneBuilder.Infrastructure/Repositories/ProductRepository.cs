@@ -9,6 +9,12 @@ namespace DroneBuilder.Infrastructure.Repositories;
 
 public class ProductRepository(ApplicationDbContext dbContext) : IProductRepository
 {
+    private const int NeutralRating = 3;
+    private const int NeutralReviewCount = 5;
+    private const int PopularityDays = 90;
+    private const int OrderWeight = 3;
+    private static readonly Status[] PurchaseStatuses = [Status.Paid, Status.Sent, Status.Completed];
+
     public async Task AddProductAsync(Product product, CancellationToken cancellationToken = default)
     {
         await dbContext.Products.AddAsync(product, cancellationToken);
@@ -109,6 +115,8 @@ public class ProductRepository(ApplicationDbContext dbContext) : IProductReposit
                 .OrderByDescending(p => dbContext.WarehouseItems.Any(w => w.Quantity > 0 && !w.Product!.IsDeleted &&
                     (w.ProductId == p.Id || (p.GroupId != null && w.Product.GroupId == p.GroupId))))
                 .ThenBy(p => p.Name),
+            ProductSort.TopRated => OrderByRating(query),
+            ProductSort.Popular => OrderByPopularity(query),
             _ => query.OrderBy(p => p.Name)
         };
 
@@ -128,6 +136,37 @@ public class ProductRepository(ApplicationDbContext dbContext) : IProductReposit
             Page = pagination.Page,
             PageSize = pagination.PageSize
         };
+    }
+
+    private IOrderedQueryable<Product> OrderByRating(IQueryable<Product> query)
+    {
+        return query
+            .OrderByDescending(p => dbContext.Reviews
+                .Where(r => r.ProductId == p.Id || (p.GroupId != null && r.Product!.GroupId == p.GroupId))
+                .GroupBy(_ => 1)
+                .Select(g => (decimal?)(NeutralRating * NeutralReviewCount + g.Sum(r => r.Rating)) /
+                             (NeutralReviewCount + g.Count()))
+                .FirstOrDefault() ?? NeutralRating)
+            .ThenBy(p => p.Name);
+    }
+
+    private IOrderedQueryable<Product> OrderByPopularity(IQueryable<Product> query)
+    {
+        DateTime since = DateTime.UtcNow.AddDays(-PopularityDays);
+
+        return query
+            .OrderByDescending(p =>
+                OrderWeight * dbContext.Orders.Count(o =>
+                    o.CreatedAt >= since && PurchaseStatuses.Contains(o.Status) &&
+                    o.OrderItems.Any(i => i.ProductId == p.Id ||
+                                          (p.GroupId != null && i.Product!.GroupId == p.GroupId))) +
+                dbContext.Builds
+                    .Where(b => b.Items.Any(i => i.ProductId == p.Id ||
+                                                 (p.GroupId != null && i.Product!.GroupId == p.GroupId)))
+                    .Select(b => b.UserId)
+                    .Distinct()
+                    .Count())
+            .ThenBy(p => p.Name);
     }
 
     private static IQueryable<Product> ApplySpecFilters(IQueryable<Product> query, ProductFilterModel filter)

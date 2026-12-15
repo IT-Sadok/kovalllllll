@@ -8,5 +8,7 @@ public enum ProductSort
     Name = 0,
     PriceAsc = 1,
     PriceDesc = 2,
-    InStockFirst = 3
+    InStockFirst = 3,
+    TopRated = 4,
+    Popular = 5
 }

@@ -58,7 +58,8 @@ public class ProductVariantQueriesTests
         // Arrange
         var product = new Product { Name = "Frame" };
         _productRepository.GetProductByIdAsync(product.Id, Arg.Any<CancellationToken>()).Returns(product);
-        _reviewRepository.GetRatingAsync(product, Arg.Any<CancellationToken>()).Returns(new RatingSummary(4.5m, 2));
+        _reviewRepository.GetRatingsAsync(Arg.Any<ICollection<Product>>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, RatingSummary> { [product.Id] = new(4.5m, 2) });
 
         var handler = new GetProductByIdQueryHandler(_productRepository, _warehouseRepository, _reviewRepository);
 
@@ -102,7 +103,7 @@ public class ProductVariantQueriesTests
         _warehouseRepository.GetAllWarehouseItemsByProductIdsAsync(Arg.Any<ICollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns([]);
 
-        var handler = new GetProductsQueryHandler(_productRepository, _warehouseRepository);
+        var handler = new GetProductsQueryHandler(_productRepository, _warehouseRepository, _reviewRepository);
 
         // Act
         Result<PagedResult<ProductModel>> result =
@@ -114,6 +115,31 @@ public class ProductVariantQueriesTests
         Assert.Equal(12, first.Group.TotalStock);
         Assert.Null(first.Group.Variants);
         Assert.Null(result.Value.Items.Last().Group);
+    }
+
+    [Fact]
+    public async Task GetProducts_ShouldAttachRatingsOnlyToReviewedProducts()
+    {
+        // Arrange
+        var reviewed = new Product { Name = "Motor" };
+        var unreviewed = new Product { Name = "Frame" };
+        var filter = new ProductFilterModel();
+
+        _productRepository.GetFilteredPagedProductsAsync(Arg.Any<PaginationParams>(), filter, null, Arg.Any<CancellationToken>())
+            .Returns(new PagedResult<Product> { Items = [reviewed, unreviewed], TotalCount = 2, Page = 1, PageSize = 20 });
+        _warehouseRepository.GetAllWarehouseItemsByProductIdsAsync(Arg.Any<ICollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns([]);
+        _reviewRepository.GetRatingsAsync(Arg.Any<ICollection<Product>>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, RatingSummary> { [reviewed.Id] = new(4.5m, 2), [unreviewed.Id] = default });
+
+        var handler = new GetProductsQueryHandler(_productRepository, _warehouseRepository, _reviewRepository);
+
+        // Act
+        Result<PagedResult<ProductModel>> result =
+            await handler.ExecuteAsync(new GetProductsQuery(new PaginationParams(1, 20), filter), CancellationToken.None);
+
+        // Assert
+        Assert.Equal([(4.5m, 2), (null, 0)], result.Value.Items.Select(i => (i.AverageRating, i.ReviewCount)));
     }
 
     [Fact]
@@ -150,7 +176,7 @@ public class ProductVariantQueriesTests
         _warehouseRepository.GetAllWarehouseItemsByProductIdsAsync(Arg.Any<ICollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns([]);
 
-        var handler = new GetProductsQueryHandler(_productRepository, _warehouseRepository);
+        var handler = new GetProductsQueryHandler(_productRepository, _warehouseRepository, _reviewRepository);
 
         // Act
         await handler.ExecuteAsync(new GetProductsQuery(new PaginationParams(1, 20), filter), CancellationToken.None);

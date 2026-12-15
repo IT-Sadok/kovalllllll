@@ -31,7 +31,8 @@ public partial class GetProductByIdQueryHandler(
             model.StockQuantity = warehouseItem.Quantity;
         }
 
-        RatingSummary rating = await reviewRepository.GetRatingAsync(product, cancellationToken);
+        RatingSummary rating =
+            (await reviewRepository.GetRatingsAsync([product], cancellationToken)).GetValueOrDefault(product.Id);
         model.AverageRating = rating.Average;
         model.ReviewCount = rating.Count;
 

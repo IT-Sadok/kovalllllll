@@ -43,6 +43,7 @@ const ProductReviews: React.FC<{ product: Product }> = ({ product }) => {
     Promise.all([
       queryClient.invalidateQueries({ queryKey: reviewsKey }),
       queryClient.invalidateQueries({ queryKey: ['product'] }),
+      queryClient.invalidateQueries({ queryKey: ['products'] }),
     ]);
 
   const saveMutation = useMutation({
