@@ -5,6 +5,7 @@ using DroneBuilder.API.Hubs;
 using DroneBuilder.Application.Common.Mediator.Interfaces;
 using DroneBuilder.Application.Common.Pagination;
 using DroneBuilder.Application.Features.Support;
+using DroneBuilder.Application.Features.Support.AssignSupportConversation;
 using DroneBuilder.Application.Features.Support.CloseSupportConversation;
 using DroneBuilder.Application.Features.Support.GetMySupportChat;
 using DroneBuilder.Application.Features.Support.GetSupportConversation;
@@ -101,6 +102,16 @@ public static class SupportEndpointsExtensions
                     Result result =
                         await mediator.ExecuteCommandAsync(
                             new MarkSupportConversationReadCommand(conversationId), cancellationToken);
+                    return result.ToHttpResult();
+                }).WithTags("Support")
+            .RequireAuthorization(PolicyNames.Admin);
+
+        app.MapPost(ApiRoutes.Support.Assign,
+                async (Guid conversationId, IMediator mediator, CancellationToken cancellationToken) =>
+                {
+                    Result result =
+                        await mediator.ExecuteCommandAsync(
+                            new AssignSupportConversationCommand(conversationId), cancellationToken);
                     return result.ToHttpResult();
                 }).WithTags("Support")
             .RequireAuthorization(PolicyNames.Admin);

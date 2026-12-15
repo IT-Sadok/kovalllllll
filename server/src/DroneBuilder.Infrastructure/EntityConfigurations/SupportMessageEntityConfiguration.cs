@@ -14,6 +14,11 @@ public class SupportMessageEntityConfiguration : IEntityTypeConfiguration<Suppor
             .IsRequired()
             .HasMaxLength(2000);
 
+        builder.HasOne(m => m.Admin)
+            .WithMany()
+            .HasForeignKey(m => m.AdminId)
+            .OnDelete(DeleteBehavior.SetNull);
+
         builder.HasOne(m => m.Product)
             .WithMany()
             .HasForeignKey(m => m.ProductId)

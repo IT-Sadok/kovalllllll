@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace DroneBuilder.Infrastructure.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261215150508_SupportChat")]
+    [Migration("20261215153714_SupportChat")]
     partial class SupportChat
     {
         /// <inheritdoc />
@@ -505,6 +505,12 @@ namespace DroneBuilder.Infrastructure.Migrations
                     b.Property<DateTime?>("AdminReadAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("AssignedToId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ClosedById")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime?>("CustomerReadAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -519,6 +525,10 @@ namespace DroneBuilder.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("AssignedToId");
+
+                    b.HasIndex("ClosedById");
+
                     b.HasIndex("LastMessageAt");
 
                     b.HasIndex("UserId")
@@ -531,6 +541,9 @@ namespace DroneBuilder.Infrastructure.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("AdminId")
                         .HasColumnType("uuid");
 
                     b.Property<Guid>("ConversationId")
@@ -551,6 +564,8 @@ namespace DroneBuilder.Infrastructure.Migrations
                         .HasColumnType("character varying(2000)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("AdminId");
 
                     b.HasIndex("ProductId");
 
@@ -1232,17 +1247,36 @@ namespace DroneBuilder.Infrastructure.Migrations
 
             modelBuilder.Entity("DroneBuilder.Domain.Entities.SupportConversation", b =>
                 {
+                    b.HasOne("DroneBuilder.Domain.Entities.User", "AssignedTo")
+                        .WithMany()
+                        .HasForeignKey("AssignedToId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("DroneBuilder.Domain.Entities.User", "ClosedBy")
+                        .WithMany()
+                        .HasForeignKey("ClosedById")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("DroneBuilder.Domain.Entities.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.Navigation("AssignedTo");
+
+                    b.Navigation("ClosedBy");
+
                     b.Navigation("User");
                 });
 
             modelBuilder.Entity("DroneBuilder.Domain.Entities.SupportMessage", b =>
                 {
+                    b.HasOne("DroneBuilder.Domain.Entities.User", "Admin")
+                        .WithMany()
+                        .HasForeignKey("AdminId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("DroneBuilder.Domain.Entities.SupportConversation", "Conversation")
                         .WithMany("Messages")
                         .HasForeignKey("ConversationId")
@@ -1253,6 +1287,8 @@ namespace DroneBuilder.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("ProductId")
                         .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Admin");
 
                     b.Navigation("Conversation");
 

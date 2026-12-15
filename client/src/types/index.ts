@@ -83,6 +83,7 @@ export interface SupportMessage {
   productId?: string | null;
   productName?: string | null;
   createdAt: string;
+  adminEmail?: string | null;
 }
 
 export interface SupportChat {
@@ -90,6 +91,8 @@ export interface SupportChat {
   isClosed: boolean;
   unreadCount: number;
   messages: SupportMessage[];
+  assignedToEmail?: string | null;
+  closedByEmail?: string | null;
 }
 
 export interface SupportConversation {
@@ -100,6 +103,7 @@ export interface SupportConversation {
   lastMessage: string;
   lastMessageFromAdmin: boolean;
   lastMessageAt: string;
+  assignedToEmail?: string | null;
 }
 
 export interface SupportMessageSent {

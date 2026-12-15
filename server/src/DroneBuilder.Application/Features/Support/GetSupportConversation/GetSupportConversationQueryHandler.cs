@@ -26,7 +26,9 @@ public class GetSupportConversationQueryHandler(ISupportRepository supportReposi
             conversation.User?.Email ?? string.Empty,
             conversation.IsClosed,
             messages.Count(m => !m.FromAdmin && m.CreatedAt > (conversation.AdminReadAt ?? DateTime.MinValue)),
-            messages.Select(m => m.ToModel()).ToList()));
+            messages.Select(m => m.ToAdminModel()).ToList(),
+            conversation.AssignedTo?.Email,
+            conversation.ClosedBy?.Email));
     }
 }
 

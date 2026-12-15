@@ -30,7 +30,7 @@ Built with .NET 9 (ASP.NET Core Minimal APIs, EF Core, PostgreSQL, RabbitMQ) and
 - Warehouse: stock per product, plus a one-click restock of every empty item.
 - **RaceDayQuads import**: runs in the background and reports how many products were added, updated or flagged for review. Running it again updates existing products instead of duplicating them.
 - Order management with status transitions.
-- **Support** (`/admin/support`): customer conversations with live updates, an unread counter in the menu and a pop-up for new messages.
+- **Support** (`/admin/support`): customer conversations with live updates, an unread counter in the menu and a pop-up for new messages. The first admin to reply handles the conversation, and another admin can take it over.
 
 ### Compatibility rules
 Errors mean the part will not work. Warnings and notes flag something worth a second look. Nothing blocks checkout.

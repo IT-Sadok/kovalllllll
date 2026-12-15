@@ -63,6 +63,7 @@ public abstract class ApiRoutes
         public const string GetConversation = ConversationRoute;
         public const string Reply = ConversationRoute + "/messages";
         public const string MarkRead = ConversationRoute + "/read";
+        public const string Assign = ConversationRoute + "/assign";
         public const string Close = ConversationRoute + "/close";
     }
 

@@ -26,5 +26,8 @@ export const replyToSupportConversation = (id: string, text: string) =>
 export const markSupportConversationRead = (id: string) =>
   api.post<ApiResponse>(`/support/conversations/${id}/read`);
 
+export const assignSupportConversation = (id: string) =>
+  api.post<ApiResponse>(`/support/conversations/${id}/assign`);
+
 export const closeSupportConversation = (id: string) =>
   api.post<ApiResponse>(`/support/conversations/${id}/close`);

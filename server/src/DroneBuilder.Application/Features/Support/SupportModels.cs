@@ -6,13 +6,16 @@ public record SupportMessageModel(
     string Text,
     Guid? ProductId,
     string? ProductName,
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+    string? AdminEmail = null);
 
 public record SupportChatModel(
     string CustomerEmail,
     bool IsClosed,
     int UnreadCount,
-    ICollection<SupportMessageModel> Messages)
+    ICollection<SupportMessageModel> Messages,
+    string? AssignedToEmail = null,
+    string? ClosedByEmail = null)
 {
     public const int MaxMessages = 200;
 }
@@ -24,7 +27,8 @@ public record SupportConversationModel(
     int UnreadCount,
     string LastMessage,
     bool LastMessageFromAdmin,
-    DateTime LastMessageAt);
+    DateTime LastMessageAt,
+    string? AssignedToEmail);
 
 public record SendSupportMessageModel(string Text, Guid? ProductId);
 

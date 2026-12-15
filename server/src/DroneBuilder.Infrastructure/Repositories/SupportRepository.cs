@@ -13,6 +13,8 @@ public class SupportRepository(ApplicationDbContext dbContext) : ISupportReposit
     {
         return await dbContext.SupportConversations
             .Include(c => c.User)
+            .Include(c => c.AssignedTo)
+            .Include(c => c.ClosedBy)
             .FirstOrDefaultAsync(c => c.Id == conversationId, cancellationToken);
     }
 
@@ -27,6 +29,7 @@ public class SupportRepository(ApplicationDbContext dbContext) : ISupportReposit
         List<SupportMessage> messages = await dbContext.SupportMessages
             .AsNoTracking()
             .Include(m => m.Product)
+            .Include(m => m.Admin)
             .Where(m => m.ConversationId == conversationId)
             .OrderByDescending(m => m.CreatedAt)
             .ThenBy(m => m.Id)
@@ -53,12 +56,14 @@ public class SupportRepository(ApplicationDbContext dbContext) : ISupportReposit
             {
                 Conversation = c,
                 c.User!.Email,
+                AssignedToEmail = c.AssignedTo!.Email,
                 UnreadCount = c.Messages.Count(m =>
                     !m.FromAdmin && (c.AdminReadAt == null || m.CreatedAt > c.AdminReadAt)),
                 LastMessage = c.Messages.OrderByDescending(m => m.CreatedAt).First()
             })
             .Select(x => new SupportConversationModel(x.Conversation.Id, x.Email!, x.Conversation.IsClosed,
-                x.UnreadCount, x.LastMessage.Text, x.LastMessage.FromAdmin, x.Conversation.LastMessageAt))
+                x.UnreadCount, x.LastMessage.Text, x.LastMessage.FromAdmin, x.Conversation.LastMessageAt,
+                x.AssignedToEmail))
             .ToListAsync(cancellationToken);
 
         return new PagedResult<SupportConversationModel>

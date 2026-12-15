@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '../../api/errors';
 import {
+  assignSupportConversation,
   closeSupportConversation,
   getSupportConversation,
   getSupportConversations,
@@ -15,12 +16,22 @@ import Button from '../../components/ui/Button';
 import Pagination from '../../components/ui/Pagination';
 import Skeleton from '../../components/ui/Skeleton';
 import { useMarkRead } from '../../hooks/useMarkRead';
+import { useAuthStore } from '../../store/authStore';
 import { formatChatTime } from '../../utils/chatTime';
 
 const PAGE_SIZE = 20;
 
+const Assignee: React.FC<{ email?: string | null }> = ({ email }) => {
+  const myEmail = useAuthStore((s) => s.user?.email);
+
+  if (!email) return <span className="block truncate text-[11px] text-amber-400">Not taken</span>;
+  if (email === myEmail) return <span className="block truncate text-[11px] text-cyan-400">Handled by you</span>;
+  return <span className="block truncate text-[11px] text-violet-400">Handled by {email}</span>;
+};
+
 const Conversation: React.FC<{ id: string; onBack: () => void }> = ({ id, onBack }) => {
   const queryClient = useQueryClient();
+  const myEmail = useAuthStore((s) => s.user?.email);
   const { data: chat, isError } = useQuery({
     queryKey: ['support', 'conversation', id],
     queryFn: () => getSupportConversation(id),
@@ -32,6 +43,15 @@ const Conversation: React.FC<{ id: string; onBack: () => void }> = ({ id, onBack
   useEffect(() => toast.dismiss(id), [id]);
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['support'] });
+
+  const assign = async () => {
+    try {
+      await assignSupportConversation(id);
+      await refresh();
+    } catch (error) {
+      toast.error(getErrorMessage(error, 'Failed to take the conversation'));
+    }
+  };
 
   const close = async () => {
     try {
@@ -46,6 +66,8 @@ const Conversation: React.FC<{ id: string; onBack: () => void }> = ({ id, onBack
   if (isError && !chat) return <p className="p-5 text-sm text-red-400">Failed to load the conversation.</p>;
   if (!chat) return <div className="p-5"><Skeleton className="h-20 w-full" /></div>;
 
+  const closedBy = chat.closedByEmail === myEmail ? 'you' : chat.closedByEmail;
+
   return (
     <>
       <header className="flex items-center gap-3 px-4 py-3 border-b border-white/10">
@@ -57,18 +79,28 @@ const Conversation: React.FC<{ id: string; onBack: () => void }> = ({ id, onBack
         >
           ←
         </button>
-        <h2 className="flex-1 truncate text-sm font-semibold text-white">{chat.customerEmail}</h2>
+        <div className="flex-1 min-w-0" id="support-assignee">
+          <h2 className="truncate text-sm font-semibold text-white">{chat.customerEmail}</h2>
+          <Assignee email={chat.assignedToEmail} />
+        </div>
         {chat.isClosed ? (
           <span className="text-xs text-slate-500">Closed</span>
         ) : (
-          <Button variant="ghost" size="sm" onClick={close} id="support-close">Close conversation</Button>
+          <>
+            {chat.assignedToEmail !== myEmail && (
+              <Button variant="outline" size="sm" onClick={assign} id="support-assign" className="whitespace-nowrap">
+                {chat.assignedToEmail ? 'Take over' : 'Take'}
+              </Button>
+            )}
+            <Button variant="ghost" size="sm" onClick={close} id="support-close" title="Close conversation">Close</Button>
+          </>
         )}
       </header>
       <ChatThread
         asAdmin
         messages={chat.messages}
         emptyText="No messages yet."
-        notice={chat.isClosed ? 'This conversation is closed. A new message reopens it.' : undefined}
+        notice={chat.isClosed ? `Closed${closedBy ? ` by ${closedBy}` : ''}. A new message reopens it.` : undefined}
         onSend={async (text) => {
           await replyToSupportConversation(id, text);
           await refresh();
@@ -142,7 +174,7 @@ const AdminSupportPage: React.FC = () => {
                       <span
                         className={`flex-1 truncate text-xs ${conversation.unreadCount > 0 ? 'text-slate-200' : 'text-slate-500'}`}
                       >
-                        {conversation.lastMessageFromAdmin && 'You: '}
+                        {conversation.lastMessageFromAdmin && 'Support: '}
                         {conversation.lastMessage}
                       </span>
                       {conversation.unreadCount > 0 && (
@@ -151,6 +183,7 @@ const AdminSupportPage: React.FC = () => {
                         </span>
                       )}
                     </span>
+                    <Assignee email={conversation.assignedToEmail} />
                   </button>
                 </li>
               ))}

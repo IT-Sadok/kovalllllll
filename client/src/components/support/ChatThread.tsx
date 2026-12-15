@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '../../api/errors';
+import { useAuthStore } from '../../store/authStore';
 import type { SupportMessage } from '../../types';
 import { formatChatTime } from '../../utils/chatTime';
 
@@ -17,6 +18,7 @@ interface ChatThreadProps {
 }
 
 const ChatThread: React.FC<ChatThreadProps> = ({ messages, asAdmin = false, emptyText, notice, attachment, onSend }) => {
+  const myEmail = useAuthStore((s) => s.user?.email);
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
@@ -63,7 +65,10 @@ const ChatThread: React.FC<ChatThreadProps> = ({ messages, asAdmin = false, empt
                 )}
                 <p className="whitespace-pre-line wrap-anywhere">{message.text}</p>
               </div>
-              <span className="mt-1 text-[11px] text-slate-500">{formatChatTime(message.createdAt)}</span>
+              <span className="mt-1 text-[11px] text-slate-500">
+                {message.adminEmail && `${message.adminEmail === myEmail ? 'You' : message.adminEmail} · `}
+                {formatChatTime(message.createdAt)}
+              </span>
             </div>
           );
         })}

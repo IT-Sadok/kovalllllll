@@ -3,6 +3,7 @@ using DroneBuilder.Application.Common.Contexts;
 using DroneBuilder.Application.Common.Errors;
 using DroneBuilder.Application.Common.Repositories;
 using DroneBuilder.Application.Features.Support;
+using DroneBuilder.Application.Features.Support.AssignSupportConversation;
 using DroneBuilder.Application.Features.Support.CloseSupportConversation;
 using DroneBuilder.Application.Features.Support.GetMySupportChat;
 using DroneBuilder.Application.Features.Support.GetSupportConversation;
@@ -18,11 +19,14 @@ namespace DroneBuilder.Application.Tests.Features.Support;
 public class SupportHandlersTests
 {
     private static readonly Guid UserId = Guid.NewGuid();
+    private static readonly Guid AdminId = Guid.NewGuid();
+    private static readonly Guid OtherAdminId = Guid.NewGuid();
 
     private readonly ISupportRepository _supportRepository = Substitute.For<ISupportRepository>();
     private readonly IProductRepository _productRepository = Substitute.For<IProductRepository>();
     private readonly ISupportNotifier _notifier = Substitute.For<ISupportNotifier>();
     private readonly IUserContext _userContext = Substitute.For<IUserContext>();
+    private readonly IUserContext _adminContext = Substitute.For<IUserContext>();
 
     private readonly SupportConversation _conversation = new()
     {
@@ -36,6 +40,7 @@ public class SupportHandlersTests
     {
         _userContext.UserId.Returns(UserId);
         _userContext.UserEmail.Returns("pilot@example.com");
+        _adminContext.UserId.Returns(AdminId);
     }
 
     private void ReturnConversation()
@@ -54,7 +59,7 @@ public class SupportHandlersTests
                 CancellationToken.None);
 
     private Task<Result<SupportMessageModel>> ReplyAsync(Guid conversationId)
-        => new ReplyToSupportConversationCommandHandler(_supportRepository, _notifier).ExecuteCommandAsync(
+        => new ReplyToSupportConversationCommandHandler(_supportRepository, _notifier, _adminContext).ExecuteCommandAsync(
             new ReplyToSupportConversationCommand(conversationId, new ReplySupportMessageModel(" Yes, it fits ")),
             CancellationToken.None);
 
@@ -127,8 +132,67 @@ public class SupportHandlersTests
         // Assert
         Assert.Equal((true, "Yes, it fits"), (result.Value.FromAdmin, result.Value.Text));
         Assert.False(_conversation.IsClosed);
-        await _notifier.Received(1).MessageSentAsync(_conversation, Arg.Is<SupportMessage>(m => m.FromAdmin),
+        await _notifier.Received(1).MessageSentAsync(_conversation,
+            Arg.Is<SupportMessage>(m => m.FromAdmin && m.AdminId == AdminId),
             "pilot@example.com", Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ReplyToSupportConversation_ShouldAssignOnlyWhenNobodyIsAssigned(bool alreadyAssigned)
+    {
+        // Arrange
+        _conversation.AssignedToId = alreadyAssigned ? OtherAdminId : null;
+        ReturnConversation();
+
+        // Act
+        await ReplyAsync(_conversation.Id);
+
+        // Assert
+        Assert.Equal(alreadyAssigned ? OtherAdminId : AdminId, _conversation.AssignedToId);
+    }
+
+    [Fact]
+    public async Task AssignSupportConversation_ShouldReplaceAssignedAdminAndNotify()
+    {
+        // Arrange
+        _conversation.AssignedToId = OtherAdminId;
+        ReturnConversation();
+
+        // Act
+        Result result = await new AssignSupportConversationCommandHandler(_supportRepository, _notifier, _adminContext)
+            .ExecuteCommandAsync(new AssignSupportConversationCommand(_conversation.Id), CancellationToken.None);
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        Assert.Equal(AdminId, _conversation.AssignedToId);
+        await _notifier.Received(1).ConversationChangedAsync(_conversation, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task GetSupportChat_ShouldShowAdminsOnlyToAdmins()
+    {
+        // Arrange
+        var admin = new User { Email = "admin@example.com" };
+        _conversation.AssignedTo = admin;
+        _conversation.ClosedBy = admin;
+        ReturnConversation();
+        ReturnMessages(new SupportMessage { FromAdmin = true, Admin = admin });
+
+        // Act
+        SupportChatModel forCustomer =
+            (await new GetMySupportChatQueryHandler(_supportRepository, _userContext)
+                .ExecuteAsync(new GetMySupportChatQuery(), CancellationToken.None)).Value;
+        SupportChatModel forAdmin =
+            (await new GetSupportConversationQueryHandler(_supportRepository)
+                .ExecuteAsync(new GetSupportConversationQuery(_conversation.Id), CancellationToken.None)).Value;
+
+        // Assert
+        Assert.Equal((null, null, null),
+            (forCustomer.AssignedToEmail, forCustomer.ClosedByEmail, forCustomer.Messages.Single().AdminEmail));
+        Assert.Equal(("admin@example.com", "admin@example.com", "admin@example.com"),
+            (forAdmin.AssignedToEmail, forAdmin.ClosedByEmail, forAdmin.Messages.Single().AdminEmail));
     }
 
     [Fact]
@@ -195,19 +259,20 @@ public class SupportHandlersTests
     }
 
     [Fact]
-    public async Task CloseSupportConversation_ShouldCloseAndMarkAsRead()
+    public async Task CloseSupportConversation_ShouldCloseMarkAsReadAndRememberAdmin()
     {
         // Arrange
         _conversation.IsClosed = false;
         ReturnConversation();
 
         // Act
-        Result result = await new CloseSupportConversationCommandHandler(_supportRepository, _notifier)
+        Result result = await new CloseSupportConversationCommandHandler(_supportRepository, _notifier, _adminContext)
             .ExecuteCommandAsync(new CloseSupportConversationCommand(_conversation.Id), CancellationToken.None);
 
         // Assert
         Assert.True(result.IsSuccess);
         Assert.True(_conversation.IsClosed);
         Assert.NotNull(_conversation.AdminReadAt);
+        Assert.Equal((AdminId, AdminId), (_conversation.ClosedById, _conversation.AssignedToId));
     }
 }

@@ -1,4 +1,5 @@
 using DroneBuilder.Application.Common.Abstractions;
+using DroneBuilder.Application.Common.Contexts;
 using DroneBuilder.Application.Common.Errors;
 using DroneBuilder.Application.Common.Mediator.Interfaces;
 using DroneBuilder.Application.Common.Repositories;
@@ -7,7 +8,10 @@ using FluentResults;
 
 namespace DroneBuilder.Application.Features.Support.ReplyToSupportConversation;
 
-public class ReplyToSupportConversationCommandHandler(ISupportRepository supportRepository, ISupportNotifier notifier)
+public class ReplyToSupportConversationCommandHandler(
+    ISupportRepository supportRepository,
+    ISupportNotifier notifier,
+    IUserContext userContext)
     : ICommandHandler<ReplyToSupportConversationCommand, SupportMessageModel>
 {
     public async Task<Result<SupportMessageModel>> ExecuteCommandAsync(ReplyToSupportConversationCommand command,
@@ -24,10 +28,12 @@ public class ReplyToSupportConversationCommandHandler(ISupportRepository support
         {
             ConversationId = conversation.Id,
             FromAdmin = true,
+            AdminId = userContext.UserId,
             Text = command.Model.Text.Trim()
         };
         await supportRepository.AddMessageAsync(message, cancellationToken);
 
+        conversation.AssignedToId ??= userContext.UserId;
         conversation.IsClosed = false;
         conversation.LastMessageAt = message.CreatedAt;
         await supportRepository.SaveChangesAsync(cancellationToken);

@@ -15,6 +15,16 @@ public class SupportConversationEntityConfiguration : IEntityTypeConfiguration<S
             .HasForeignKey(c => c.UserId)
             .OnDelete(DeleteBehavior.Cascade);
 
+        builder.HasOne(c => c.AssignedTo)
+            .WithMany()
+            .HasForeignKey(c => c.AssignedToId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.HasOne(c => c.ClosedBy)
+            .WithMany()
+            .HasForeignKey(c => c.ClosedById)
+            .OnDelete(DeleteBehavior.SetNull);
+
         builder.HasMany(c => c.Messages)
             .WithOne(m => m.Conversation)
             .HasForeignKey(m => m.ConversationId)
