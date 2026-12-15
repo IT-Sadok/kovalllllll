@@ -6,9 +6,11 @@ import { getProduct } from '../api/products';
 import { useAddToBuild } from '../hooks/useAddToBuild';
 import { useAddToCart } from '../hooks/useAddToCart';
 import { useAuthStore } from '../store/authStore';
+import ProductReviews from '../components/product/ProductReviews';
 import RelatedProducts from '../components/product/RelatedProducts';
 import Skeleton from '../components/ui/Skeleton';
 import Button from '../components/ui/Button';
+import Stars from '../components/ui/Stars';
 import { CATEGORY_LABELS, specRows } from '../utils/componentSpecs';
 import { formatMoney } from '../utils/money';
 
@@ -191,6 +193,18 @@ const ProductPage: React.FC = () => {
                 </span>
               )}
               <h1 className="text-2xl sm:text-3xl font-bold text-white font-orbitron wrap-anywhere">{(product?.group?.name ?? product?.name)?.replaceAll('/', '/\u200B')}</h1>
+              {product?.averageRating != null && (
+                <button
+                  type="button"
+                  id="product-rating"
+                  onClick={() => document.getElementById('product-reviews')?.scrollIntoView({ behavior: 'smooth' })}
+                  className="flex items-center gap-2 text-sm text-slate-400 hover:text-cyan-400 transition-colors cursor-pointer"
+                >
+                  <Stars value={product.averageRating} className="text-lg" />
+                  <span className="font-semibold text-white">{product.averageRating.toFixed(1)}</span>
+                  ({product.reviewCount})
+                </button>
+              )}
               {product?.group?.variants && product.group.variants.length > 1 && (
                 <div className="space-y-2" id="product-variants">
                   <p className="text-xs text-slate-400 uppercase tracking-wider">Variant</p>
@@ -328,6 +342,8 @@ const ProductPage: React.FC = () => {
           </dl>
         </section>
       )}
+
+      {product && <ProductReviews key={productKey} product={product} />}
     </div>
   );
 };

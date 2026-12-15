@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using DroneBuilder.Domain.Constants;
 using Microsoft.AspNetCore.Http;
 
 namespace DroneBuilder.Application.Common.Contexts;
@@ -20,4 +21,6 @@ public class UserContext(IHttpContextAccessor contextAccessor) : IUserContext
 
     public string UserEmail
         => contextAccessor.HttpContext?.User.FindFirst(ClaimTypes.Email)?.Value ?? string.Empty;
+
+    public bool IsAdmin => contextAccessor.HttpContext?.User.IsInRole(RoleNames.Admin) ?? false;
 }

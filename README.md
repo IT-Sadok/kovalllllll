@@ -10,6 +10,7 @@ Built with .NET 9 (ASP.NET Core Minimal APIs, EF Core, PostgreSQL, RabbitMQ) and
 
 ### For customers
 - **Catalog** with search, brand, price, stock and sorting filters. When you pick a category, spec filters appear for it: KV, cell count, mounting, prop size, battery capacity, video system, connectors and radio protocol. Product variants such as colours or KV options show up as one card with a variant picker.
+- **Reviews**: 1 to 5 stars and an optional text from customers whose order with the product is completed. One review per customer, shared by all variants of a product.
 - **Builder** (`/builder`):
   - One slot per part: frame, motors, props, stack or FC + ESC, receiver, battery, camera, VTX, antenna and radio.
   - The part picker can show only the parts that fit what's already chosen.

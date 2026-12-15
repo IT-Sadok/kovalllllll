@@ -40,6 +40,8 @@ export interface Product {
   sourceUrl?: string | null;
   needsReview?: boolean;
   stockQuantity: number;
+  averageRating?: number | null;
+  reviewCount: number;
   attributes: ProductAttribute[];
   images?: Image[];
   spec?: ComponentSpec | null;
@@ -61,6 +63,21 @@ export interface ProductGroup {
   maxPrice: number;
   totalStock: number;
   variants?: ProductVariant[] | null;
+}
+
+// ─── Reviews ──────────────────────────────────────────────────────────────────
+export interface Review {
+  id: string;
+  rating: number;
+  text?: string | null;
+  author: string;
+  createdAt: string;
+  editedAt?: string | null;
+}
+
+export interface MyReview {
+  canReview: boolean;
+  review?: Review | null;
 }
 
 // ─── Component specs ──────────────────────────────────────────────────────────
