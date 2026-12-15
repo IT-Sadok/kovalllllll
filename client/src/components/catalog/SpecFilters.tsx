@@ -1,15 +1,14 @@
 import React from 'react';
-import type { UseFormRegister } from 'react-hook-form';
 import {
   BATTERY_CONNECTORS,
   MOUNT_PATTERNS,
   RADIO_PROTOCOLS,
   RF_CONNECTORS,
   VIDEO_SYSTEMS,
-  type ProductCategory,
 } from '../../types';
 import { CATEGORY_SPEC_FILTERS, type CatalogFilterForm, type SpecFilterForm } from '../../utils/catalogFilters';
 import { optionLabel } from '../../utils/componentSpecs';
+import DebouncedInput from './DebouncedInput';
 
 const CELL_OPTIONS = [1, 2, 3, 4, 5, 6, 8];
 const PROP_SIZES = [2, 3, 4, 5, 6, 7, 8, 10];
@@ -25,15 +24,20 @@ const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, 
 );
 
 interface SpecFiltersProps {
-  category: ProductCategory | '';
-  register: UseFormRegister<CatalogFilterForm>;
+  form: CatalogFilterForm;
+  onChange: (name: keyof SpecFilterForm, value: string) => void;
 }
 
-const SpecFilters: React.FC<SpecFiltersProps> = ({ category, register }) => {
-  const filters = category ? CATEGORY_SPEC_FILTERS[category] ?? [] : [];
+const SpecFilters: React.FC<SpecFiltersProps> = ({ form, onChange }) => {
+  const filters = form.category ? CATEGORY_SPEC_FILTERS[form.category] ?? [] : [];
 
   const select = (name: keyof SpecFilterForm, options: readonly (string | number)[], format: (o: string | number) => string) => (
-    <select id={`filter-${name}`} {...register(name)} className={`${fieldClass} cursor-pointer`}>
+    <select
+      id={`filter-${name}`}
+      value={form[name]}
+      onChange={(e) => onChange(name, e.target.value)}
+      className={`${fieldClass} cursor-pointer`}
+    >
       <option value="">Any</option>
       {options.map((option) => (
         <option key={option} value={option}>{format(option)}</option>
@@ -41,10 +45,21 @@ const SpecFilters: React.FC<SpecFiltersProps> = ({ category, register }) => {
     </select>
   );
 
+  const number = (name: keyof SpecFilterForm, placeholder: string) => (
+    <DebouncedInput
+      type="number"
+      placeholder={placeholder}
+      id={`filter-${name}`}
+      value={form[name]}
+      onCommit={(value) => onChange(name, value)}
+      className={fieldClass}
+    />
+  );
+
   const range = (min: keyof SpecFilterForm, max: keyof SpecFilterForm) => (
     <div className="flex gap-2">
-      <input type="number" placeholder="Min" id={`filter-${min}`} {...register(min)} className={fieldClass} />
-      <input type="number" placeholder="Max" id={`filter-${max}`} {...register(max)} className={fieldClass} />
+      {number(min, 'Min')}
+      {number(max, 'Max')}
     </div>
   );
 

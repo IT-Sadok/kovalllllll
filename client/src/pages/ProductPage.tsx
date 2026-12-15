@@ -1,14 +1,14 @@
 import React, { useState } from 'react';
-import { Link, useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { getProduct } from '../api/products';
+import { useAddToBuild } from '../hooks/useAddToBuild';
 import { useAddToCart } from '../hooks/useAddToCart';
 import { useAuthStore } from '../store/authStore';
 import Skeleton from '../components/ui/Skeleton';
 import Button from '../components/ui/Button';
-import { CATEGORY_LABELS, SPEC_FIELDS, formatSpecValue, toComponentType } from '../utils/componentSpecs';
-import { useBuilderStore } from '../store/builderStore';
+import { CATEGORY_LABELS, SPEC_FIELDS, formatSpecValue } from '../utils/componentSpecs';
 
 const ProductPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -34,22 +34,7 @@ const ProductPage: React.FC = () => {
     addToCartMutation.mutate({ productId: id!, productName: product?.name ?? 'item', quantity });
   };
 
-  const buildSlot = product ? toComponentType(product.category) : null;
-  const slotPart = useBuilderStore((state) => (buildSlot ? state.parts[buildSlot] : undefined));
-  const setBuildPart = useBuilderStore((state) => state.setPart);
-  const inBuild = slotPart?.productId === product?.id;
-
-  const handleAddToBuild = () => {
-    if (!product || !buildSlot) return;
-    setBuildPart(buildSlot, product.id);
-    const label = CATEGORY_LABELS[buildSlot].toLowerCase();
-    toast.success(
-      <span>
-        {slotPart ? `Replaced the ${label} in your build. ` : `Added to your build as the ${label}. `}
-        <Link to="/builder" className="underline text-cyan-400">Open builder</Link>
-      </span>,
-    );
-  };
+  const { buildSlot, slotPart, inBuild, addToBuild } = useAddToBuild(product);
 
   if (isError) {
     return (
@@ -284,7 +269,7 @@ const ProductPage: React.FC = () => {
                 <Button
                   variant="outline"
                   fullWidth
-                  onClick={handleAddToBuild}
+                  onClick={addToBuild}
                   disabled={inBuild}
                   id="product-add-to-build"
                 >

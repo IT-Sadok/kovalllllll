@@ -130,7 +130,7 @@ export interface ApiResponse<T = undefined> {
   pagination?: ApiPagination | null;
 }
 
-export type ProductSort = 'Name' | 'PriceAsc' | 'PriceDesc';
+export type ProductSort = 'InStockFirst' | 'Name' | 'PriceAsc' | 'PriceDesc';
 
 export interface ProductFilters {
   page?: number;

@@ -59,5 +59,8 @@ export const useBuilderStore = create<BuilderState>()(
   ),
 );
 
+export const otherPartIds = (parts: Partial<Record<ComponentType, BuildItem>>, slot: ComponentType | null): string[] =>
+  BUILD_SLOTS.flatMap((s) => (s !== slot && parts[s] ? [parts[s].productId] : []));
+
 export const buildItems = (parts: Partial<Record<ComponentType, BuildItem>>): BuildItem[] =>
   BUILD_SLOTS.flatMap((slot) => (parts[slot] ? [parts[slot]] : []));
