@@ -23,6 +23,8 @@ const SORT_OPTIONS: { value: ProductSort; label: string }[] = [
   { value: 'PriceDesc', label: 'Price: high to low' },
 ];
 
+const PAGE_SIZE_OPTIONS = [12, 24, 48];
+
 const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
   const { user } = useAuthStore();
   const addToCartMutation = useAddToCart();
@@ -179,7 +181,7 @@ const HomePage: React.FC = () => {
 
   const onReset = () => {
     reset();
-    setFilters((prev) => ({ page: 1, pageSize: 12, sort: prev.sort }));
+    setFilters((prev) => ({ page: 1, pageSize: prev.pageSize, sort: prev.sort }));
   };
 
   return (
@@ -293,19 +295,34 @@ const HomePage: React.FC = () => {
                 <>Found <span className="text-white font-medium">{data.totalCount}</span> product{data.totalCount !== 1 ? 's' : ''}</>
               )}
             </p>
-            <label className="flex items-center gap-2 text-sm text-slate-400">
-              Sort by
-              <select
-                id="catalog-sort"
-                value={filters.sort ?? 'Name'}
-                onChange={(e) => setFilters((prev) => ({ ...prev, page: 1, sort: e.target.value as ProductSort }))}
-                className="bg-[#111827] border border-[rgba(0,212,255,0.12)] rounded-xl px-3 py-1.5 text-sm text-slate-100 cursor-pointer"
-              >
-                {SORT_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>{option.label}</option>
-                ))}
-              </select>
-            </label>
+            <div className="flex flex-wrap items-center gap-4">
+              <label className="flex items-center gap-2 text-sm text-slate-400">
+                Show
+                <select
+                  id="catalog-page-size"
+                  value={filters.pageSize ?? 12}
+                  onChange={(e) => setFilters((prev) => ({ ...prev, page: 1, pageSize: Number(e.target.value) }))}
+                  className="bg-[#111827] border border-[rgba(0,212,255,0.12)] rounded-xl px-3 py-1.5 text-sm text-slate-100 cursor-pointer"
+                >
+                  {PAGE_SIZE_OPTIONS.map((size) => (
+                    <option key={size} value={size}>{size}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex items-center gap-2 text-sm text-slate-400">
+                Sort by
+                <select
+                  id="catalog-sort"
+                  value={filters.sort ?? 'Name'}
+                  onChange={(e) => setFilters((prev) => ({ ...prev, page: 1, sort: e.target.value as ProductSort }))}
+                  className="bg-[#111827] border border-[rgba(0,212,255,0.12)] rounded-xl px-3 py-1.5 text-sm text-slate-100 cursor-pointer"
+                >
+                  {SORT_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>{option.label}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
           </div>
 
           {isError && (

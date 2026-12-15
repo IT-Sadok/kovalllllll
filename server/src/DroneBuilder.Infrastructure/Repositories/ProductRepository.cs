@@ -226,12 +226,20 @@ public class ProductRepository(ApplicationDbContext dbContext) : IProductReposit
             .FirstOrDefaultAsync(p => p.Id == id && p.IsDeleted, cancellationToken);
     }
 
-    public async Task<PagedResult<Product>> GetDelistedProductsAsync(PaginationParams pagination,
+    public async Task<PagedResult<Product>> GetDelistedProductsAsync(PaginationParams pagination, string? name,
         CancellationToken cancellationToken = default)
     {
-        IOrderedQueryable<Product> query = dbContext.Products
+        IQueryable<Product> delisted = dbContext.Products
             .AsNoTracking()
-            .Where(p => p.IsDeleted)
+            .Where(p => p.IsDeleted);
+
+        if (!string.IsNullOrWhiteSpace(name))
+        {
+            string search = name.Trim().ToLower();
+            delisted = delisted.Where(p => p.Name.ToLower().Contains(search));
+        }
+
+        IOrderedQueryable<Product> query = delisted
             .Include(p => p.Images)
             .OrderBy(p => p.Name)
             .ThenBy(p => p.Id);

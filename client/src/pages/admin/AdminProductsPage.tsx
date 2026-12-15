@@ -24,6 +24,9 @@ import { TableRowSkeleton } from '../../components/ui/Skeleton';
 import CategoryOptions from '../../components/CategoryOptions';
 import { CATEGORY_LABELS, toComponentType } from '../../utils/componentSpecs';
 
+const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
+const DELISTED_PAGE_SIZE = 5;
+
 // Create schema — matches CreateProductRequest (no description field)
 const createSchema = z.object({
   name: z.string().min(2, 'Name is required'),
@@ -50,6 +53,9 @@ type UpdateFormData = z.output<typeof updateSchema>;
 const AdminProductsPage: React.FC = () => {
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [delistedPage, setDelistedPage] = useState(1);
+  const [delistedSearch, setDelistedSearch] = useState('');
   const [modalType, setModalType] = useState<'create' | 'edit' | null>(null);
   const [editTarget, setEditTarget] = useState<Product | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
@@ -59,9 +65,9 @@ const AdminProductsPage: React.FC = () => {
   const [needsReview, setNeedsReview] = useState(false);
 
   const { data, isLoading } = useQuery({
-    queryKey: ['admin-products', page, search, category, needsReview],
+    queryKey: ['admin-products', page, pageSize, search, category, needsReview],
     queryFn: () => getProducts({
-      page, pageSize: 15, name: search || undefined, category: category || undefined, needsReview: needsReview || undefined,
+      page, pageSize, name: search || undefined, category: category || undefined, needsReview: needsReview || undefined,
     }),
   });
 
@@ -119,8 +125,8 @@ const AdminProductsPage: React.FC = () => {
 
   // Only fetched while the panel is open: delisting is rare and this is the only place it is shown.
   const { data: delisted, isLoading: delistedLoading } = useQuery({
-    queryKey: ['admin-delisted-products'],
-    queryFn: () => adminGetDelistedProducts(1, 100),
+    queryKey: ['admin-delisted-products', delistedPage, delistedSearch],
+    queryFn: () => adminGetDelistedProducts(delistedPage, DELISTED_PAGE_SIZE, delistedSearch || undefined),
     enabled: showDelisted,
   });
 
@@ -129,6 +135,7 @@ const AdminProductsPage: React.FC = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-products'] });
       queryClient.invalidateQueries({ queryKey: ['admin-delisted-products'] });
+      if (delisted?.items.length === 1 && delistedPage > 1) setDelistedPage((p) => p - 1);
       toast.success('Product restored');
     },
     onError: (error: unknown) => toast.error(getErrorMessage(error, 'Failed to restore product')),
@@ -229,6 +236,19 @@ const AdminProductsPage: React.FC = () => {
           />
           Needs review only
         </label>
+        <label className="flex items-center gap-2 text-sm text-slate-400">
+          Show
+          <select
+            id="admin-product-page-size"
+            value={pageSize}
+            onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}
+            className="bg-[#111827] border border-[rgba(0,212,255,0.12)] rounded-xl px-3 py-2.5 text-sm text-slate-100 cursor-pointer"
+          >
+            {PAGE_SIZE_OPTIONS.map((size) => (
+              <option key={size} value={size}>{size}</option>
+            ))}
+          </select>
+        </label>
       </div>
 
       {/* Table */}
@@ -319,7 +339,7 @@ const AdminProductsPage: React.FC = () => {
       </div>
 
       {data && (
-        <Pagination page={page} totalCount={data.totalCount} pageSize={15} onPageChange={setPage} />
+        <Pagination page={page} totalCount={data.totalCount} pageSize={pageSize} onPageChange={setPage} />
       )}
 
       {/* Create Modal */}
@@ -490,10 +510,20 @@ const AdminProductsPage: React.FC = () => {
 
       {/* Delisted products */}
       <Modal isOpen={showDelisted} onClose={() => setShowDelisted(false)} title="Delisted Products" size="lg">
+        <div className="mb-4">
+          <Input
+            id="admin-delisted-search"
+            placeholder="Search delisted products..."
+            value={delistedSearch}
+            onChange={(e) => { setDelistedSearch(e.target.value); setDelistedPage(1); }}
+          />
+        </div>
         {delistedLoading ? (
           <p className="text-slate-400 text-sm">Loading…</p>
         ) : !delisted?.items.length ? (
-          <p className="text-slate-400 text-sm">Nothing has been delisted.</p>
+          <p className="text-slate-400 text-sm">
+            {delistedSearch ? 'No delisted products match your search.' : 'Nothing has been delisted.'}
+          </p>
         ) : (
           <>
             <p className="text-sm text-slate-500 mb-4">
@@ -501,13 +531,14 @@ const AdminProductsPage: React.FC = () => {
             </p>
             <ul className="divide-y divide-slate-800">
               {delisted.items.map((product) => (
-                <li key={product.id} className="flex items-center justify-between gap-4 py-3">
+                <li key={product.id} className="flex items-center justify-between gap-4 py-2">
                   <div className="min-w-0">
                     <p className="text-white truncate">{product.name}</p>
                     <p className="text-xs text-slate-500">{CATEGORY_LABELS[product.category]}</p>
                   </div>
                   <Button
                     variant="secondary"
+                    size="sm"
                     loading={restoreMutation.isPending && restoreMutation.variables === product.id}
                     onClick={() => restoreMutation.mutate(product.id)}
                     id={`restore-product-${product.id}`}
@@ -517,6 +548,12 @@ const AdminProductsPage: React.FC = () => {
                 </li>
               ))}
             </ul>
+            <Pagination
+              page={delistedPage}
+              totalCount={delisted.totalCount}
+              pageSize={DELISTED_PAGE_SIZE}
+              onPageChange={setDelistedPage}
+            />
           </>
         )}
       </Modal>

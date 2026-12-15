@@ -16,7 +16,7 @@ public interface IProductRepository
 
     Task<Product?> GetDelistedProductByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
-    Task<PagedResult<Product>> GetDelistedProductsAsync(PaginationParams pagination,
+    Task<PagedResult<Product>> GetDelistedProductsAsync(PaginationParams pagination, string? name,
         CancellationToken cancellationToken = default);
 
     Task<ICollection<Product>> GetProductsByIdsAsync(ICollection<Guid> productIds,

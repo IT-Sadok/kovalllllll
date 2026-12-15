@@ -24,8 +24,11 @@ export const adminDeleteProduct = (id: string) =>
   api.delete(`/products/${id}`);
 
 // Delisted products are hidden from every other product read, so they get their own listing.
-export const adminGetDelistedProducts = (page = 1, pageSize = 15) =>
-  api.get<ApiResponse<Product[]>>(`/products/delisted?page=${page}&pageSize=${pageSize}`).then(unwrapPaged);
+export const adminGetDelistedProducts = (page = 1, pageSize = 15, name?: string) => {
+  const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  if (name) params.set('name', name);
+  return api.get<ApiResponse<Product[]>>(`/products/delisted?${params.toString()}`).then(unwrapPaged);
+};
 
 export const adminRestoreProduct = (id: string) =>
   api.post(`/products/${id}/restore`);
