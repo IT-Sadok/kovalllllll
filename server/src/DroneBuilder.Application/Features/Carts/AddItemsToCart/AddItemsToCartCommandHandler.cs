@@ -37,7 +37,7 @@ public class AddItemsToCartCommandHandler(
 
         List<string> shortages = command.Items
             .Where(i => !stock.TryGetValue(i.ProductId, out WarehouseItem? item) || item.Quantity < i.Quantity)
-            .Select(i => $"{products[i.ProductId].Name} (available {stock.GetValueOrDefault(i.ProductId)?.Quantity ?? 0}, requested {i.Quantity})")
+            .Select(i => products[i.ProductId].Name)
             .ToList();
         if (shortages.Count > 0)
         {

@@ -17,6 +17,8 @@ public class ProductModel
     public ICollection<ProductAttributeModel> Attributes { get; set; } = [];
     public ICollection<ImageModel> Images { get; set; } = [];
     public int StockQuantity { get; set; }
+    public decimal? AverageRating { get; set; }
+    public int ReviewCount { get; set; }
     public ComponentSpecModel? Spec { get; set; }
     public ProductGroupModel? Group { get; set; }
 }

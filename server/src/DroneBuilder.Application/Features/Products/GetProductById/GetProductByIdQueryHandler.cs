@@ -3,13 +3,15 @@ using System.Text.RegularExpressions;
 using DroneBuilder.Application.Common.Errors;
 using DroneBuilder.Application.Common.Mediator.Interfaces;
 using DroneBuilder.Application.Common.Repositories;
+using DroneBuilder.Application.Features.Reviews;
 using DroneBuilder.Domain.Entities;
 using FluentResults;
 namespace DroneBuilder.Application.Features.Products.GetProductById;
 
 public partial class GetProductByIdQueryHandler(
     IProductRepository productRepository,
-    IWarehouseRepository warehouseRepository)
+    IWarehouseRepository warehouseRepository,
+    IReviewRepository reviewRepository)
     : IQueryHandler<GetProductByIdQuery, ProductModel>
 {
     public async Task<Result<ProductModel>> ExecuteAsync(GetProductByIdQuery query, CancellationToken cancellationToken)
@@ -28,6 +30,11 @@ public partial class GetProductByIdQueryHandler(
         {
             model.StockQuantity = warehouseItem.Quantity;
         }
+
+        RatingSummary rating =
+            (await reviewRepository.GetRatingsAsync([product], cancellationToken)).GetValueOrDefault(product.Id);
+        model.AverageRating = rating.Average;
+        model.ReviewCount = rating.Count;
 
         if (product.GroupId.HasValue)
         {

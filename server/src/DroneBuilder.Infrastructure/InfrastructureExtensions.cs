@@ -73,6 +73,7 @@ public static class InfrastructureExtensions
         services.AddScoped<ICartRepository, CartRepository>();
         services.AddScoped<IBuildRepository, BuildRepository>();
         services.AddScoped<IOrderRepository, OrderRepository>();
+        services.AddScoped<IReviewRepository, ReviewRepository>();
         services.AddScoped<IWarehouseRepository, WarehouseRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 

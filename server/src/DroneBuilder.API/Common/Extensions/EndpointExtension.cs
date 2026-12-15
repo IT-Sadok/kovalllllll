@@ -14,7 +14,8 @@ public static class EndpointExtension
             .MapOrderEndpoints()
             .MapPaymentEndpoints()
             .MapImportEndpoints()
-            .MapBuildEndpoints();
+            .MapBuildEndpoints()
+            .MapReviewEndpoints();
 
         return app;
     }

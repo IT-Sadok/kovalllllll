@@ -42,6 +42,14 @@ public abstract class ApiRoutes
         public const string Delete = BaseRoute + "/{buildId:guid}";
     }
 
+    public static class Reviews
+    {
+        private const string ProductRoute = Base + "/products/{productId:guid}/reviews";
+        public const string GetByProduct = ProductRoute;
+        public const string Mine = ProductRoute + "/mine";
+        public const string Delete = Base + "/reviews/{reviewId:guid}";
+    }
+
     public static class Imports
     {
         private const string BaseRoute = Base + "/imports";

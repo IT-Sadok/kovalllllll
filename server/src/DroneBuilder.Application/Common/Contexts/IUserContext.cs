@@ -4,4 +4,5 @@ public interface IUserContext
 {
     Guid UserId { get; }
     string UserEmail { get; }
+    bool IsAdmin { get; }
 }

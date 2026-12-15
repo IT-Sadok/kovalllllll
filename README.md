@@ -9,7 +9,8 @@ Built with .NET 9 (ASP.NET Core Minimal APIs, EF Core, PostgreSQL, RabbitMQ) and
 ## Features
 
 ### For customers
-- **Catalog** with search, brand, price, stock and sorting filters. When you pick a category, spec filters appear for it: KV, cell count, mounting, prop size, battery capacity, video system, connectors and radio protocol. Product variants such as colours or KV options show up as one card with a variant picker.
+- **Catalog** with search, brand, price and stock filters, sorted by popularity, rating, price, name or stock. When you pick a category, spec filters appear for it: KV, cell count, mounting, prop size, battery capacity, video system, connectors and radio protocol. Product variants such as colours or KV options show up as one card with a variant picker.
+- **Reviews**: 1 to 5 stars and an optional text from customers whose order with the product is completed. One review per customer, shared by all variants of a product.
 - **Builder** (`/builder`):
   - One slot per part: frame, motors, props, stack or FC + ESC, receiver, battery, camera, VTX, antenna and radio.
   - The part picker can show only the parts that fit what's already chosen.
@@ -99,6 +100,16 @@ Migrations run on start, and the admin and user accounts from `.env` are seeded.
 2. Open **Import** and start the RaceDayQuads import.
 3. Open **Warehouse** and use **Restock** to give the imported parts some stock.
 
+### Demo reviews and orders
+
+To show ratings and the "Popular" and "Top rated" sorting on a fresh catalog, set `DatabaseInitialization:SeedDemoData` to `true` and restart the API after the import. It adds 24 demo customers with completed orders and reviews for imported products, once. Demo reviews have a **Demo** badge, and the customers' emails end with `@demo.dronebuilder.local`. They have no password, so nobody can sign in as them. Don't turn this on in production.
+
+To remove the demo data, set the option back to `false` and run:
+
+```sql
+DELETE FROM "AspNetUsers" WHERE "Email" LIKE '%@demo.dronebuilder.local';
+```
+
 ### Run the API and client locally
 
 Start only the infrastructure in Docker:
@@ -143,7 +154,7 @@ Other settings live in `server/src/DroneBuilder.API/appsettings.json`:
 
 | Section | Purpose |
 |---|---|
-| `DatabaseInitialization` | `ApplyMigrations` and `SeedIdentity`. Both are off by default outside Development. |
+| `DatabaseInitialization` | `ApplyMigrations`, `SeedIdentity` and `SeedDemoData`. All are off by default. |
 | `RaceDayQuadsImport` | Source URL, products per category, variants per product, and the delay between requests |
 | `CartReservation` | How long cart stock stays reserved and how often expired reservations are released |
 | `RateLimiting` | Limits for sign-in and email endpoints |

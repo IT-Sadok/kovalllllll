@@ -2,13 +2,15 @@ using DroneBuilder.Application.Common.Mediator.Interfaces;
 using DroneBuilder.Application.Common.Pagination;
 using DroneBuilder.Application.Common.Repositories;
 using DroneBuilder.Application.Features.Builds.Compatibility;
+using DroneBuilder.Application.Features.Reviews;
 using DroneBuilder.Domain.Entities;
 using FluentResults;
 namespace DroneBuilder.Application.Features.Products.GetProducts;
 
 public class GetProductsQueryHandler(
     IProductRepository productRepository,
-    IWarehouseRepository warehouseRepository)
+    IWarehouseRepository warehouseRepository,
+    IReviewRepository reviewRepository)
     : IQueryHandler<GetProductsQuery, PagedResult<ProductModel>>
 {
     private const int QuadMotorCount = 4;
@@ -35,12 +37,19 @@ public class GetProductsQueryHandler(
             .GroupBy(wi => wi.ProductId)
             .ToDictionary(g => g.Key, g => g.Sum(wi => wi.Quantity));
 
+        IReadOnlyDictionary<Guid, RatingSummary> ratings =
+            await reviewRepository.GetRatingsAsync(products.Items.ToList(), cancellationToken);
+
         foreach (ProductModel item in mappedItems)
         {
             if (stockMap.TryGetValue(item.Id, out int quantity))
             {
                 item.StockQuantity = quantity;
             }
+
+            RatingSummary rating = ratings.GetValueOrDefault(item.Id);
+            item.AverageRating = rating.Average;
+            item.ReviewCount = rating.Count;
         }
 
         List<Guid> groupIds = mappedItems.Where(i => i.GroupId.HasValue).Select(i => i.GroupId!.Value).Distinct().ToList();

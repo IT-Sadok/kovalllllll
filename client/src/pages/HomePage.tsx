@@ -23,12 +23,15 @@ import { ProductCardSkeleton } from '../components/ui/Skeleton';
 import Pagination from '../components/ui/Pagination';
 import EmptyState from '../components/ui/EmptyState';
 import Button from '../components/ui/Button';
+import Stars from '../components/ui/Stars';
 import { CATEGORY_LABELS, specSummary, toComponentType } from '../utils/componentSpecs';
 import { thumbnailUrl } from '../utils/images';
 import { formatMoney } from '../utils/money';
 
 const SORT_OPTIONS: { value: ProductSort; label: string }[] = [
   { value: 'InStockFirst', label: 'In stock first' },
+  { value: 'Popular', label: 'Popular' },
+  { value: 'TopRated', label: 'Top rated' },
   { value: 'Name', label: 'Name' },
   { value: 'PriceAsc', label: 'Price: low to high' },
   { value: 'PriceDesc', label: 'Price: high to low' },
@@ -115,6 +118,14 @@ const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
           {spec && (
             <p className="text-xs text-slate-400 truncate" title={spec} id={`product-spec-${product.id}`}>
               {spec}
+            </p>
+          )}
+
+          {product.averageRating != null && (
+            <p className="flex items-center gap-1.5 text-xs text-slate-400" id={`product-rating-${product.id}`}>
+              <Stars value={product.averageRating} className="text-sm" />
+              <span className="font-semibold text-white">{product.averageRating.toFixed(1)}</span>
+              ({product.reviewCount})
             </p>
           )}
 
