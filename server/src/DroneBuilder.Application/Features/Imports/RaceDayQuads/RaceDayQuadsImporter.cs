@@ -1,3 +1,4 @@
+using System.Net;
 using DroneBuilder.Application.Common.Abstractions;
 using DroneBuilder.Application.Common.Options;
 using DroneBuilder.Application.Common.Repositories;
@@ -51,12 +52,23 @@ public class RaceDayQuadsImporter(
                 await ImportCategoryAsync(source, warehouse.Id, counters, cancellationToken);
                 await SaveProgressAsync(importRunId, counters, null, null, cancellationToken);
             }
+
+            if (counters.LoadErrors.Count > 0)
+            {
+                status = counters.LoadedPages == 0 ? ImportRunStatus.Failed : ImportRunStatus.Succeeded;
+                error = $"Could not load: {string.Join("; ", counters.LoadErrors)}";
+            }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             logger.LogError(ex, "RaceDayQuads import {ImportRunId} failed", importRunId);
             status = ImportRunStatus.Failed;
-            error = ex.Message.Length > MaxErrorLength ? ex.Message[..MaxErrorLength] : ex.Message;
+            error = ex.Message;
+        }
+
+        if (error?.Length > MaxErrorLength)
+        {
+            error = error[..MaxErrorLength];
         }
 
         unitOfWork.ClearChanges();
@@ -74,8 +86,20 @@ public class RaceDayQuadsImporter(
             int taken = 0;
             for (int page = 1; taken < perCollection; page++)
             {
-                IReadOnlyList<ShopifyProduct> products =
-                    await client.GetCollectionProductsAsync(collection.Handle, page, pageSize, cancellationToken);
+                IReadOnlyList<ShopifyProduct> products;
+                try
+                {
+                    products = await client.GetCollectionProductsAsync(collection.Handle, page, pageSize,
+                        cancellationToken);
+                    counters.LoadedPages++;
+                }
+                catch (Exception ex) when (!cancellationToken.IsCancellationRequested
+                                           && ex is not HttpRequestException { StatusCode: HttpStatusCode.TooManyRequests })
+                {
+                    logger.LogWarning(ex, "Skipped RaceDayQuads collection {Collection}", collection.Handle);
+                    counters.LoadErrors.Add($"{collection.Handle} ({ex.Message})");
+                    break;
+                }
 
                 foreach (ShopifyProduct product in products.Where(p => !RaceDayQuadsCatalog.IsExcluded(p, source)))
                 {
@@ -257,6 +281,8 @@ public class RaceDayQuadsImporter(
         public int Skipped { get; set; }
         public int NeedsReview { get; set; }
         public int Failed { get; set; }
+        public int LoadedPages { get; set; }
+        public List<string> LoadErrors { get; } = [];
 
         public void Add(Counters other)
         {

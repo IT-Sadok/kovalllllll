@@ -1,3 +1,4 @@
+using System.Net;
 using DroneBuilder.Application.Common.Abstractions;
 using DroneBuilder.Application.Common.Options;
 using DroneBuilder.Application.Common.Repositories;
@@ -128,7 +129,42 @@ public class RaceDayQuadsImporterTests
 
         // Assert
         Assert.Equal(ImportRunStatus.Failed, _run.Status);
-        Assert.Equal("503 Service Unavailable", _run.Error);
+        Assert.Contains("503 Service Unavailable", _run.Error);
         Assert.NotNull(_run.FinishedAt);
+    }
+
+    [Fact]
+    public async Task RunAsync_WhenOneCollectionFails_ShouldImportTheRestAndReportIt()
+    {
+        // Arrange
+        _client.GetCollectionProductsAsync("5-frames", 1, Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns<IReadOnlyList<ShopifyProduct>>(_ => throw new TaskCanceledException("Timed out"));
+
+        // Act
+        await _importer.RunAsync(_run.Id, CancellationToken.None);
+
+        // Assert
+        Assert.Equal(ImportRunStatus.Succeeded, _run.Status);
+        Assert.Equal(2, _run.Added);
+        Assert.Equal("Could not load: 5-frames (Timed out)", _run.Error);
+    }
+
+    [Fact]
+    public async Task RunAsync_WhenRateLimitDoesNotClear_ShouldStopAndKeepProgress()
+    {
+        // Arrange
+        _client.GetCollectionProductsAsync("5-props", 1, Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns<IReadOnlyList<ShopifyProduct>>(_ =>
+                throw new HttpRequestException("Too many requests", null, HttpStatusCode.TooManyRequests));
+
+        // Act
+        await _importer.RunAsync(_run.Id, CancellationToken.None);
+
+        // Assert
+        Assert.Equal(ImportRunStatus.Failed, _run.Status);
+        Assert.Equal(2, _run.Added);
+        Assert.Equal("Too many requests", _run.Error);
+        await _client.DidNotReceive().GetCollectionProductsAsync("3-props", Arg.Any<int>(), Arg.Any<int>(),
+            Arg.Any<CancellationToken>());
     }
 }
