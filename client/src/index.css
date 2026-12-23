@@ -1,6 +1,27 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Orbitron:wght@400;500;600;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&family=Inter:wght@300;400;500;600;700;800;900&family=Orbitron:wght@400;500;600;700;800;900&display=swap');
 
 @import "tailwindcss";
+
+@custom-variant label (&:where(.theme-label, .theme-label *));
+
+@theme {
+  --color-navy: #111c4a;
+  --color-brand: #1b3cb4;
+  --color-brand-dark: #15308f;
+  --color-fit: #ffd21a;
+  --color-fit-dark: #f2c200;
+  --color-pale: #e4eafa;
+  --color-page: #f3f5fa;
+  --color-line: #d5dbee;
+  --color-field: #8793b8;
+  --color-ink: #10183a;
+  --color-ink-soft: #434b6b;
+  --color-alert: #c9281b;
+  --color-alert-ink: #a51f14;
+  --color-alert-pale: #fde9e6;
+  --font-archivo: 'Archivo', sans-serif;
+}
+
 @layer base {
   :root {
     --color-bg: #080b14;
@@ -156,4 +177,37 @@
 
 .animate-pulse-glow { animation: pulse-glow 2s ease-in-out infinite; }
 .animate-spin-slow { animation: spin-slow 3s linear infinite; }
+.theme-label {
+  font-family: var(--font-archivo);
+  background: var(--color-page);
+  color: var(--color-ink);
+}
+:is(html, body):has(.theme-label)::-webkit-scrollbar-track,
+.theme-label ::-webkit-scrollbar-track { background: var(--color-page); }
+:is(html, body):has(.theme-label)::-webkit-scrollbar-thumb,
+.theme-label ::-webkit-scrollbar-thumb { background: var(--color-field); }
+.theme-label ::selection { background: var(--color-fit); color: var(--color-ink); }
+.theme-label :focus-visible,
+.site-header :focus-visible { outline: 3px solid var(--color-brand); outline-offset: 2px; }
+.site-header :focus-visible { outline-color: var(--color-fit); }
+.theme-label .skeleton {
+  background: linear-gradient(90deg, #e6eaf5 0%, #f1f4fb 50%, #e6eaf5 100%);
+  background-size: 200% 100%;
+}
+.label-number {
+  font-weight: 850;
+  font-stretch: 118%;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.label-heading {
+  font-weight: 800;
+  font-stretch: 116%;
+  line-height: 1.05;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter { animation: none; }
+}
+
 .font-orbitron { font-family: 'Orbitron', sans-serif; }

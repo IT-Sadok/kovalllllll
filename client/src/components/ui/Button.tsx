@@ -1,6 +1,6 @@
 import React from 'react';
 
-type Variant = 'primary' | 'secondary' | 'danger' | 'ghost' | 'outline';
+type Variant = 'primary' | 'secondary' | 'danger' | 'ghost' | 'outline' | 'fit';
 type Size = 'sm' | 'md' | 'lg';
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -12,7 +12,9 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantClasses: Record<Variant, string> = {
-  primary: 'btn-primary rounded-xl text-black font-semibold cursor-pointer',
+  primary:
+    'btn-primary rounded-xl text-black font-semibold cursor-pointer label:bg-none label:bg-brand label:hover:bg-brand-dark label:text-white label:rounded-md label:hover:shadow-none label:hover:translate-y-0 label:after:hidden',
+  fit: 'bg-fit hover:bg-fit-dark text-ink rounded-md font-semibold transition-colors cursor-pointer',
   secondary:
     'bg-violet-600 hover:bg-violet-500 text-white rounded-xl font-semibold transition-all duration-200 hover:shadow-[0_0_20px_rgba(124,58,237,0.5)] cursor-pointer',
   danger:
@@ -20,7 +22,7 @@ const variantClasses: Record<Variant, string> = {
   ghost:
     'text-slate-300 hover:text-white hover:bg-white/5 rounded-xl font-medium transition-all duration-200 cursor-pointer',
   outline:
-    'border border-[rgba(0,212,255,0.3)] text-cyan-400 hover:border-cyan-400 hover:bg-[rgba(0,212,255,0.08)] rounded-xl font-semibold transition-all duration-200 cursor-pointer',
+    'border border-[rgba(0,212,255,0.3)] text-cyan-400 hover:border-cyan-400 hover:bg-[rgba(0,212,255,0.08)] rounded-xl font-semibold transition-all duration-200 cursor-pointer label:bg-white label:border-field label:text-brand label:hover:border-brand label:hover:bg-pale label:rounded-md',
 };
 
 const sizeClasses: Record<Size, string> = {

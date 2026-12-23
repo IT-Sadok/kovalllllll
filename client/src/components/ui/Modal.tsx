@@ -7,6 +7,8 @@ interface ModalProps {
   title?: string;
   children: React.ReactNode;
   size?: 'sm' | 'md' | 'lg' | 'xl';
+  light?: boolean;
+  bottom?: boolean;
 }
 
 const sizeClasses = {
@@ -16,7 +18,7 @@ const sizeClasses = {
   xl: 'max-w-2xl',
 };
 
-const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, size = 'md' }) => {
+const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, size = 'md', light = false, bottom = false }) => {
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = 'hidden';
@@ -39,7 +41,7 @@ const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, size = 
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className={`fixed inset-0 z-50 flex justify-center ${bottom ? 'items-end' : 'items-center p-4'}`}
       aria-modal="true"
       role="dialog"
     >
@@ -54,18 +56,22 @@ const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, size = 
         className={`
           relative w-full ${sizeClasses[size]}
           max-h-[calc(100dvh-2rem)] flex flex-col
-          glass-card p-6 shadow-2xl
+          ${light ? 'theme-label border border-line' : 'glass-card'}
+          ${bottom ? 'rounded-t-xl border-b-0 bg-white! p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]' : 'p-6'}
+          ${light && !bottom ? 'rounded-lg' : ''}
+          shadow-2xl
           animate-[fadeIn_0.2s_ease_forwards]
         `}
       >
         {/* Header */}
         {title && (
-          <div className="flex shrink-0 items-center justify-between mb-5 pb-4 border-b border-[rgba(0,212,255,0.12)]">
-            <h2 className="text-lg font-semibold text-white">{title}</h2>
+          <div className={`flex shrink-0 items-center justify-between ${bottom ? 'mb-1' : 'mb-5 pb-4 border-b border-[rgba(0,212,255,0.12)] label:border-line'}`}>
+            <h2 className="text-lg font-semibold text-white label:text-ink">{title}</h2>
             <button
               onClick={onClose}
               id="modal-close-btn"
-              className="text-slate-400 hover:text-white transition-colors cursor-pointer"
+              aria-label="Close"
+              className="text-slate-400 hover:text-white label:text-ink-soft label:hover:text-ink transition-colors cursor-pointer"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
