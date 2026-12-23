@@ -26,10 +26,11 @@ export interface CatalogFilterForm extends SpecFilterForm {
   manufacturer: string;
   inStock: 'true' | '';
   fits: 'true' | '';
+  worksWith: string;
 }
 
 export const EMPTY_FILTERS: CatalogFilterForm = {
-  name: '', minPrice: '', maxPrice: '', category: '', manufacturer: '', inStock: '', fits: '',
+  name: '', minPrice: '', maxPrice: '', category: '', manufacturer: '', inStock: '', fits: '', worksWith: '',
   cells: '', mountPattern: '', videoSystem: '', kvMin: '', kvMax: '', propSizeInch: '',
   capacityMin: '', capacityMax: '', batteryConnector: '', protocol: '', rfConnector: '', antennaPurpose: '',
 };
@@ -84,6 +85,7 @@ export const toProductFilters = (form: CatalogFilterForm): ProductFilters => ({
   category: form.category || undefined,
   manufacturer: form.manufacturer || undefined,
   inStock: form.inStock === 'true' || undefined,
+  worksWith: form.category && form.worksWith && !form.fits ? form.worksWith : undefined,
   ...toSpecFilters(form.category, form),
 });
 
@@ -106,6 +108,7 @@ const FILTER_LABELS: Partial<Record<keyof CatalogFilterForm & keyof ProductFilte
   rfConnector: optionLabel,
   antennaPurpose: optionLabel,
   inStock: () => 'In stock',
+  worksWith: () => 'Works with the chosen part',
 };
 
 export const getActiveFilters = (form: CatalogFilterForm): { key: keyof CatalogFilterForm; label: string }[] => {

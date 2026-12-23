@@ -2,7 +2,7 @@ import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query';
 import { checkBuild } from '../api/builds';
 import { getProduct } from '../api/products';
 import { BUILD_SLOTS, buildItems, useBuilderStore } from '../store/builderStore';
-import type { CompatibilityIssue, ComponentType, Product } from '../types';
+import type { BuildItem, CompatibilityIssue, ComponentType, Product } from '../types';
 
 export type StationState = 'empty' | 'ok' | 'warning' | 'unknown' | 'error';
 
@@ -16,11 +16,14 @@ export interface BuildIssue extends CompatibilityIssue {
 export const CONTROL_SLOTS: ComponentType[] = ['Receiver', 'Radio'];
 export const VIDEO_SLOTS: ComponentType[] = ['Camera', 'VideoTransmitter', 'Antenna'];
 
-export const useBuild = () => {
-  const parts = useBuilderStore((state) => state.parts);
+type BuildParts = Partial<Record<ComponentType, BuildItem>>;
+
+export const useBuild = (candidate?: BuildParts) => {
+  const savedParts = useBuilderStore((state) => state.parts);
+  const parts = candidate ?? savedParts;
   const items = buildItems(parts);
 
-  const { data: check, isFetching, isError, error } = useQuery({
+  const { data: check, isFetching, isPlaceholderData, isError, error } = useQuery({
     queryKey: ['build-check', items],
     queryFn: () => checkBuild(items),
     enabled: items.length > 0,
@@ -78,6 +81,7 @@ export const useBuild = () => {
     products,
     check: items.length > 0 ? check : undefined,
     isFetching,
+    isPlaceholderData,
     isError,
     error,
     issues,

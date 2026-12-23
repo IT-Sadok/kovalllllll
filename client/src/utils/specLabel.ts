@@ -48,6 +48,9 @@ export const SLOT_NAMES: Record<ComponentType, string> = {
   Radio: 'Radio',
 };
 
+export const thisPart = (type: ComponentType) =>
+  `${type === 'Motor' || type === 'Propeller' ? 'these' : 'this'} ${inSentence(SLOT_NAMES[type])}`;
+
 export const inSentence = (name: string) => (name === 'ESC' || name === 'ESCs' ? name : name.toLowerCase());
 
 const cellRange = (min: number, max: number) => (min === max ? `${min}S` : `${min}–${max}S`);

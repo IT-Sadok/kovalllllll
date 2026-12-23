@@ -176,6 +176,8 @@ const hasValue = (value: unknown) =>
 const cellRange = ({ minCells, maxCells }: Record<string, unknown>) =>
   minCells === maxCells ? `${minCells}S` : `${minCells}–${maxCells}S`;
 
+export const shortMounts = (value: string) => value.replaceAll(' mm,', ',');
+
 export const specRows = (spec: ComponentSpec): [string, string][] => {
   const values = spec as Record<string, unknown>;
   return SPEC_FIELDS[spec.type]

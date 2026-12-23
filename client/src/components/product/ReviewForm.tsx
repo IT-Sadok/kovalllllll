@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { Review } from '../../types';
 import Button from '../ui/Button';
+import { StarIcon } from '../ui/icons';
 
 const RATING_LABELS = ['Terrible', 'Bad', 'Okay', 'Good', 'Excellent'];
 const MAX_TEXT_LENGTH = 2000;
@@ -28,7 +29,7 @@ const ReviewForm: React.FC<ReviewFormProps> = ({ review, saving, onSave, onCance
       }}
     >
       <fieldset onMouseLeave={() => setHovered(0)}>
-        <legend className="text-sm font-medium text-slate-300 mb-1">{review ? 'Edit your review' : 'Rate this product'}</legend>
+        <legend className="text-[15px] font-semibold mb-1">{review ? 'Edit your review' : 'Rate this product'}</legend>
         <div className="flex items-center">
           {RATING_LABELS.map((label, index) => {
             const value = index + 1;
@@ -36,8 +37,8 @@ const ReviewForm: React.FC<ReviewFormProps> = ({ review, saving, onSave, onCance
               <label
                 key={value}
                 onMouseEnter={() => setHovered(value)}
-                className={`pr-1 text-3xl leading-none cursor-pointer transition-colors rounded has-focus-visible:outline-2 has-focus-visible:outline-cyan-400 ${
-                  value <= shown ? 'text-amber-400' : 'text-slate-700'
+                className={`pr-1 cursor-pointer transition-colors rounded has-focus-visible:outline-3 has-focus-visible:outline-brand ${
+                  value <= shown ? 'text-ink' : 'text-[#c3cbe0]'
                 }`}
               >
                 <input
@@ -49,11 +50,11 @@ const ReviewForm: React.FC<ReviewFormProps> = ({ review, saving, onSave, onCance
                   checked={rating === value}
                   onChange={() => setRating(value)}
                 />
-                ★
+                <StarIcon className="w-7 h-7" />
               </label>
             );
           })}
-          <span className="ml-2 text-sm text-slate-400">{shown > 0 && RATING_LABELS[shown - 1]}</span>
+          <span className="ml-2 text-sm text-ink-soft">{shown > 0 && RATING_LABELS[shown - 1]}</span>
         </div>
       </fieldset>
       <textarea
@@ -64,7 +65,7 @@ const ReviewForm: React.FC<ReviewFormProps> = ({ review, saving, onSave, onCance
         maxLength={MAX_TEXT_LENGTH}
         rows={4}
         placeholder="What did you like or dislike? (optional)"
-        className="block w-full bg-[#111827] border border-[rgba(0,212,255,0.12)] rounded-xl px-4 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500/50 transition-all duration-200"
+        className="block w-full rounded-md border border-field bg-white px-3 py-2.5 text-[15px] text-ink placeholder:text-ink-soft"
       />
       <div className="flex gap-2">
         <Button type="submit" size="sm" loading={saving} disabled={rating === 0} id="review-submit">

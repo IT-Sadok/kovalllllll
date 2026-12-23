@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { getErrorMessage } from '../api/errors';
-import { getManufacturers, getProducts } from '../api/products';
+import { getManufacturers, getProduct, getProducts } from '../api/products';
 import { useBuild } from '../hooks/useBuild';
 import { useAuthStore } from '../store/authStore';
 import { otherPartIds } from '../store/builderStore';
@@ -71,8 +71,17 @@ const HomePage: React.FC = () => {
     sort: SORT_OPTIONS.find((option) => option.value === searchParams.get('sort'))?.value ?? 'Popular',
   };
 
+  const { data: worksWithPart } = useQuery({
+    queryKey: ['product', filters.worksWith],
+    queryFn: () => getProduct(filters.worksWith!),
+    enabled: !!filters.worksWith,
+  });
+  const worksWithName = worksWithPart?.group?.name ?? worksWithPart?.name;
+
   const activeFilters = [
-    ...getActiveFilters(form).filter(({ key }) => key !== 'category'),
+    ...getActiveFilters(form)
+      .filter(({ key }) => key !== 'category')
+      .map((filter) => (filter.key === 'worksWith' && worksWithName ? { ...filter, label: `Works with ${worksWithName}` } : filter)),
     ...(fitsBuild ? [{ key: 'fits' as const, label: 'Only parts that fit' }] : []),
   ];
   const panelFilterCount = activeFilters.filter(({ key }) => key !== 'name').length;
@@ -226,7 +235,7 @@ const HomePage: React.FC = () => {
             <h1 className="label-heading text-[30px]">{form.category ? CATEGORY_PLURALS[form.category] : 'All parts'}</h1>
             {data && <span className="text-sm text-ink-soft tabular-nums" role="status">{data.totalCount} found</span>}
             {partsToFit.length > 0 && (
-              <Switch id="filter-fits-build" checked={fitsBuild} onChange={(checked) => setFilter('fits', checked ? 'true' : '')}>
+              <Switch id="filter-fits-build" checked={fitsBuild} onChange={(checked) => updateParams({ fits: checked ? 'true' : '', worksWith: '' })}>
                 Only parts that fit
               </Switch>
             )}
@@ -266,9 +275,9 @@ const HomePage: React.FC = () => {
                   id={`remove-filter-${key}`}
                   aria-label={`Remove filter ${label}`}
                   onClick={() => setFilter(key, '')}
-                  className="h-8 inline-flex items-center gap-1.5 rounded-md bg-pale px-2.5 text-sm font-medium text-ink hover:text-brand transition-colors cursor-pointer"
+                  className="max-w-full h-8 inline-flex items-center gap-1.5 rounded-md bg-pale px-2.5 text-sm font-medium text-ink hover:text-brand transition-colors cursor-pointer"
                 >
-                  {label} <CrossIcon className="w-3 h-3" />
+                  <span className="truncate">{label}</span> <CrossIcon className="w-3 h-3 flex-shrink-0" />
                 </button>
               ))}
             </div>

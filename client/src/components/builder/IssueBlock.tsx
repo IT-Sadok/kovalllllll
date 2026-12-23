@@ -6,9 +6,7 @@ import type { ComponentSpec, ComponentType } from '../../types';
 import { comparedValues, issueHeadline } from '../../utils/buildIssues';
 import { CATEGORY_PLURALS, SLOT_NAMES, inSentence } from '../../utils/specLabel';
 import Button from '../ui/Button';
-import { CrossIcon } from '../ui/icons';
-
-const numberSize = (text: string) => (text.length > 6 ? 'text-sm sm:text-2xl' : 'text-2xl');
+import ComparedValues from './ComparedValues';
 
 interface IssueBlockProps {
   issue: BuildIssue;
@@ -31,17 +29,7 @@ const IssueBlock: React.FC<IssueBlockProps> = ({ issue, spec, otherSpec, partsTo
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-3 bg-alert-pale px-4.5 py-3">
       {compared && otherSlot && (
-        <div className="flex items-center gap-2.5 text-center">
-          <span className="min-w-25 rounded-md bg-alert px-2 py-1.5 text-white">
-            <span className={`block label-number ${numberSize(compared[0])}`}>{compared[0]}</span>
-            <span className="block text-xs">{inSentence(SLOT_NAMES[slot])}</span>
-          </span>
-          <CrossIcon className="w-4 h-4 flex-shrink-0" />
-          <span className="min-w-25 rounded-md bg-white px-2 py-1.5 ring-[1.5px] ring-inset ring-ink">
-            <span className={`block label-number ${numberSize(compared[1])}`}>{compared[1]}</span>
-            <span className="block text-xs">{inSentence(SLOT_NAMES[otherSlot])}</span>
-          </span>
-        </div>
+        <ComparedValues values={compared} captions={[inSentence(SLOT_NAMES[slot]), inSentence(SLOT_NAMES[otherSlot])]} />
       )}
       <div className="flex-1 min-w-50">
         <p className="text-[15px] font-semibold">{issueHeadline(issue, slot, otherSlot)}</p>

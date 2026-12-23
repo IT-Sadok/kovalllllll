@@ -18,9 +18,9 @@ const variantClasses: Record<Variant, string> = {
   secondary:
     'bg-violet-600 hover:bg-violet-500 text-white rounded-xl font-semibold transition-all duration-200 hover:shadow-[0_0_20px_rgba(124,58,237,0.5)] cursor-pointer',
   danger:
-    'bg-red-600/20 border border-red-500/40 text-red-400 hover:bg-red-600/30 hover:border-red-500 rounded-xl font-semibold transition-all duration-200 cursor-pointer',
+    'bg-red-600/20 border border-red-500/40 text-red-400 hover:bg-red-600/30 hover:border-red-500 rounded-xl font-semibold transition-all duration-200 cursor-pointer label:bg-alert label:border-alert label:text-white label:hover:bg-alert-ink label:rounded-md',
   ghost:
-    'text-slate-300 hover:text-white hover:bg-white/5 rounded-xl font-medium transition-all duration-200 cursor-pointer',
+    'text-slate-300 hover:text-white hover:bg-white/5 rounded-xl font-medium transition-all duration-200 cursor-pointer label:text-ink label:hover:text-brand label:hover:bg-pale label:rounded-md',
   outline:
     'border border-[rgba(0,212,255,0.3)] text-cyan-400 hover:border-cyan-400 hover:bg-[rgba(0,212,255,0.08)] rounded-xl font-semibold transition-all duration-200 cursor-pointer label:bg-white label:border-field label:text-brand label:hover:border-brand label:hover:bg-pale label:rounded-md',
 };
