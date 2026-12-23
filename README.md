@@ -10,6 +10,7 @@ Built with .NET 9 (ASP.NET Core Minimal APIs, EF Core, PostgreSQL, RabbitMQ) and
 
 ### For customers
 - **Catalog** with search, brand, price and stock filters, sorted by popularity, rating, price, name or stock. When you pick a category, spec filters appear for it: KV, cell count, mounting, prop size, battery capacity, video system, connectors, antenna purpose and radio protocol. Product variants such as colours or KV options show up as one card with a variant picker.
+- **Product page** (`/products/:id`): key specs, whether the part fits the current build and why not, and the parts in stock that are confirmed to work with it. Each of those lists opens in full in the catalog.
 - **Reviews**: 1 to 5 stars and an optional text from customers whose order with the product is completed. One review per customer, shared by all variants of a product.
 - **Support chat**: a button in the corner of every page. Customers write to the admins, and answers arrive live. A question asked from a product page links to that product.
 - **Builder** (`/builder`):

@@ -72,16 +72,16 @@ const ProductReviews: React.FC<{ product: Product }> = ({ product }) => {
   const showForm = !!user && !!mine && (myReview ? editing : mine.canReview);
 
   return (
-    <section className="glass-card p-5 sm:p-6 mt-8 scroll-mt-24" id="product-reviews">
-      <h2 className="text-lg font-semibold text-white mb-4">Reviews</h2>
+    <section className="scroll-mt-20" id="product-reviews">
+      <h2 className="label-heading text-[21px] sm:text-2xl mb-4">Reviews</h2>
       <div className="grid gap-8 lg:grid-cols-[320px_minmax(0,1fr)] lg:gap-12">
         <div className="space-y-5">
           {product.averageRating != null && (
             <div className="flex items-center gap-4" id="reviews-average">
-              <span className="text-4xl font-black text-white font-orbitron">{product.averageRating.toFixed(1)}</span>
+              <span className="label-number text-[44px]">{product.averageRating.toFixed(1)}</span>
               <div className="space-y-1">
-                <Stars value={product.averageRating} className="text-xl" />
-                <p className="text-xs text-slate-400">
+                <Stars value={product.averageRating} />
+                <p className="text-[13px] text-ink-soft">
                   {product.reviewCount} {product.reviewCount === 1 ? 'review' : 'reviews'}
                 </p>
               </div>
@@ -97,12 +97,12 @@ const ProductReviews: React.FC<{ product: Product }> = ({ product }) => {
             />
           ) : (
             !myReview && (
-              <p className="text-sm text-slate-400" id="reviews-hint">
+              <p className="text-[15px] text-ink-soft" id="reviews-hint">
                 Customers can leave a review once their order is completed.
                 {!user && (
                   <>
                     {' '}
-                    <Link to="/login" state={{ from: location }} className="text-cyan-400 hover:text-cyan-300 transition-colors">
+                    <Link to="/login" state={{ from: location }} className="font-semibold text-brand hover:underline">
                       Sign in
                     </Link>{' '}
                     if you bought this product.
@@ -115,36 +115,36 @@ const ProductReviews: React.FC<{ product: Product }> = ({ product }) => {
 
         <div>
           {isLoading && <Skeleton className="h-20 w-full" />}
-          {isError && <p className="text-sm text-red-400">Failed to load reviews.</p>}
-          {reviews?.totalCount === 0 && <p className="text-sm text-slate-400">No reviews yet.</p>}
-          <ul className="divide-y divide-white/5" id="reviews-list">
+          {isError && <p className="text-sm text-alert-ink">Failed to load reviews.</p>}
+          {reviews?.totalCount === 0 && <p className="text-[15px] text-ink-soft">No reviews yet.</p>}
+          <ul className="divide-y divide-line" id="reviews-list">
             {reviews?.items.map((review) => {
               const isMine = review.id === myReview?.id;
               return (
                 <li key={review.id} className="py-4 first:pt-0">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                     <Stars value={review.rating} />
-                    <span className="font-medium text-white">{isMine ? 'You' : review.author}</span>
+                    <span className="text-[15px] font-bold">{isMine ? 'You' : review.author}</span>
                     {review.isDemo && (
                       <span
                         title="Generated for demonstration, not written by a real customer"
-                        className="px-1.5 py-0.5 rounded-md text-xs border border-amber-500/30 bg-amber-500/10 text-amber-400"
+                        className="rounded border border-field bg-white px-1.5 text-xs font-semibold text-ink-soft"
                       >
                         Demo
                       </span>
                     )}
-                    <span className="text-xs text-slate-500">
+                    <span className="text-[13px] text-ink-soft">
                       {formatDate(review.createdAt)}
                       {review.editedAt && ' · edited'}
                     </span>
                     {(isMine || user?.role === 'Admin') && (
-                      <span className="ml-auto flex gap-3 text-xs">
+                      <span className="ml-auto flex gap-3 text-sm font-semibold">
                         {isMine && (
                           <button
                             type="button"
                             id="review-edit"
                             onClick={() => setEditing(true)}
-                            className="text-cyan-400 hover:text-cyan-300 transition-colors cursor-pointer"
+                            className="text-brand hover:underline cursor-pointer"
                           >
                             Edit
                           </button>
@@ -153,7 +153,7 @@ const ProductReviews: React.FC<{ product: Product }> = ({ product }) => {
                           type="button"
                           id={`review-delete-${review.id}`}
                           onClick={() => setDeleteTarget(review)}
-                          className="text-red-400 hover:text-red-300 transition-colors cursor-pointer"
+                          className="text-alert-ink hover:underline cursor-pointer"
                         >
                           Delete
                         </button>
@@ -161,7 +161,7 @@ const ProductReviews: React.FC<{ product: Product }> = ({ product }) => {
                     )}
                   </div>
                   {review.text && (
-                    <p className="mt-2 text-sm text-slate-300 whitespace-pre-line wrap-anywhere">{review.text}</p>
+                    <p className="mt-2 max-w-[70ch] text-[15px] whitespace-pre-line wrap-anywhere">{review.text}</p>
                   )}
                 </li>
               );
@@ -171,8 +171,8 @@ const ProductReviews: React.FC<{ product: Product }> = ({ product }) => {
         </div>
       </div>
 
-      <Modal isOpen={!!deleteTarget} onClose={() => setDeleteTarget(null)} title="Delete review" size="sm">
-        <p className="text-sm text-slate-300 mb-5">Delete this review? This cannot be undone.</p>
+      <Modal isOpen={!!deleteTarget} onClose={() => setDeleteTarget(null)} title="Delete review" size="sm" light>
+        <p className="text-[15px] mb-5">Delete this review? This cannot be undone.</p>
         <div className="flex gap-2">
           <Button
             variant="danger"

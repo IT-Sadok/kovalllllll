@@ -18,6 +18,8 @@ const icon = (path: React.ReactNode, strokeWidth = 2) => {
   return Icon;
 };
 
+export const StarIcon = icon(<path fill="currentColor" d="m8 1.5 2 4.2 4.6.6-3.4 3.2.9 4.6L8 11.8l-4.1 2.3.9-4.6L1.4 6.3 6 5.7Z" />, 0);
+export const MinusIcon = icon(<path d="M3 8h10" />);
 export const CheckIcon = icon(<path d="m3 8.5 3.2 3L13 4.5" />);
 export const CrossIcon = icon(<path d="m4 4 8 8M12 4l-8 8" />);
 export const PlusIcon = icon(<path d="M8 3v10M3 8h10" />);

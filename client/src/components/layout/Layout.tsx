@@ -15,8 +15,14 @@ interface LayoutProps {
 
 const Layout: React.FC<LayoutProps> = ({ children }) => {
   useSupportConnection();
-  const light = LABEL_ROUTES.includes(useLocation().pathname);
+  const { pathname } = useLocation();
+  const onProduct = pathname.startsWith('/products/');
+  const light = LABEL_ROUTES.includes(pathname) || onProduct;
   const building = useBuilderStore((state) => Object.keys(state.parts).length > 0);
+
+  let floatingPosition = 'bottom-5';
+  if (onProduct) floatingPosition = 'bottom-24 lg:bottom-5';
+  else if (light && building) floatingPosition = 'bottom-24 xl:bottom-5';
 
   return (
     <div className={`min-h-screen flex flex-col ${light ? 'theme-label' : 'bg-[var(--color-bg)]'}`}>
@@ -38,7 +44,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
         </div>
       </footer>
 
-      <div className={`fixed z-40 right-5 flex gap-3 ${light && building ? 'bottom-24 xl:bottom-5' : 'bottom-5'}`}>
+      <div className={`fixed z-40 right-5 flex gap-3 ${floatingPosition}`}>
         <ScrollTopButton />
         <SupportWidget />
       </div>
