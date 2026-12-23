@@ -6,9 +6,12 @@ public static class CompatiblePartFilter
 
     public static IReadOnlyList<Guid> Filter(IReadOnlyList<BuildPart> selected, IEnumerable<BuildPart> candidates)
         => candidates
-            .Where(candidate => candidate.Spec is not null && !DoesNotFit(selected, candidate))
+            .Where(candidate => Fits(selected, candidate))
             .Select(candidate => candidate.ProductId)
             .ToList();
+
+    public static bool Fits(IReadOnlyList<BuildPart> selected, BuildPart candidate)
+        => candidate.Spec is not null && !DoesNotFit(selected, candidate);
 
     private static bool DoesNotFit(IReadOnlyList<BuildPart> selected, BuildPart candidate)
     {

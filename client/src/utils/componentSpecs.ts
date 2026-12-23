@@ -1,8 +1,11 @@
 import {
+  ANTENNA_PURPOSES,
   BATTERY_CONNECTORS,
   COMPONENT_TYPES,
   MOUNT_PATTERNS,
+  RADIO_BANDS,
   RADIO_PROTOCOLS,
+  RECEIVER_PROTOCOLS,
   RF_CONNECTORS,
   VIDEO_SYSTEMS,
   type ComponentSpec,
@@ -14,7 +17,8 @@ export type SpecField =
   | { key: string; label: string; kind: 'number'; unit?: string; step?: number; optional?: boolean }
   | { key: string; label: string; kind: 'text'; placeholder?: string }
   | { key: string; label: string; kind: 'enum'; options: readonly string[]; optional?: boolean }
-  | { key: string; label: string; kind: 'enumList'; options: readonly string[] };
+  | { key: string; label: string; kind: 'enumList'; options: readonly string[] }
+  | { key: string; label: string; kind: 'numberList'; options: readonly number[]; unit: string };
 
 export const CATEGORY_LABELS: Record<ProductCategory, string> = {
   Frame: 'Frame',
@@ -65,16 +69,19 @@ const OPTION_LABELS: Record<string, string> = {
   Mcx: 'MCX',
   ExpressLrs: 'ExpressLRS',
   FrSky: 'FrSky',
+  MultiProtocol: 'Multi-protocol',
+  RadioControl: 'Radio control',
+  Band24GHz: '2.4 GHz',
+  Band900MHz: '900 MHz',
 };
 
 export const optionLabel = (option: string) => OPTION_LABELS[option] ?? option;
 
-const mount = (key: string, label: string, optional = false): SpecField =>
-  ({ key, label, kind: 'enum', options: MOUNT_PATTERNS, optional });
+const boardMounts: SpecField = { key: 'mountPatterns', label: 'Mounting', kind: 'enumList', options: MOUNT_PATTERNS };
 const cells = (key: string, label: string): SpecField => ({ key, label, kind: 'number', unit: 'S' });
 
 const escFields: SpecField[] = [
-  mount('mountPattern', 'Mounting'),
+  boardMounts,
   cells('minCells', 'Min cells'),
   cells('maxCells', 'Max cells'),
   { key: 'continuousCurrentA', label: 'Continuous current', kind: 'number', unit: 'A', step: 0.1, optional: true },
@@ -91,7 +98,7 @@ export const SPEC_FIELDS: Record<ComponentType, SpecField[]> = {
   Motor: [
     { key: 'statorSize', label: 'Stator size', kind: 'text', placeholder: '2207' },
     { key: 'kv', label: 'KV', kind: 'number' },
-    mount('mountPattern', 'Mounting'),
+    { key: 'mountPattern', label: 'Mounting', kind: 'enum', options: MOUNT_PATTERNS },
     cells('minCells', 'Min cells'),
     cells('maxCells', 'Max cells'),
     { key: 'maxCurrentA', label: 'Max current', kind: 'number', unit: 'A', step: 0.1, optional: true },
@@ -102,10 +109,10 @@ export const SPEC_FIELDS: Record<ComponentType, SpecField[]> = {
     { key: 'diameterInch', label: 'Diameter', kind: 'number', unit: '"', step: 0.1 },
     { key: 'pitchInch', label: 'Pitch', kind: 'number', unit: '"', step: 0.1, optional: true },
     { key: 'bladeCount', label: 'Blades', kind: 'number', optional: true },
-    { key: 'hubMm', label: 'Hub', kind: 'number', unit: 'mm', step: 0.1, optional: true },
+    { key: 'hubSizesMm', label: 'Hub', kind: 'numberList', options: [0.8, 1, 1.5, 2, 5], unit: 'mm' },
   ],
   FlightController: [
-    mount('mountPattern', 'Mounting'),
+    boardMounts,
     cells('minCells', 'Min cells'),
     cells('maxCells', 'Max cells'),
   ],
@@ -120,20 +127,23 @@ export const SPEC_FIELDS: Record<ComponentType, SpecField[]> = {
   VideoTransmitter: [
     { key: 'videoSystem', label: 'Video system', kind: 'enum', options: VIDEO_SYSTEMS },
     { key: 'antennaConnector', label: 'Antenna connector', kind: 'enum', options: RF_CONNECTORS, optional: true },
-    mount('mountPattern', 'Mounting', true),
+    boardMounts,
   ],
   Camera: [
     { key: 'videoSystem', label: 'Video system', kind: 'enum', options: VIDEO_SYSTEMS },
     { key: 'widthMm', label: 'Width', kind: 'number', unit: 'mm', optional: true },
   ],
   Receiver: [
-    { key: 'protocol', label: 'Protocol', kind: 'enum', options: RADIO_PROTOCOLS },
+    { key: 'protocol', label: 'Protocol', kind: 'enum', options: RECEIVER_PROTOCOLS },
+    { key: 'bands', label: 'Frequency', kind: 'enumList', options: RADIO_BANDS },
   ],
   Antenna: [
     { key: 'connector', label: 'Connector', kind: 'enum', options: RF_CONNECTORS },
+    { key: 'purpose', label: 'Used for', kind: 'enum', options: ANTENNA_PURPOSES, optional: true },
   ],
   Radio: [
     { key: 'protocol', label: 'Protocol', kind: 'enum', options: RADIO_PROTOCOLS },
+    { key: 'bands', label: 'Frequency', kind: 'enumList', options: RADIO_BANDS },
   ],
 };
 
@@ -152,6 +162,7 @@ export const emptySpec = (type: ComponentType): ComponentSpec => {
 export const formatSpecValue = (field: SpecField, value: unknown): string => {
   if (value === null || value === undefined) return '—';
   if (field.kind === 'enumList') return (value as string[]).map(optionLabel).join(', ') || '—';
+  if (field.kind === 'numberList') return `${(value as number[]).join(' or ')} ${field.unit}`;
   if (field.kind === 'enum') return optionLabel(value as string);
   if (field.kind === 'number' && field.unit) {
     return ['"', 'S', 'C'].includes(field.unit) ? `${value}${field.unit}` : `${value} ${field.unit}`;
@@ -174,15 +185,18 @@ export const specRows = (spec: ComponentSpec): [string, string][] => {
     );
 };
 
-export const specSummary = (spec: ComponentSpec, omit: string[] = []): string => {
+export const specParts = (spec: ComponentSpec, omit: string[] = []): { key: string; text: string }[] => {
   const values = spec as Record<string, unknown>;
   return SPEC_FIELDS[spec.type]
     .filter((field) => field.key !== 'maxCells' && !omit.includes(field.key) && hasValue(values[field.key]))
     .map((field) => {
       const value = values[field.key];
-      if (field.key === 'minCells') return cellRange(values);
-      if (field.kind === 'enumList' || (field.kind === 'number' && !field.unit)) return `${field.label} ${formatSpecValue(field, value)}`;
-      return formatSpecValue(field, value);
-    })
-    .join(' · ');
+      if (field.key === 'minCells') return { key: 'cells', text: cellRange(values) };
+      const text = formatSpecValue(field, value);
+      const labelled = (field.kind === 'enumList' && field !== boardMounts) || (field.kind === 'number' && !field.unit);
+      return { key: field.key, text: labelled ? `${field.label} ${text}` : text };
+    });
 };
+
+export const specSummary = (spec: ComponentSpec, omit: string[] = []): string =>
+  specParts(spec, omit).map(({ text }) => text).join(' · ');

@@ -10,6 +10,11 @@ public class AntennaConnectorRule : ICompatibilityRule
         {
             foreach (SpecPart<AntennaSpec> antenna in build.With<AntennaSpec>())
             {
+                if (antenna.Spec.Purpose == AntennaPurpose.RadioControl)
+                {
+                    continue;
+                }
+
                 if (vtx.Spec.AntennaConnector is not { } vtxConnector)
                 {
                     yield return new CompatibilityIssue(IssueSeverity.Info, "antenna_connector_unknown",

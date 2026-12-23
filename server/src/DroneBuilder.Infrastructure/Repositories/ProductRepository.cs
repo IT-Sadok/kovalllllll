@@ -188,10 +188,10 @@ public class ProductRepository(ApplicationDbContext dbContext) : IProductReposit
                 (p.Spec is FrameSpec && (((FrameSpec)p.Spec).FcMountPatterns.Contains(mount) ||
                                          ((FrameSpec)p.Spec).MotorMountPatterns.Contains(mount))) ||
                 (p.Spec is MotorSpec && ((MotorSpec)p.Spec).MountPattern == mount) ||
-                (p.Spec is FlightControllerSpec && ((FlightControllerSpec)p.Spec).MountPattern == mount) ||
-                (p.Spec is EscSpec && ((EscSpec)p.Spec).MountPattern == mount) ||
-                (p.Spec is StackSpec && ((StackSpec)p.Spec).MountPattern == mount) ||
-                (p.Spec is VideoTransmitterSpec && ((VideoTransmitterSpec)p.Spec).MountPattern == mount));
+                (p.Spec is FlightControllerSpec && ((FlightControllerSpec)p.Spec).MountPatterns.Contains(mount)) ||
+                (p.Spec is EscSpec && ((EscSpec)p.Spec).MountPatterns.Contains(mount)) ||
+                (p.Spec is StackSpec && ((StackSpec)p.Spec).MountPatterns.Contains(mount)) ||
+                (p.Spec is VideoTransmitterSpec && ((VideoTransmitterSpec)p.Spec).MountPatterns.Contains(mount)));
         }
 
         if (filter.VideoSystem is VideoSystem videoSystem)
@@ -247,6 +247,11 @@ public class ProductRepository(ApplicationDbContext dbContext) : IProductReposit
             query = query.Where(p =>
                 (p.Spec is AntennaSpec && ((AntennaSpec)p.Spec).Connector == rfConnector) ||
                 (p.Spec is VideoTransmitterSpec && ((VideoTransmitterSpec)p.Spec).AntennaConnector == rfConnector));
+        }
+
+        if (filter.AntennaPurpose is AntennaPurpose antennaPurpose)
+        {
+            query = query.Where(p => p.Spec is AntennaSpec && ((AntennaSpec)p.Spec).Purpose == antennaPurpose);
         }
 
         return query;

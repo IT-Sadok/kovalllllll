@@ -18,9 +18,15 @@ public class GetProductsQueryHandler(
     public async Task<Result<PagedResult<ProductModel>>> ExecuteAsync(GetProductsQuery query,
         CancellationToken cancellationToken)
     {
-        ICollection<Guid>? compatibleIds = query.Filter is { CompatibleWith.Length: > 0, Category: ProductCategory category }
-            ? await FindCompatibleAsync(query.Filter.CompatibleWith, category, cancellationToken)
-            : null;
+        ICollection<Guid>? compatibleIds = null;
+        if (query.Filter is { CompatibleWith.Length: > 0, Category: ProductCategory compatibleCategory })
+        {
+            compatibleIds = await FindCompatibleAsync(query.Filter.CompatibleWith, compatibleCategory, cancellationToken);
+        }
+        else if (query.Filter is { WorksWith: Guid partId, Category: ProductCategory confirmedCategory })
+        {
+            compatibleIds = await FindConfirmedAsync(partId, confirmedCategory, cancellationToken);
+        }
 
         PagedResult<Product> products = await productRepository.GetFilteredPagedProductsAsync(
             query.Pagination,
@@ -67,6 +73,11 @@ public class GetProductsQueryHandler(
             }
         }
 
+        if (query.Filter.MatchWith is { Length: > 0 } buildIds)
+        {
+            await AttachMatchedSpecsAsync(buildIds, products.Items, mappedItems, cancellationToken);
+        }
+
         return Result.Ok(new PagedResult<ProductModel>
         {
             Items = mappedItems,
@@ -84,6 +95,34 @@ public class GetProductsQueryHandler(
 
         return CompatiblePartFilter.Filter(selected.Select(ToBuildPart).ToList(), candidates.Select(ToBuildPart))
             .ToList();
+    }
+
+    private async Task<ICollection<Guid>> FindConfirmedAsync(Guid partId, ProductCategory category,
+        CancellationToken cancellationToken)
+    {
+        Product? part = (await productRepository.GetProductsWithSpecsByIdsAsync([partId], cancellationToken)).FirstOrDefault();
+        if (part is null)
+        {
+            return [];
+        }
+
+        ICollection<Product> candidates = await productRepository.GetCategoryProductsWithSpecsAsync(category, cancellationToken);
+
+        return ConfirmedPartFilter.Filter(ToBuildPart(part), candidates.Select(ToBuildPart)).ToList();
+    }
+
+    private async Task AttachMatchedSpecsAsync(Guid[] buildIds, IEnumerable<Product> products, List<ProductModel> items,
+        CancellationToken cancellationToken)
+    {
+        List<BuildPart> build = (await productRepository.GetProductsWithSpecsByIdsAsync(buildIds, cancellationToken))
+            .Select(ToBuildPart)
+            .ToList();
+        Dictionary<Guid, BuildPart> candidates = products.Select(ToBuildPart).ToDictionary(part => part.ProductId);
+
+        foreach (ProductModel item in items)
+        {
+            item.MatchedSpecs = SpecMatcher.Match(build, candidates[item.Id]);
+        }
     }
 
     private static BuildPart ToBuildPart(Product product)

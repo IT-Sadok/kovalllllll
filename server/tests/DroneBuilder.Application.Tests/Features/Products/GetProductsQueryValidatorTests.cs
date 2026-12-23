@@ -1,6 +1,7 @@
 using DroneBuilder.Application.Common.Pagination;
 using DroneBuilder.Application.Features.Products;
 using DroneBuilder.Application.Features.Products.GetProducts;
+using DroneBuilder.Domain.Entities;
 using FluentValidation.Results;
 
 namespace DroneBuilder.Application.Tests.Features.Products;
@@ -53,6 +54,31 @@ public class GetProductsQueryValidatorTests
     {
         // Act
         ValidationResult result = Validate(new ProductFilterModel { Cells = cells });
+
+        // Assert
+        Assert.False(result.IsValid);
+    }
+
+    [Fact]
+    public void Validate_WhenWorksWithHasNoCategory_ShouldFail()
+    {
+        // Act
+        ValidationResult result = Validate(new ProductFilterModel { WorksWith = Guid.NewGuid() });
+
+        // Assert
+        Assert.False(result.IsValid);
+    }
+
+    [Fact]
+    public void Validate_WhenBothCompatibilityFiltersAreSet_ShouldFail()
+    {
+        // Act
+        ValidationResult result = Validate(new ProductFilterModel
+        {
+            Category = ProductCategory.Frame,
+            CompatibleWith = [Guid.NewGuid()],
+            WorksWith = Guid.NewGuid()
+        });
 
         // Assert
         Assert.False(result.IsValid);

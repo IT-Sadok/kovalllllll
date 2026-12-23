@@ -9,5 +9,6 @@ public enum VideoSystem
     DjiO3 = 1,
     DjiO4 = 2,
     Walksnail = 3,
-    HdZero = 4
+    HdZero = 4,
+    ArtLynk = 5
 }

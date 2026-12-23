@@ -1,7 +1,7 @@
 import { PRODUCT_CATEGORIES, type ProductCategory, type ProductFilters } from '../types';
 import { CATEGORY_LABELS, optionLabel } from './componentSpecs';
 
-export type SpecFilter = 'cells' | 'mountPattern' | 'videoSystem' | 'kv' | 'propSize' | 'capacity' | 'batteryConnector' | 'protocol' | 'rfConnector';
+export type SpecFilter = 'cells' | 'mountPattern' | 'videoSystem' | 'kv' | 'propSize' | 'capacity' | 'batteryConnector' | 'protocol' | 'rfConnector' | 'antennaPurpose';
 
 export interface SpecFilterForm {
   cells: string;
@@ -15,6 +15,7 @@ export interface SpecFilterForm {
   batteryConnector: string;
   protocol: string;
   rfConnector: string;
+  antennaPurpose: string;
 }
 
 export interface CatalogFilterForm extends SpecFilterForm {
@@ -30,7 +31,7 @@ export interface CatalogFilterForm extends SpecFilterForm {
 export const EMPTY_FILTERS: CatalogFilterForm = {
   name: '', minPrice: '', maxPrice: '', category: '', manufacturer: '', inStock: '', fits: '',
   cells: '', mountPattern: '', videoSystem: '', kvMin: '', kvMax: '', propSizeInch: '',
-  capacityMin: '', capacityMax: '', batteryConnector: '', protocol: '', rfConnector: '',
+  capacityMin: '', capacityMax: '', batteryConnector: '', protocol: '', rfConnector: '', antennaPurpose: '',
 };
 
 export const CATEGORY_SPEC_FILTERS: Partial<Record<ProductCategory, SpecFilter[]>> = {
@@ -44,7 +45,7 @@ export const CATEGORY_SPEC_FILTERS: Partial<Record<ProductCategory, SpecFilter[]
   VideoTransmitter: ['videoSystem', 'rfConnector', 'mountPattern'],
   Camera: ['videoSystem'],
   Receiver: ['protocol'],
-  Antenna: ['rfConnector'],
+  Antenna: ['antennaPurpose', 'rfConnector'],
   Radio: ['protocol'],
 };
 
@@ -65,6 +66,7 @@ const toSpecFilters = (category: ProductCategory | '', form: SpecFilterForm): Pa
     batteryConnector: active.has('batteryConnector') ? toValue(form.batteryConnector) : undefined,
     protocol: active.has('protocol') ? toValue(form.protocol) : undefined,
     rfConnector: active.has('rfConnector') ? toValue(form.rfConnector) : undefined,
+    antennaPurpose: active.has('antennaPurpose') ? toValue(form.antennaPurpose) : undefined,
   };
 };
 
@@ -102,6 +104,7 @@ const FILTER_LABELS: Partial<Record<keyof CatalogFilterForm & keyof ProductFilte
   batteryConnector: optionLabel,
   protocol: optionLabel,
   rfConnector: optionLabel,
+  antennaPurpose: optionLabel,
   inStock: () => 'In stock',
 };
 

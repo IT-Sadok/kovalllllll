@@ -20,8 +20,8 @@ public class CompatiblePartFilterTests
     public void Filter_ShouldKeepStacksThatFitTheFrameAndDropUnknownOnes()
     {
         // Arrange
-        BuildPart fits = Part(ProductCategory.Stack, new StackSpec { MountPattern = MountPattern.M20x20, MinCells = 3, MaxCells = 6 });
-        BuildPart tooSmall = Part(ProductCategory.Stack, new StackSpec { MountPattern = MountPattern.M16x16, MinCells = 3, MaxCells = 6 });
+        BuildPart fits = Part(ProductCategory.Stack, new StackSpec { MountPatterns = [MountPattern.M20x20], MinCells = 3, MaxCells = 6 });
+        BuildPart tooSmall = Part(ProductCategory.Stack, new StackSpec { MountPatterns = [MountPattern.M16x16], MinCells = 3, MaxCells = 6 });
         BuildPart noSpec = Part(ProductCategory.Stack, null);
 
         // Act
@@ -84,7 +84,7 @@ public class CompatiblePartFilterTests
     public void Filter_WhenCandidateIsAlreadySelected_ShouldCheckItOnlyOnce()
     {
         // Arrange
-        BuildPart stack = Part(ProductCategory.Stack, new StackSpec { MountPattern = MountPattern.M20x20, MinCells = 3, MaxCells = 6 });
+        BuildPart stack = Part(ProductCategory.Stack, new StackSpec { MountPatterns = [MountPattern.M20x20], MinCells = 3, MaxCells = 6 });
 
         // Act
         IReadOnlyList<Guid> compatible = CompatiblePartFilter.Filter([Frame, stack], [stack]);

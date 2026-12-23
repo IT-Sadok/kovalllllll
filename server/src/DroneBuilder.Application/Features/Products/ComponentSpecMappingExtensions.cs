@@ -9,16 +9,16 @@ public static class ComponentSpecMappingExtensions
         FrameSpec s => new FrameSpecModel(s.MaxPropSizeInch, s.FcMountPatterns, s.MotorMountPatterns, s.CameraWidthMm),
         MotorSpec s => new MotorSpecModel(s.StatorSize, s.Kv, s.MountPattern, s.MinCells, s.MaxCells, s.MaxCurrentA,
             s.ShaftMm, s.MaxThrustGrams),
-        PropellerSpec s => new PropellerSpecModel(s.DiameterInch, s.PitchInch, s.BladeCount, s.HubMm),
-        FlightControllerSpec s => new FlightControllerSpecModel(s.MountPattern, s.MinCells, s.MaxCells),
-        EscSpec s => new EscSpecModel(s.MountPattern, s.MinCells, s.MaxCells, s.ContinuousCurrentA, s.BatteryConnector),
+        PropellerSpec s => new PropellerSpecModel(s.DiameterInch, s.PitchInch, s.BladeCount, s.HubSizesMm),
+        FlightControllerSpec s => new FlightControllerSpecModel(s.MountPatterns, s.MinCells, s.MaxCells),
+        EscSpec s => new EscSpecModel(s.MountPatterns, s.MinCells, s.MaxCells, s.ContinuousCurrentA, s.BatteryConnector),
         BatterySpec s => new BatterySpecModel(s.Cells, s.CapacityMah, s.CRating, s.Connector),
-        VideoTransmitterSpec s => new VideoTransmitterSpecModel(s.VideoSystem, s.AntennaConnector, s.MountPattern),
+        VideoTransmitterSpec s => new VideoTransmitterSpecModel(s.VideoSystem, s.AntennaConnector, s.MountPatterns),
         CameraSpec s => new CameraSpecModel(s.VideoSystem, s.WidthMm),
-        ReceiverSpec s => new ReceiverSpecModel(s.Protocol),
-        RadioSpec s => new RadioSpecModel(s.Protocol),
-        AntennaSpec s => new AntennaSpecModel(s.Connector),
-        StackSpec s => new StackSpecModel(s.MountPattern, s.MinCells, s.MaxCells, s.ContinuousCurrentA,
+        ReceiverSpec s => new ReceiverSpecModel(s.Protocol, s.Bands),
+        RadioSpec s => new RadioSpecModel(s.Protocol, s.Bands),
+        AntennaSpec s => new AntennaSpecModel(s.Connector, s.Purpose),
+        StackSpec s => new StackSpecModel(s.MountPatterns, s.MinCells, s.MaxCells, s.ContinuousCurrentA,
             s.BatteryConnector),
         _ => throw new ArgumentOutOfRangeException(nameof(spec), spec.GetType().Name, null)
     };
@@ -50,17 +50,17 @@ public static class ComponentSpecMappingExtensions
                 DiameterInch = m.DiameterInch,
                 PitchInch = m.PitchInch,
                 BladeCount = m.BladeCount,
-                HubMm = m.HubMm
+                HubSizesMm = m.HubSizesMm
             },
             FlightControllerSpecModel m => new FlightControllerSpec
             {
-                MountPattern = m.MountPattern,
+                MountPatterns = m.MountPatterns,
                 MinCells = m.MinCells,
                 MaxCells = m.MaxCells
             },
             EscSpecModel m => new EscSpec
             {
-                MountPattern = m.MountPattern,
+                MountPatterns = m.MountPatterns,
                 MinCells = m.MinCells,
                 MaxCells = m.MaxCells,
                 ContinuousCurrentA = m.ContinuousCurrentA,
@@ -77,19 +77,19 @@ public static class ComponentSpecMappingExtensions
             {
                 VideoSystem = m.VideoSystem,
                 AntennaConnector = m.AntennaConnector,
-                MountPattern = m.MountPattern
+                MountPatterns = m.MountPatterns
             },
             CameraSpecModel m => new CameraSpec
             {
                 VideoSystem = m.VideoSystem,
                 WidthMm = m.WidthMm
             },
-            ReceiverSpecModel m => new ReceiverSpec { Protocol = m.Protocol },
-            RadioSpecModel m => new RadioSpec { Protocol = m.Protocol },
-            AntennaSpecModel m => new AntennaSpec { Connector = m.Connector },
+            ReceiverSpecModel m => new ReceiverSpec { Protocol = m.Protocol, Bands = m.Bands },
+            RadioSpecModel m => new RadioSpec { Protocol = m.Protocol, Bands = m.Bands },
+            AntennaSpecModel m => new AntennaSpec { Connector = m.Connector, Purpose = m.Purpose },
             StackSpecModel m => new StackSpec
             {
-                MountPattern = m.MountPattern,
+                MountPatterns = m.MountPatterns,
                 MinCells = m.MinCells,
                 MaxCells = m.MaxCells,
                 ContinuousCurrentA = m.ContinuousCurrentA,

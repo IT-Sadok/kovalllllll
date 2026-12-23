@@ -10,16 +10,17 @@ public class PropellerHubRule : ICompatibilityRule
         {
             foreach (SpecPart<MotorSpec> motor in build.With<MotorSpec>())
             {
-                if (prop.Spec.HubMm is not { } hub || motor.Spec.ShaftMm is not { } shaft)
+                if (prop.Spec.HubSizesMm.Count == 0 || motor.Spec.ShaftMm is null)
                 {
                     yield return new CompatibilityIssue(IssueSeverity.Info, "prop_hub_unknown",
                         $"The hub of {prop.Name} or the shaft of {motor.Name} is unknown, so the prop fit could not be checked.",
                         [prop.Id, motor.Id]);
                 }
-                else if (hub != shaft)
+                else if (!prop.Spec.HubSizesMm.Contains(motor.Spec.ShaftMm.Value))
                 {
+                    string hubs = string.Join(" or ", prop.Spec.HubSizesMm.Select(hub => FormattableString.Invariant($"{hub:0.#}")));
                     yield return new CompatibilityIssue(IssueSeverity.Error, "prop_hub",
-                        FormattableString.Invariant($"{prop.Name} has a {hub:0.#} mm hub, but {motor.Name} has a {shaft:0.#} mm shaft."),
+                        FormattableString.Invariant($"{prop.Name} has a {hubs} mm hub, but {motor.Name} has a {motor.Spec.ShaftMm:0.#} mm shaft."),
                         [prop.Id, motor.Id]);
                 }
             }

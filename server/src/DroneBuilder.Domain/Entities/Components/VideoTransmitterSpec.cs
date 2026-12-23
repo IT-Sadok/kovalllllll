@@ -6,5 +6,5 @@ public class VideoTransmitterSpec : ComponentSpec
 
     public VideoSystem VideoSystem { get; set; }
     public RfConnector? AntennaConnector { get; set; }
-    public MountPattern? MountPattern { get; set; }
+    public List<MountPattern> MountPatterns { get; set; } = [];
 }

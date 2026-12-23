@@ -9,5 +9,6 @@ public enum RadioProtocol
     Crossfire = 1,
     Tracer = 2,
     Ghost = 3,
-    FrSky = 4
+    FrSky = 4,
+    MultiProtocol = 5
 }

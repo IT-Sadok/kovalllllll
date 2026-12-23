@@ -9,5 +9,6 @@ public class ReceiverSpecEntityConfiguration : IEntityTypeConfiguration<Receiver
     public void Configure(EntityTypeBuilder<ReceiverSpec> builder)
     {
         builder.Property(s => s.Protocol).HasColumnName(nameof(ReceiverSpec.Protocol));
+        builder.Property(s => s.Bands).HasColumnName(nameof(ReceiverSpec.Bands));
     }
 }

@@ -1,8 +1,10 @@
 import React from 'react';
 import {
+  ANTENNA_PURPOSES,
   BATTERY_CONNECTORS,
   MOUNT_PATTERNS,
   RADIO_PROTOCOLS,
+  RECEIVER_PROTOCOLS,
   RF_CONNECTORS,
   VIDEO_SYSTEMS,
 } from '../../types';
@@ -82,7 +84,9 @@ const SpecFilters: React.FC<SpecFiltersProps> = ({ form, onChange }) => {
           case 'batteryConnector':
             return <Field key={filter} label="Battery connector">{select('batteryConnector', BATTERY_CONNECTORS, (o) => optionLabel(String(o)))}</Field>;
           case 'protocol':
-            return <Field key={filter} label="Protocol">{select('protocol', RADIO_PROTOCOLS, (o) => optionLabel(String(o)))}</Field>;
+            return <Field key={filter} label="Protocol">{select('protocol', form.category === 'Receiver' ? RECEIVER_PROTOCOLS : RADIO_PROTOCOLS, (o) => optionLabel(String(o)))}</Field>;
+          case 'antennaPurpose':
+            return <Field key={filter} label="Used for">{select('antennaPurpose', ANTENNA_PURPOSES, (o) => optionLabel(String(o)))}</Field>;
           case 'rfConnector':
             return <Field key={filter} label="Antenna connector">{select('rfConnector', RF_CONNECTORS, (o) => optionLabel(String(o)))}</Field>;
         }

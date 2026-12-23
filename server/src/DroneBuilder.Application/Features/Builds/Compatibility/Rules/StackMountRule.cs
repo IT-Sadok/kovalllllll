@@ -6,31 +6,32 @@ public class StackMountRule : ICompatibilityRule
 {
     public IEnumerable<CompatibilityIssue> Check(BuildParts build)
     {
-        List<(Guid Id, string Name, MountPattern Mount)> boards =
+        List<(Guid Id, string Name, List<MountPattern> Mounts)> boards =
         [
-            .. build.With<FlightControllerSpec>().Select(p => (p.Id, p.Name, p.Spec.MountPattern)),
-            .. build.With<EscSpec>().Select(p => (p.Id, p.Name, p.Spec.MountPattern)),
-            .. build.With<StackSpec>().Select(p => (p.Id, p.Name, p.Spec.MountPattern))
+            .. build.With<FlightControllerSpec>().Select(p => (p.Id, p.Name, p.Spec.MountPatterns)),
+            .. build.With<EscSpec>().Select(p => (p.Id, p.Name, p.Spec.MountPatterns)),
+            .. build.With<StackSpec>().Select(p => (p.Id, p.Name, p.Spec.MountPatterns))
         ];
 
         foreach (SpecPart<FrameSpec> frame in build.With<FrameSpec>())
         {
-            foreach ((Guid id, string name, MountPattern mount) in boards)
+            foreach ((Guid id, string name, List<MountPattern> mounts) in boards)
             {
-                if (!frame.Spec.FcMountPatterns.Contains(mount))
+                if (!frame.Spec.FcMountPatterns.Intersect(mounts).Any())
                 {
                     yield return new CompatibilityIssue(IssueSeverity.Error, "stack_mount",
-                        $"{name} mounts on {SpecLabels.Of(mount)}, but {frame.Name} takes {SpecLabels.Of(frame.Spec.FcMountPatterns)}.",
+                        $"{name} mounts on {SpecLabels.Of(mounts)}, but {frame.Name} takes {SpecLabels.Of(frame.Spec.FcMountPatterns)}.",
                         [id, frame.Id]);
                 }
             }
 
             foreach (SpecPart<VideoTransmitterSpec> vtx in build.With<VideoTransmitterSpec>())
             {
-                if (vtx.Spec.MountPattern is { } mount && !frame.Spec.FcMountPatterns.Contains(mount))
+                bool mountIsKnown = vtx.Spec.MountPatterns.Count > 0;
+                if (mountIsKnown && !frame.Spec.FcMountPatterns.Intersect(vtx.Spec.MountPatterns).Any())
                 {
                     yield return new CompatibilityIssue(IssueSeverity.Warning, "vtx_mount",
-                        $"{vtx.Name} mounts on {SpecLabels.Of(mount)}, which {frame.Name} does not offer; it may need its own mount.",
+                        $"{vtx.Name} mounts on {SpecLabels.Of(vtx.Spec.MountPatterns)}, which {frame.Name} does not offer; it may need its own mount.",
                         [vtx.Id, frame.Id]);
                 }
             }
@@ -40,10 +41,10 @@ public class StackMountRule : ICompatibilityRule
         {
             foreach (SpecPart<EscSpec> esc in build.With<EscSpec>())
             {
-                if (fc.Spec.MountPattern != esc.Spec.MountPattern)
+                if (!fc.Spec.MountPatterns.Intersect(esc.Spec.MountPatterns).Any())
                 {
                     yield return new CompatibilityIssue(IssueSeverity.Warning, "fc_esc_mount_mismatch",
-                        $"{fc.Name} ({SpecLabels.Of(fc.Spec.MountPattern)}) and {esc.Name} ({SpecLabels.Of(esc.Spec.MountPattern)}) will not stack together.",
+                        $"{fc.Name} ({SpecLabels.Of(fc.Spec.MountPatterns)}) and {esc.Name} ({SpecLabels.Of(esc.Spec.MountPatterns)}) will not stack together.",
                         [fc.Id, esc.Id]);
                 }
             }

@@ -38,7 +38,8 @@ public class PropellerSpecModelValidator : AbstractValidator<PropellerSpecModel>
         RuleFor(x => x.DiameterInch).InclusiveBetween(1, 13);
         RuleFor(x => x.PitchInch).GreaterThan(0);
         RuleFor(x => x.BladeCount).InclusiveBetween(2, 6);
-        RuleFor(x => x.HubMm).GreaterThan(0);
+        RuleFor(x => x.HubSizesMm).NotNull();
+        RuleForEach(x => x.HubSizesMm).GreaterThan(0);
     }
 }
 
@@ -46,7 +47,8 @@ public class FlightControllerSpecModelValidator : AbstractValidator<FlightContro
 {
     public FlightControllerSpecModelValidator()
     {
-        RuleFor(x => x.MountPattern).IsInEnum();
+        RuleFor(x => x.MountPatterns).NotEmpty();
+        RuleForEach(x => x.MountPatterns).IsInEnum();
         RuleFor(x => x.MinCells).InclusiveBetween(1, 12);
         RuleFor(x => x.MaxCells).InclusiveBetween(1, 12).GreaterThanOrEqualTo(x => x.MinCells);
     }
@@ -56,7 +58,8 @@ public class EscSpecModelValidator : AbstractValidator<EscSpecModel>
 {
     public EscSpecModelValidator()
     {
-        RuleFor(x => x.MountPattern).IsInEnum();
+        RuleFor(x => x.MountPatterns).NotEmpty();
+        RuleForEach(x => x.MountPatterns).IsInEnum();
         RuleFor(x => x.MinCells).InclusiveBetween(1, 12);
         RuleFor(x => x.MaxCells).InclusiveBetween(1, 12).GreaterThanOrEqualTo(x => x.MinCells);
         RuleFor(x => x.ContinuousCurrentA).GreaterThan(0);
@@ -81,7 +84,8 @@ public class VideoTransmitterSpecModelValidator : AbstractValidator<VideoTransmi
     {
         RuleFor(x => x.VideoSystem).IsInEnum();
         RuleFor(x => x.AntennaConnector).IsInEnum();
-        RuleFor(x => x.MountPattern).IsInEnum();
+        RuleFor(x => x.MountPatterns).NotNull();
+        RuleForEach(x => x.MountPatterns).IsInEnum();
     }
 }
 
@@ -99,6 +103,8 @@ public class ReceiverSpecModelValidator : AbstractValidator<ReceiverSpecModel>
     public ReceiverSpecModelValidator()
     {
         RuleFor(x => x.Protocol).IsInEnum();
+        RuleFor(x => x.Bands).NotNull();
+        RuleForEach(x => x.Bands).IsInEnum();
     }
 }
 
@@ -107,6 +113,8 @@ public class RadioSpecModelValidator : AbstractValidator<RadioSpecModel>
     public RadioSpecModelValidator()
     {
         RuleFor(x => x.Protocol).IsInEnum();
+        RuleFor(x => x.Bands).NotNull();
+        RuleForEach(x => x.Bands).IsInEnum();
     }
 }
 
@@ -115,6 +123,7 @@ public class AntennaSpecModelValidator : AbstractValidator<AntennaSpecModel>
     public AntennaSpecModelValidator()
     {
         RuleFor(x => x.Connector).IsInEnum();
+        RuleFor(x => x.Purpose).IsInEnum();
     }
 }
 
@@ -122,7 +131,8 @@ public class StackSpecModelValidator : AbstractValidator<StackSpecModel>
 {
     public StackSpecModelValidator()
     {
-        RuleFor(x => x.MountPattern).IsInEnum();
+        RuleFor(x => x.MountPatterns).NotEmpty();
+        RuleForEach(x => x.MountPatterns).IsInEnum();
         RuleFor(x => x.MinCells).InclusiveBetween(1, 12);
         RuleFor(x => x.MaxCells).InclusiveBetween(1, 12).GreaterThanOrEqualTo(x => x.MinCells);
         RuleFor(x => x.ContinuousCurrentA).GreaterThan(0);
