@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { getProduct } from '../../api/products';
 import { getMySupportChat, markMySupportChatRead, sendSupportMessage } from '../../api/support';
 import { useMarkRead } from '../../hooks/useMarkRead';
+import { useSupportUnread } from '../../hooks/useSupportUnread';
 import { useAuthStore } from '../../store/authStore';
 import { SUPPORT_REPLY_TOAST, useSupportStore } from '../../store/supportStore';
 import Skeleton from '../ui/Skeleton';
@@ -61,19 +62,12 @@ const CustomerChat: React.FC = () => {
 };
 
 const SupportWidget: React.FC = () => {
-  const { user, status } = useAuthStore();
+  const { user } = useAuthStore();
   const { open, setOpen } = useSupportStore();
+  const { available, unread } = useSupportUnread();
   const location = useLocation();
 
-  const { data: chat } = useQuery({
-    queryKey: ['support', 'chat'],
-    queryFn: getMySupportChat,
-    enabled: user?.role === 'User',
-  });
-
-  if (status === 'loading' || user?.role === 'Admin') return null;
-
-  const unread = user ? (chat?.unreadCount ?? 0) : 0;
+  if (!available) return null;
 
   return (
     <>
@@ -81,7 +75,7 @@ const SupportWidget: React.FC = () => {
         <section
           id="support-panel"
           aria-label="Support chat"
-          className="fixed bottom-22 right-5 w-96 max-w-[calc(100vw-2.5rem)] h-128 max-h-[calc(100dvh-7.5rem)] flex flex-col rounded-2xl border border-[rgba(0,212,255,0.2)] bg-[#0d1220] shadow-2xl shadow-black/60 overflow-hidden"
+          className="fixed max-xl:top-18 xl:bottom-22 right-5 w-96 max-w-[calc(100vw-2.5rem)] h-128 max-h-[calc(100dvh-7.5rem)] flex flex-col rounded-2xl border border-[rgba(0,212,255,0.2)] bg-[#0d1220] shadow-2xl shadow-black/60 overflow-hidden"
         >
           <header className="px-4 py-3 border-b border-white/10">
             <h2 className="text-sm font-semibold text-white">Support</h2>
@@ -112,7 +106,7 @@ const SupportWidget: React.FC = () => {
         aria-label={open ? 'Close support chat' : 'Open support chat'}
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="relative w-14 h-14 flex items-center justify-center rounded-full bg-cyan-400 text-black shadow-lg shadow-black/50 hover:bg-cyan-300 transition-colors cursor-pointer"
+        className="relative w-14 h-14 max-xl:hidden flex items-center justify-center rounded-full bg-cyan-400 text-black shadow-lg shadow-black/50 hover:bg-cyan-300 label:bg-brand label:text-white label:shadow-ink/25 label:hover:bg-brand-dark transition-colors cursor-pointer"
       >
         <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           {open ? (

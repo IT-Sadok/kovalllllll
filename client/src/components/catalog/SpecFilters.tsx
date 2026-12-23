@@ -15,14 +15,14 @@ import DebouncedInput from './DebouncedInput';
 const CELL_OPTIONS = [1, 2, 3, 4, 5, 6, 8];
 const PROP_SIZES = [2, 3, 4, 5, 6, 7, 8, 10];
 
-const fieldClass =
-  'w-full bg-[#111827] border border-[rgba(0,212,255,0.12)] rounded-xl px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500/50 transition-all';
+export const fieldClass =
+  'w-full h-10 rounded-md border border-field bg-white px-3 text-sm text-ink placeholder:text-ink-soft';
 
 const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
-  <div className="space-y-1.5">
-    <label className="text-sm font-medium text-slate-300">{label}</label>
+  <fieldset className="space-y-1.5">
+    <legend className="text-sm font-semibold">{label}</legend>
     {children}
-  </div>
+  </fieldset>
 );
 
 interface SpecFiltersProps {

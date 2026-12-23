@@ -1,10 +1,13 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { useSupportConnection } from '../../hooks/useSupportConnection';
+import { useBuilderStore } from '../../store/builderStore';
 import SupportWidget from '../support/SupportWidget';
 import Navbar from './Navbar';
 import ScrollTopButton from './ScrollTopButton';
+
+const LABEL_ROUTES = ['/', '/builder'];
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -12,32 +15,30 @@ interface LayoutProps {
 
 const Layout: React.FC<LayoutProps> = ({ children }) => {
   useSupportConnection();
+  const light = LABEL_ROUTES.includes(useLocation().pathname);
+  const building = useBuilderStore((state) => Object.keys(state.parts).length > 0);
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ background: 'var(--color-bg)' }}>
+    <div className={`min-h-screen flex flex-col ${light ? 'theme-label' : 'bg-[var(--color-bg)]'}`}>
       <Navbar />
       <main className="flex-1 pt-16">
         {children}
       </main>
-      <footer className="border-t border-white/5 pt-6 pb-24 mt-16">
+      <footer className="border-t border-white/5 label:border-line pt-6 pb-28 xl:pb-24 mt-16">
         <div className="max-w-400 mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <span className="font-orbitron text-sm font-bold">
-              DRONE<span className="text-cyan-400">BUILDER</span>
-            </span>
-          </div>
-          <p className="text-xs text-slate-600">
+          <span className="font-archivo label-heading text-sm">DroneBuilder</span>
+          <p className="text-xs text-slate-600 label:text-ink-soft">
             © {new Date().getFullYear()} DroneBuilder. FPV parts and a quad builder.
           </p>
           <div className="flex gap-4">
-            <Link to="/" className="text-xs text-slate-600 hover:text-slate-400 transition-colors">Catalog</Link>
-            <Link to="/builder" className="text-xs text-slate-600 hover:text-slate-400 transition-colors">Builder</Link>
-            <Link to="/orders" className="text-xs text-slate-600 hover:text-slate-400 transition-colors">Orders</Link>
+            <Link to="/" className="text-xs text-slate-600 hover:text-slate-400 label:text-ink-soft label:hover:text-brand transition-colors">Catalog</Link>
+            <Link to="/builder" className="text-xs text-slate-600 hover:text-slate-400 label:text-ink-soft label:hover:text-brand transition-colors">Builder</Link>
+            <Link to="/orders" className="text-xs text-slate-600 hover:text-slate-400 label:text-ink-soft label:hover:text-brand transition-colors">Orders</Link>
           </div>
         </div>
       </footer>
 
-      <div className="fixed z-40 bottom-5 right-5 flex gap-3">
+      <div className={`fixed z-40 right-5 flex gap-3 ${light && building ? 'bottom-24 xl:bottom-5' : 'bottom-5'}`}>
         <ScrollTopButton />
         <SupportWidget />
       </div>

@@ -31,7 +31,8 @@ const Pagination: React.FC<PaginationProps> = ({ page, totalCount, pageSize, onP
         onClick={() => onPageChange(page - 1)}
         disabled={page === 1}
         id="pagination-prev"
-        className="w-9 h-9 flex items-center justify-center rounded-lg border border-[rgba(0,212,255,0.15)] text-slate-400 hover:text-cyan-400 hover:border-cyan-400/40 disabled:opacity-30 disabled:cursor-not-allowed transition-all duration-200 cursor-pointer"
+        aria-label="Previous page"
+        className="w-9 h-9 flex items-center justify-center rounded-lg border border-[rgba(0,212,255,0.15)] text-slate-400 hover:text-cyan-400 hover:border-cyan-400/40 label:border-line label:bg-white label:text-ink label:rounded-md label:enabled:hover:border-brand label:enabled:hover:text-brand disabled:opacity-30 disabled:cursor-not-allowed transition-all duration-200 cursor-pointer"
       >
         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
@@ -40,7 +41,7 @@ const Pagination: React.FC<PaginationProps> = ({ page, totalCount, pageSize, onP
 
       {pages.map((p, idx) =>
         p === '...' ? (
-          <span key={`ellipsis-${idx}`} className="w-9 h-9 flex items-center justify-center text-slate-500">
+          <span key={`ellipsis-${idx}`} className="w-9 h-9 flex items-center justify-center text-slate-500 label:text-ink-soft">
             ···
           </span>
         ) : (
@@ -51,8 +52,8 @@ const Pagination: React.FC<PaginationProps> = ({ page, totalCount, pageSize, onP
             className={`w-9 h-9 flex items-center justify-center rounded-lg border text-sm font-medium transition-all duration-200 cursor-pointer
               ${
                 p === page
-                  ? 'border-cyan-500/50 bg-cyan-500/10 text-cyan-400'
-                  : 'border-[rgba(0,212,255,0.1)] text-slate-400 hover:border-cyan-400/40 hover:text-cyan-400'
+                  ? 'border-cyan-500/50 bg-cyan-500/10 text-cyan-400 label:border-brand label:bg-brand label:text-white'
+                  : 'border-[rgba(0,212,255,0.1)] text-slate-400 hover:border-cyan-400/40 hover:text-cyan-400 label:border-line label:bg-white label:text-ink label:hover:border-brand label:hover:text-brand'
               }
             `}
           >
@@ -66,7 +67,8 @@ const Pagination: React.FC<PaginationProps> = ({ page, totalCount, pageSize, onP
         onClick={() => onPageChange(page + 1)}
         disabled={page === totalPages}
         id="pagination-next"
-        className="w-9 h-9 flex items-center justify-center rounded-lg border border-[rgba(0,212,255,0.15)] text-slate-400 hover:text-cyan-400 hover:border-cyan-400/40 disabled:opacity-30 disabled:cursor-not-allowed transition-all duration-200 cursor-pointer"
+        aria-label="Next page"
+        className="w-9 h-9 flex items-center justify-center rounded-lg border border-[rgba(0,212,255,0.15)] text-slate-400 hover:text-cyan-400 hover:border-cyan-400/40 label:border-line label:bg-white label:text-ink label:rounded-md label:enabled:hover:border-brand label:enabled:hover:text-brand disabled:opacity-30 disabled:cursor-not-allowed transition-all duration-200 cursor-pointer"
       >
         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />

@@ -16,8 +16,8 @@ const EmptyState: React.FC<EmptyStateProps> = ({ icon, title, description, actio
         </svg>
       )}
     </div>
-    <h3 className="text-xl font-semibold text-slate-300 mb-2">{title}</h3>
-    {description && <p className="text-slate-500 text-sm max-w-sm mb-6">{description}</p>}
+    <h3 className="text-xl font-semibold text-slate-300 label:text-ink mb-2">{title}</h3>
+    {description && <p className="text-slate-500 label:text-ink-soft text-sm max-w-sm mb-6">{description}</p>}
     {action}
   </div>
 );

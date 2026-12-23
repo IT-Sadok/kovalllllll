@@ -6,23 +6,8 @@ import { useCartStore } from '../../store/cartStore';
 import { getCartItems } from '../../api/cart';
 import { signOut } from '../../api/auth';
 import { getSupportUnreadCount } from '../../api/support';
-
-const DroneIcon = () => (
-  <svg className="w-7 h-7" viewBox="0 0 32 32" fill="none">
-    <circle cx="16" cy="16" r="4" fill="#00d4ff" />
-    <circle cx="16" cy="16" r="6" stroke="#00d4ff" strokeWidth="1" strokeOpacity="0.4" fill="none" />
-    {/* Arms */}
-    <line x1="16" y1="10" x2="8" y2="4" stroke="#00d4ff" strokeWidth="1.5" />
-    <line x1="16" y1="10" x2="24" y2="4" stroke="#00d4ff" strokeWidth="1.5" />
-    <line x1="16" y1="22" x2="8" y2="28" stroke="#00d4ff" strokeWidth="1.5" />
-    <line x1="16" y1="22" x2="24" y2="28" stroke="#00d4ff" strokeWidth="1.5" />
-    {/* Rotors */}
-    <ellipse cx="8" cy="4" rx="6" ry="2" stroke="#00d4ff" strokeWidth="1.2" strokeOpacity="0.7" fill="none" />
-    <ellipse cx="24" cy="4" rx="6" ry="2" stroke="#00d4ff" strokeWidth="1.2" strokeOpacity="0.7" fill="none" />
-    <ellipse cx="8" cy="28" rx="6" ry="2" stroke="#00d4ff" strokeWidth="1.2" strokeOpacity="0.7" fill="none" />
-    <ellipse cx="24" cy="28" rx="6" ry="2" stroke="#00d4ff" strokeWidth="1.2" strokeOpacity="0.7" fill="none" />
-  </svg>
-);
+import SupportNavButton from '../support/SupportNavButton';
+import NavSearch from './NavSearch';
 
 const CartIcon = ({ count }: { count: number }) => (
   <div className="relative">
@@ -32,7 +17,7 @@ const CartIcon = ({ count }: { count: number }) => (
       />
     </svg>
     {count > 0 && (
-      <span className="absolute -top-2 -right-2 w-4 h-4 bg-cyan-400 text-black text-[10px] font-bold rounded-full flex items-center justify-center animate-pulse-glow">
+      <span className="absolute -top-2 -right-2 w-4 h-4 bg-white text-navy text-[11px] font-bold rounded-full flex items-center justify-center">
         {count > 9 ? '9+' : count}
       </span>
     )}
@@ -44,19 +29,13 @@ const Navbar: React.FC = () => {
   const { itemCount, setItemCount } = useCartStore();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
+  const isAdmin = user?.role === 'Admin';
 
   const { data: unreadSupport = 0 } = useQuery({
     queryKey: ['support', 'unread'],
     queryFn: getSupportUnreadCount,
     enabled: user?.role === 'Admin',
   });
-
-  useEffect(() => {
-    const handler = () => setScrolled(window.scrollY > 20);
-    window.addEventListener('scroll', handler);
-    return () => window.removeEventListener('scroll', handler);
-  }, []);
 
   // Fetch cart count on mount if logged in
   useEffect(() => {
@@ -79,51 +58,40 @@ const Navbar: React.FC = () => {
   };
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-    `text-sm font-medium whitespace-nowrap transition-colors duration-200 ${
-      isActive ? 'text-cyan-400' : 'text-slate-400 hover:text-white'
+    `text-sm font-semibold whitespace-nowrap rounded-md transition-colors ${
+      isActive ? 'bg-white text-brand' : 'text-white hover:bg-white/10'
     }`;
+  const desktopLinkClass = (state: { isActive: boolean }) => `${navLinkClass(state)} px-3 py-2`;
+  const menuLinkClass = (state: { isActive: boolean }) => `${navLinkClass(state)} block px-3 py-1`;
 
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-40 transition-all duration-300 ${
-        scrolled || menuOpen
-          ? 'bg-[#080b14]/90 backdrop-blur-xl border-b border-[rgba(0,212,255,0.08)]'
-          : 'bg-transparent'
-      }`}
+      className="site-header fixed top-0 left-0 right-0 z-40 bg-navy text-white font-archivo"
     >
-      <div className="max-w-400 mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-400 mx-auto px-4 sm:px-6">
         <div className="flex items-center justify-between gap-4 h-16">
           {/* Logo */}
-          <Link to="/" id="nav-logo" className="flex items-center gap-2 group">
-            <DroneIcon />
-            <span
-              className={`font-orbitron font-bold text-lg text-white group-hover:text-cyan-400 transition-colors ${
-                user?.role === 'Admin' ? 'lg:hidden xl:inline' : ''
-              }`}
-            >
-              DRONE<span className="text-cyan-400">BUILDER</span>
-            </span>
-          </Link>
+          <Link to="/" id="nav-logo" className="font-archivo label-heading text-[22px] text-white">DroneBuilder</Link>
 
           {/* Desktop Nav */}
-          <nav className="hidden lg:flex items-center gap-3 xl:gap-6">
-            <NavLink to="/" id="nav-home" className={navLinkClass} end>Catalog</NavLink>
-            <NavLink to="/builder" id="nav-builder" className={navLinkClass}>Builder</NavLink>
+          <nav className={`hidden items-center gap-1 ${isAdmin ? 'xl:flex' : 'lg:flex ml-4'}`}>
+            <NavLink to="/" id="nav-home" className={desktopLinkClass} end>Catalog</NavLink>
+            <NavLink to="/builder" id="nav-builder" className={desktopLinkClass}>Builder</NavLink>
             {user?.role === 'Admin' && (
               <>
-                <NavLink to="/admin/products" id="nav-admin-products" className={navLinkClass}>
+                <NavLink to="/admin/products" id="nav-admin-products" className={desktopLinkClass}>
                   Products
                 </NavLink>
-                <NavLink to="/admin/warehouse" id="nav-admin-warehouse" className={navLinkClass}>
+                <NavLink to="/admin/warehouse" id="nav-admin-warehouse" className={desktopLinkClass}>
                   Warehouse
                 </NavLink>
-                <NavLink to="/admin/import" id="nav-admin-import" className={navLinkClass}>
+                <NavLink to="/admin/import" id="nav-admin-import" className={desktopLinkClass}>
                   Import
                 </NavLink>
-                <NavLink to="/admin/orders" id="nav-admin-orders" className={navLinkClass}>
+                <NavLink to="/admin/orders" id="nav-admin-orders" className={desktopLinkClass}>
                   Manage Orders
                 </NavLink>
-                <NavLink to="/admin/support" id="nav-admin-support" className={navLinkClass}>
+                <NavLink to="/admin/support" id="nav-admin-support" className={desktopLinkClass}>
                   Support
                   {unreadSupport > 0 && (
                     <span className="ml-1.5 inline-flex min-w-4.5 h-4.5 px-1 items-center justify-center rounded-full bg-red-500 text-white text-[11px] font-bold">
@@ -135,14 +103,18 @@ const Navbar: React.FC = () => {
             )}
           </nav>
 
+          <NavSearch id="nav-search" className={`hidden flex-1 max-w-130 mx-auto ${isAdmin ? '2xl:block' : 'lg:block'}`} />
+
           {/* Right side */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1 sm:gap-3">
+            <SupportNavButton />
             {user ? (
               <>
                 <NavLink
                   to="/cart"
                   id="nav-cart"
-                  className="p-2 text-slate-400 hover:text-cyan-400 transition-colors"
+                  aria-label="Cart"
+                  className="p-2 rounded-md text-white hover:bg-white/10 transition-colors"
                 >
                   <CartIcon count={itemCount} />
                 </NavLink>
@@ -150,9 +122,7 @@ const Navbar: React.FC = () => {
                   to="/builds"
                   id="nav-builds"
                   className={({ isActive }) =>
-                    `hidden sm:block text-sm font-medium whitespace-nowrap transition-colors ${
-                      isActive ? 'text-cyan-400' : 'text-slate-400 hover:text-white'
-                    }`
+                    `hidden sm:block ${desktopLinkClass({ isActive })}`
                   }
                 >
                   My builds
@@ -161,26 +131,24 @@ const Navbar: React.FC = () => {
                   to="/orders"
                   id="nav-orders"
                   className={({ isActive }) =>
-                    `hidden sm:block text-sm font-medium whitespace-nowrap transition-colors ${
-                      isActive ? 'text-cyan-400' : 'text-slate-400 hover:text-white'
-                    }`
+                    `hidden sm:block ${desktopLinkClass({ isActive })}`
                   }
                 >
                   Orders
                 </NavLink>
-                <div className="hidden sm:flex items-center gap-2 pl-2 border-l border-white/10">
-                  <span className="hidden 2xl:block text-xs text-slate-500 max-w-[120px] truncate">
+                <div className="hidden sm:flex items-center gap-2 pl-3 border-l border-white/20">
+                  <span className="hidden 2xl:block text-xs text-white/80 max-w-[120px] truncate">
                     {user.email}
                   </span>
                   {user.role === 'Admin' && (
-                    <span className="lg:hidden xl:inline text-xs px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-400 border border-violet-500/30 font-medium">
+                    <span className="text-xs px-2 py-0.5 rounded bg-white/15 text-white font-semibold">
                       Admin
                     </span>
                   )}
                   <button
                     onClick={handleLogout}
                     id="nav-logout"
-                    className="text-sm text-slate-400 hover:text-red-400 transition-colors cursor-pointer"
+                    className="text-sm font-semibold text-white px-2 py-2 rounded-md hover:bg-white/10 transition-colors cursor-pointer"
                   >
                     Logout
                   </button>
@@ -191,14 +159,14 @@ const Navbar: React.FC = () => {
                 <Link
                   to="/login"
                   id="nav-login"
-                  className="text-sm text-slate-400 hover:text-white transition-colors whitespace-nowrap"
+                  className="text-sm font-semibold text-white px-3 py-2 rounded-md hover:bg-white/10 transition-colors whitespace-nowrap"
                 >
                   Sign In
                 </Link>
                 <Link
                   to="/register"
                   id="nav-register"
-                  className="hidden sm:block text-sm px-4 py-1.5 rounded-lg bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/20 transition-all duration-200"
+                  className="hidden sm:block text-sm font-semibold px-4 py-2 rounded-md border border-white/50 text-white hover:bg-white/10 transition-colors"
                 >
                   Register
                 </Link>
@@ -207,10 +175,11 @@ const Navbar: React.FC = () => {
 
             {/* Mobile hamburger */}
             <button
-              className="lg:hidden text-slate-400 hover:text-white transition-colors"
+              className={`p-2 rounded-md text-white hover:bg-white/10 transition-colors cursor-pointer ${isAdmin ? 'xl:hidden' : 'lg:hidden'}`}
               onClick={() => setMenuOpen(!menuOpen)}
               id="nav-mobile-toggle"
               aria-label="Menu"
+              aria-expanded={menuOpen}
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 {menuOpen ? (
@@ -225,41 +194,41 @@ const Navbar: React.FC = () => {
 
         {/* Mobile menu */}
         {menuOpen && (
-          <div className="lg:hidden border-t border-white/5 py-4 space-y-2">
-            <NavLink to="/" className={navLinkClass} onClick={() => setMenuOpen(false)} end>
+          <div className={`border-t border-white/15 py-3 space-y-1 max-h-[calc(100dvh-4rem)] overflow-y-auto ${isAdmin ? 'xl:hidden' : 'lg:hidden'}`}>
+            <NavLink to="/" className={menuLinkClass} onClick={() => setMenuOpen(false)} end>
               <div className="py-2">Catalog</div>
             </NavLink>
-            <NavLink to="/builder" className={navLinkClass} onClick={() => setMenuOpen(false)}>
+            <NavLink to="/builder" className={menuLinkClass} onClick={() => setMenuOpen(false)}>
               <div className="py-2">Builder</div>
             </NavLink>
             {user && (
               <>
-                <NavLink to="/cart" className={navLinkClass} onClick={() => setMenuOpen(false)}>
+                <NavLink to="/cart" className={menuLinkClass} onClick={() => setMenuOpen(false)}>
                   <div className="py-2">Cart ({itemCount})</div>
                 </NavLink>
-                <NavLink to="/builds" className={navLinkClass} onClick={() => setMenuOpen(false)}>
+                <NavLink to="/builds" className={menuLinkClass} onClick={() => setMenuOpen(false)}>
                   <div className="py-2">My builds</div>
                 </NavLink>
-                <NavLink to="/orders" className={navLinkClass} onClick={() => setMenuOpen(false)}>
+                <NavLink to="/orders" className={menuLinkClass} onClick={() => setMenuOpen(false)}>
                   <div className="py-2">Orders</div>
                 </NavLink>
               </>
             )}
             {user?.role === 'Admin' && (
               <>
-                <NavLink to="/admin/products" className={navLinkClass} onClick={() => setMenuOpen(false)}>
+                <NavLink to="/admin/products" className={menuLinkClass} onClick={() => setMenuOpen(false)}>
                   <div className="py-2">Admin Products</div>
                 </NavLink>
-                <NavLink to="/admin/warehouse" className={navLinkClass} onClick={() => setMenuOpen(false)}>
+                <NavLink to="/admin/warehouse" className={menuLinkClass} onClick={() => setMenuOpen(false)}>
                   <div className="py-2">Warehouse</div>
                 </NavLink>
-                <NavLink to="/admin/import" className={navLinkClass} onClick={() => setMenuOpen(false)}>
+                <NavLink to="/admin/import" className={menuLinkClass} onClick={() => setMenuOpen(false)}>
                   <div className="py-2">Import</div>
                 </NavLink>
-                <NavLink to="/admin/orders" className={navLinkClass} onClick={() => setMenuOpen(false)}>
+                <NavLink to="/admin/orders" className={menuLinkClass} onClick={() => setMenuOpen(false)}>
                   <div className="py-2">Manage Orders</div>
                 </NavLink>
-                <NavLink to="/admin/support" className={navLinkClass} onClick={() => setMenuOpen(false)}>
+                <NavLink to="/admin/support" className={menuLinkClass} onClick={() => setMenuOpen(false)}>
                   <div className="py-2">Support{unreadSupport > 0 && ` (${unreadSupport})`}</div>
                 </NavLink>
               </>
@@ -267,12 +236,12 @@ const Navbar: React.FC = () => {
             {user ? (
               <button
                 onClick={handleLogout}
-                className="block py-2 text-sm font-medium text-slate-400 hover:text-red-400 transition-colors cursor-pointer"
+                className="block px-3 py-3 text-sm font-semibold text-white cursor-pointer"
               >
                 Logout
               </button>
             ) : (
-              <NavLink to="/register" className={navLinkClass} onClick={() => setMenuOpen(false)}>
+              <NavLink to="/register" className={menuLinkClass} onClick={() => setMenuOpen(false)}>
                 <div className="py-2">Register</div>
               </NavLink>
             )}

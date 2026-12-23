@@ -14,7 +14,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
     return (
       <div className="flex flex-col gap-1.5">
         {label && (
-          <label htmlFor={inputId} className="text-sm font-medium text-slate-300">
+          <label htmlFor={inputId} className="text-sm font-medium text-slate-300 label:text-ink">
             {label}
           </label>
         )}
@@ -31,13 +31,14 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
             className={`
               w-full bg-[#111827] border rounded-xl px-4 py-2.5 text-sm text-slate-100
               placeholder:text-slate-500
+              label:bg-white label:text-ink label:rounded-md label:placeholder:text-ink-soft
               focus:outline-none focus:ring-2 transition-all duration-200
               ${icon ? 'pl-10' : ''}
               ${rightIcon ? 'pr-10' : ''}
               ${
                 error
                   ? 'border-red-500/50 focus:ring-red-500/30 focus:border-red-500'
-                  : 'border-[rgba(0,212,255,0.12)] focus:ring-cyan-500/20 focus:border-cyan-500/50'
+                  : 'border-[rgba(0,212,255,0.12)] focus:ring-cyan-500/20 focus:border-cyan-500/50 label:border-field label:focus:border-brand label:focus:ring-brand/25'
               }
               ${className}
             `}

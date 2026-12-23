@@ -1,54 +1,52 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { checkBuild } from '../api/builds';
 import { getErrorMessage } from '../api/errors';
+import ExtraLine from '../components/builder/ExtraLine';
+import IssueBlock from '../components/builder/IssueBlock';
 import PartPicker from '../components/builder/PartPicker';
 import PartSlot from '../components/builder/PartSlot';
 import SaveBuildModal from '../components/builder/SaveBuildModal';
 import Button from '../components/ui/Button';
 import { useAddBuildToCart } from '../hooks/useAddBuildToCart';
+import { CONTROL_SLOTS, VIDEO_SLOTS, useBuild } from '../hooks/useBuild';
 import { useAuthStore } from '../store/authStore';
-import { buildItems, otherPartIds, useBuilderStore } from '../store/builderStore';
-import type { ComponentType, IssueSeverity } from '../types';
-import { CATEGORY_LABELS } from '../utils/componentSpecs';
+import { otherPartIds, useBuilderStore } from '../store/builderStore';
+import type { ComponentType, Product } from '../types';
+import { buildStatus, buildTotal } from '../utils/buildStatus';
 import { formatMoney } from '../utils/money';
+import { SLOT_NAMES, inSentence } from '../utils/specLabel';
 
-const SECTIONS: { title: string; slots: { slot: ComponentType; hint?: string }[] }[] = [
-  { title: 'Airframe', slots: [{ slot: 'Frame' }, { slot: 'Motor', hint: 'Four identical motors' }, { slot: 'Propeller' }] },
-  {
-    title: 'Electronics',
-    slots: [
-      { slot: 'Stack', hint: 'Flight controller and ESC in one set' },
-      { slot: 'FlightController', hint: 'Skip if you chose a stack' },
-      { slot: 'Esc', hint: 'Skip if you chose a stack' },
-      { slot: 'Receiver' },
-    ],
-  },
-  { title: 'Power', slots: [{ slot: 'Battery' }] },
-  { title: 'Video', slots: [{ slot: 'Camera' }, { slot: 'VideoTransmitter' }, { slot: 'Antenna' }] },
-  { title: 'Pilot gear', slots: [{ slot: 'Radio', hint: 'The controller you hold; its weight is not added to the drone' }] },
-];
+const HINTS: Record<ComponentType, string> = {
+  Frame: 'Sets the prop size and what bolts on to it',
+  Motor: 'Four identical motors',
+  Propeller: 'Sized to the frame and the motor shaft',
+  Stack: 'Flight controller and ESC in one set',
+  FlightController: 'The board that keeps the quad level',
+  Esc: 'Drives the four motors',
+  Battery: 'Its voltage has to suit the motors and the ESC',
+  Receiver: 'Listens to your radio',
+  Radio: 'The controller you hold',
+  Camera: 'What you see in flight',
+  VideoTransmitter: 'Sends the picture',
+  Antenna: 'Plugs into the video transmitter',
+};
 
 const QUANTITY_SLOTS: ComponentType[] = ['Motor', 'Propeller', 'Battery'];
 
-const SEVERITY_ORDER: IssueSeverity[] = ['Error', 'Warning', 'Info'];
+const withHints = (slots: ComponentType[]) => slots.map((slot) => ({ slot, hint: HINTS[slot] }));
 
-const SEVERITY_STYLE: Record<IssueSeverity, string> = {
-  Error: 'border-red-500/30 bg-red-500/10 text-red-300',
-  Warning: 'border-amber-500/30 bg-amber-500/10 text-amber-300',
-  Info: 'border-sky-500/30 bg-sky-500/10 text-sky-300',
-};
+const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`;
 
 const BuilderPage: React.FC = () => {
-  const { parts, saved, setPart, setQuantity, removePart, clear } = useBuilderStore();
+  const { saved, setPart, setQuantity, removePart, clear } = useBuilderStore();
   const { user } = useAuthStore();
   const navigate = useNavigate();
   const [pickerSlot, setPickerSlot] = useState<ComponentType | null>(null);
   const [saveOpen, setSaveOpen] = useState(false);
   const { addBuildToCart, isPending: addingToCart } = useAddBuildToCart();
-  const items = buildItems(parts);
+  const build = useBuild();
+  const { parts, products, items, check, problems, warnings, notes, coreSlots, missingSlots, stateOf, linkBetween } = build;
 
   const openSave = () => {
     if (!user) {
@@ -59,170 +57,186 @@ const BuilderPage: React.FC = () => {
     setSaveOpen(true);
   };
 
-  const { data: check, isFetching, isError, error } = useQuery({
-    queryKey: ['build-check', items],
-    queryFn: () => checkBuild(items),
-    enabled: items.length > 0,
-    placeholderData: keepPreviousData,
-  });
-
-  const slotByProduct = new Map(
-    (Object.entries(parts) as [ComponentType, { productId: string }][]).map(([slot, part]) => [part.productId, slot]),
-  );
-  const issues = items.length > 0 && check
-    ? [...check.issues].sort((a, b) => SEVERITY_ORDER.indexOf(a.severity) - SEVERITY_ORDER.indexOf(b.severity))
-    : [];
-
-  const slotSeverity = (slot: ComponentType): IssueSeverity | undefined => {
-    const productId = parts[slot]?.productId;
-    if (!productId) return undefined;
-    return SEVERITY_ORDER.find((severity) =>
-      issues.some((issue) => issue.severity === severity && issue.productIds.includes(productId)));
+  const pickPart = (slot: ComponentType, product: Product) => {
+    setPart(slot, product.id);
+    if (slot === 'Stack') {
+      removePart('FlightController');
+      removePart('Esc');
+    }
   };
 
-  const errorCount = issues.filter((i) => i.severity === 'Error').length;
-  const warningCount = issues.filter((i) => i.severity === 'Warning').length;
-  const weight = items.length > 0 ? check?.weight : undefined;
-  const missingWeight = (weight?.missingWeightProductIds ?? [])
-    .map((id) => slotByProduct.get(id))
-    .filter((slot): slot is ComponentType => !!slot)
-    .map((slot) => CATEGORY_LABELS[slot]);
+  const clearBuild = () => {
+    clear();
+    toast((t) => (
+      <span>
+        Build cleared.{' '}
+        <button
+          type="button"
+          id="builder-undo-clear"
+          onClick={() => {
+            useBuilderStore.setState({ parts, saved });
+            toast.dismiss(t.id);
+          }}
+          className="underline text-cyan-400 cursor-pointer"
+        >
+          Undo
+        </button>
+      </span>
+    ), { duration: 8000 });
+  };
+
+  const alternativeFor = (slot: ComponentType) => {
+    if (slot === 'Stack') return { label: 'Use separate boards', onClick: () => setPickerSlot('FlightController') };
+    if (slot === 'FlightController' || slot === 'Esc') return { label: 'Use a stack', onClick: () => setPickerSlot('Stack') };
+    return undefined;
+  };
+
+  const weight = check?.weight;
+  const missingWeight = (Object.keys(parts) as ComponentType[])
+    .filter((slot) => weight?.missingWeightProductIds.includes(parts[slot]!.productId))
+    .map((slot) => inSentence(SLOT_NAMES[slot]));
+
+  const figures = weight && [
+    { label: 'Take-off weight', id: 'builder-auw', value: weight.allUpGrams != null ? `${weight.allUpGrams} g` : 'No data' },
+    { label: 'Dry weight', id: 'builder-dry', value: `${weight.dryGrams} g` },
+    { label: 'Thrust to weight', id: 'builder-twr', value: weight.thrustToWeight != null ? `${weight.thrustToWeight} : 1` : 'No data' },
+  ];
 
   return (
-    <div className="page-enter max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-4xl font-bold font-orbitron text-white mb-2">
-            Drone <span className="text-cyan-400 glow-text">Builder</span>
-          </h1>
-          <p className="text-slate-400">Pick the parts of your FPV quad. Compatibility is checked as you go.</p>
+    <>
+      <div className="page-enter max-w-400 mx-auto px-4 sm:px-6 py-6.5">
+        <div className="mb-4.5">
+          <h1 className="label-heading text-[30px]">Your quad</h1>
           {saved && (
-            <p className="text-sm text-slate-500 mt-1" id="builder-saved-name">
-              Editing <Link to="/builds" className="text-cyan-400 hover:underline">{saved.name}</Link>
+            <p className="text-sm text-ink-soft mt-2" id="builder-saved-name">
+              Editing <Link to="/builds" className="font-semibold text-brand hover:underline">{saved.name}</Link>
             </p>
           )}
         </div>
-        {items.length > 0 && (
-          <div className="flex items-center gap-4">
-            <button type="button" onClick={clear} id="builder-clear" className="text-sm text-slate-500 hover:text-red-400 cursor-pointer">
-              {saved ? 'Start a new build' : 'Clear build'}
-            </button>
-            <Button size="sm" onClick={openSave} id="builder-save">Save build</Button>
-          </div>
-        )}
-      </div>
 
-      <div className="flex flex-col lg:flex-row gap-8">
-        <div className="flex-1 space-y-8">
-          {SECTIONS.map((section) => (
-            <section key={section.title} className="space-y-3">
-              <h2 className="text-sm font-semibold text-white uppercase tracking-wider">{section.title}</h2>
-              {section.slots.map(({ slot, hint }) => (
+        <div className="grid gap-x-10 gap-y-8 items-start xl:grid-cols-[minmax(0,1fr)_336px]">
+          <div className="min-w-0">
+            <ol className="space-y-3">
+              {coreSlots.map((slot, index) => (
                 <PartSlot
                   key={slot}
                   slot={slot}
-                  hint={hint}
+                  hint={HINTS[slot]}
                   part={parts[slot]}
-                  severity={slotSeverity(slot)}
+                  product={products[slot]}
+                  unavailable={build.unavailable.includes(slot)}
+                  state={stateOf(slot)}
+                  nextLink={index + 1 < coreSlots.length ? linkBetween(slot, coreSlots[index + 1]) : undefined}
+                  isNext={missingSlots[0] === slot}
                   quantityEditable={QUANTITY_SLOTS.includes(slot)}
+                  warnings={warnings.filter((issue) => issue.slot === slot)}
+                  alternative={alternativeFor(slot)}
                   onChoose={() => setPickerSlot(slot)}
                   onSelectVariant={(productId) => setPart(slot, productId)}
                   onQuantityChange={(quantity) => setQuantity(slot, quantity)}
                   onRemove={() => removePart(slot)}
-                />
-              ))}
-            </section>
-          ))}
-        </div>
-
-        <aside className="w-full lg:w-96 flex-shrink-0">
-          <div className="glass-card p-5 sticky top-24 space-y-5" id="builder-summary">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-white">Summary</h2>
-              {isFetching && <span className="text-xs text-slate-500">Checking…</span>}
-            </div>
-
-            {items.length === 0 ? (
-              <p className="text-sm text-slate-500">Choose a part to start your build.</p>
-            ) : isError ? (
-              <p className="text-sm text-red-400">{getErrorMessage(error, 'Failed to check the build.')}</p>
-            ) : check ? (
-              <>
-                <div
-                  id="builder-status"
-                  className={`rounded-xl border px-3 py-2 text-sm font-medium ${
-                    errorCount > 0 ? SEVERITY_STYLE.Error : warningCount > 0 ? SEVERITY_STYLE.Warning : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-                  }`}
                 >
-                  {errorCount > 0
-                    ? `${errorCount} problem${errorCount === 1 ? '' : 's'} to fix`
-                    : warningCount > 0
-                      ? `Compatible, ${warningCount} warning${warningCount === 1 ? '' : 's'}`
-                      : 'All parts are compatible'}
-                </div>
+                  {problems.filter((issue) => issue.slot === slot).map((issue) => (
+                    <IssueBlock
+                      key={`${issue.code}-${issue.otherSlot}`}
+                      issue={issue}
+                      spec={products[slot]?.spec}
+                      otherSpec={issue.otherSlot && products[issue.otherSlot]?.spec}
+                      partsToFit={otherPartIds(parts, slot)}
+                      onChoose={setPickerSlot}
+                    />
+                  ))}
+                </PartSlot>
+              ))}
+            </ol>
 
-                <dl className="divide-y divide-white/5 text-sm">
-                  <div className="flex justify-between py-2">
-                    <dt className="text-slate-400">Total price</dt>
-                    <dd className="text-cyan-400 font-semibold" id="builder-total">{formatMoney(check.totalPrice)}</dd>
-                  </div>
-                  <div className="flex justify-between py-2">
-                    <dt className="text-slate-400">Dry weight</dt>
-                    <dd className="text-white">{check.weight.dryGrams} g</dd>
-                  </div>
-                  <div className="flex justify-between py-2">
-                    <dt className="text-slate-400">Take-off weight</dt>
-                    <dd className="text-white" id="builder-auw">{check.weight.allUpGrams != null ? `${check.weight.allUpGrams} g` : '—'}</dd>
-                  </div>
-                  <div className="flex justify-between py-2">
-                    <dt className="text-slate-400">Thrust to weight</dt>
-                    <dd className="text-white" id="builder-twr">{check.weight.thrustToWeight != null ? `${check.weight.thrustToWeight} : 1` : '—'}</dd>
-                  </div>
+            <div className="mt-8 flex flex-col md:flex-row flex-wrap gap-x-8 gap-y-8 sm:pl-2">
+              <ExtraLine title="Control" slots={withHints(CONTROL_SLOTS)} build={build} onChoose={setPickerSlot} onRemove={removePart} />
+              <ExtraLine title="Video" slots={withHints(VIDEO_SLOTS)} build={build} onChoose={setPickerSlot} onRemove={removePart} />
+            </div>
+          </div>
+
+          <aside aria-label="Build summary" id="builder-summary" className="w-full max-w-100 xl:sticky xl:top-20 rounded-lg border border-line bg-white p-5">
+            {items.length === 0 ? (
+              <>
+                <h2 className="text-lg font-bold">Start with the frame</h2>
+                <p className="mt-1.5 text-[15px] text-ink-soft">
+                  It decides the prop size and which motors and stack bolt on. Every part you add after it is checked.
+                </p>
+              </>
+            ) : build.isError ? (
+              <p role="alert" className="text-[15px] font-semibold text-alert-ink">{getErrorMessage(build.error, 'Failed to check the build.')}</p>
+            ) : !check ? (
+              <p className="text-[15px] text-ink-soft" role="status">Checking your build…</p>
+            ) : (
+              <>
+                <p className="label-number text-[30px] tabular-nums" id="builder-total">{formatMoney(check.totalPrice)}</p>
+                <p
+                  id="builder-status"
+                  role="status"
+                  className={`mt-1 text-[15px] font-semibold ${problems.length > 0 ? 'text-alert-ink' : ''}`}
+                >
+                  {buildStatus(build)}
+                </p>
+
+                <dl className="my-3.5 text-[15px]">
+                  {figures?.map(({ label, id, value }) => (
+                    <div key={id} className="flex justify-between py-1.5">
+                      <dt className="text-ink-soft">{label}</dt>
+                      <dd className="font-semibold tabular-nums" id={id}>{value}</dd>
+                    </div>
+                  ))}
                 </dl>
                 {missingWeight.length > 0 && (
-                  <p className="text-xs text-slate-500">No weight data for: {missingWeight.join(', ')}.</p>
+                  <p className="mb-3.5 text-sm text-ink-soft">No weight data for: {missingWeight.join(', ')}.</p>
+                )}
+                {notes.length > 0 && (
+                  <details id="builder-notes" className="mb-4 text-[15px]">
+                    <summary className="font-semibold text-brand cursor-pointer">{plural(notes.length, 'note')} about this build</summary>
+                    <ul className="mt-2 space-y-2 text-sm text-ink-soft">
+                      {notes.map((note, index) => <li key={`${note.code}-${index}`}>{note.message}</li>)}
+                    </ul>
+                  </details>
                 )}
 
-                <Button
-                  fullWidth
-                  loading={addingToCart}
-                  onClick={() => addBuildToCart(items)}
-                  id="builder-add-to-cart"
-                >
-                  Add build to cart
-                </Button>
-
-                {issues.length > 0 && (
-                  <ul className="space-y-2" id="builder-issues">
-                    {issues.map((issue, index) => (
-                      <li key={`${issue.code}-${index}`} className={`rounded-xl border px-3 py-2 text-sm ${SEVERITY_STYLE[issue.severity]}`}>
-                        <p>{issue.message}</p>
-                        {issue.productIds.length > 0 && (
-                          <p className="text-xs opacity-70 mt-0.5">
-                            {[...new Set(issue.productIds.map((id) => slotByProduct.get(id)).filter((slot) => !!slot))]
-                              .map((slot) => CATEGORY_LABELS[slot!])
-                              .join(', ')}
-                          </p>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                <div className="space-y-2">
+                  <div className="max-xl:hidden">
+                    <Button variant="fit" fullWidth loading={addingToCart} onClick={() => addBuildToCart(items)} id="builder-add-to-cart">
+                      Add build to cart
+                    </Button>
+                  </div>
+                  <Button variant="outline" fullWidth onClick={openSave} id="builder-save">Save build</Button>
+                  <button type="button" onClick={clearBuild} id="builder-clear" className="w-full h-10 text-sm font-semibold text-brand hover:underline cursor-pointer">
+                    {saved ? 'Start a new build' : 'Clear build'}
+                  </button>
+                </div>
               </>
-            ) : null}
-          </div>
-        </aside>
+            )}
+          </aside>
+        </div>
+
+        <PartPicker
+          slot={pickerSlot}
+          selectedId={pickerSlot ? parts[pickerSlot]?.productId : undefined}
+          otherPartIds={otherPartIds(parts, pickerSlot)}
+          onPick={(product) => pickPart(pickerSlot!, product)}
+          onClose={() => setPickerSlot(null)}
+        />
+        {saveOpen && <SaveBuildModal isOpen onClose={() => setSaveOpen(false)} />}
       </div>
 
-      <PartPicker
-        slot={pickerSlot}
-        selectedId={pickerSlot ? parts[pickerSlot]?.productId : undefined}
-        otherPartIds={otherPartIds(parts, pickerSlot)}
-        onPick={(product) => setPart(pickerSlot!, product.id)}
-        onClose={() => setPickerSlot(null)}
-      />
-      {saveOpen && <SaveBuildModal isOpen onClose={() => setSaveOpen(false)} />}
-    </div>
+      {items.length > 0 && (
+        <div id="builder-bar" className="xl:hidden fixed inset-x-0 bottom-0 z-30 flex items-center gap-3.5 border-t border-line bg-white px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-6px_18px_rgba(16,24,58,0.12)]">
+          <div className="flex-1 min-w-0">
+            <p className="text-xl font-extrabold leading-6 tabular-nums">{buildTotal(build)}</p>
+            <p className={`text-[13px] font-semibold leading-4 ${problems.length > 0 ? 'text-alert-ink' : ''}`}>{buildStatus(build)}</p>
+          </div>
+          <Button variant="fit" loading={addingToCart} onClick={() => addBuildToCart(items)} id="builder-bar-cart">
+            Add build to cart
+          </Button>
+        </div>
+      )}
+    </>
   );
 };
 

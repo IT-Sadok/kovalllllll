@@ -33,7 +33,7 @@ const SaveBuildModal: React.FC<SaveBuildModalProps> = ({ isOpen, onClose }) => {
   const canSave = name.trim().length > 0 && !mutation.isPending;
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Save build" size="sm">
+    <Modal isOpen={isOpen} onClose={onClose} title="Save build" size="sm" light>
       <form
         className="space-y-4"
         onSubmit={(e) => {
