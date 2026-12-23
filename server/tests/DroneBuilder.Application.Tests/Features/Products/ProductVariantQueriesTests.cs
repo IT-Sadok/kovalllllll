@@ -186,4 +186,91 @@ public class ProductVariantQueriesTests
             Arg.Is<ICollection<Guid>?>(ids => ids != null && ids.SequenceEqual(new[] { fits.Id })),
             Arg.Any<CancellationToken>());
     }
+
+    [Fact]
+    public async Task GetProducts_WhenWorksWithIsSet_ShouldLimitTheCategoryToConfirmedParts()
+    {
+        // Arrange
+        var motor = new Product
+        {
+            Name = "2207 motor",
+            Category = ProductCategory.Motor,
+            Spec = new MotorSpec { StatorSize = "2207", MountPattern = MountPattern.M16x16, MinCells = 4, MaxCells = 6, ShaftMm = 5m }
+        };
+        var fiveInch = new Product
+        {
+            Name = "5 inch prop",
+            Category = ProductCategory.Propeller,
+            Spec = new PropellerSpec { DiameterInch = 5m, HubSizesMm = [5m] }
+        };
+        var sevenInch = new Product
+        {
+            Name = "7 inch prop",
+            Category = ProductCategory.Propeller,
+            Spec = new PropellerSpec { DiameterInch = 7m, HubSizesMm = [5m] }
+        };
+        var filter = new ProductFilterModel { Category = ProductCategory.Propeller, WorksWith = motor.Id };
+
+        _productRepository.GetProductsWithSpecsByIdsAsync(Arg.Any<ICollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns([motor]);
+        _productRepository.GetCategoryProductsWithSpecsAsync(ProductCategory.Propeller, Arg.Any<CancellationToken>())
+            .Returns([fiveInch, sevenInch]);
+        _productRepository.GetFilteredPagedProductsAsync(Arg.Any<PaginationParams>(), filter,
+                Arg.Any<ICollection<Guid>?>(), Arg.Any<CancellationToken>())
+            .Returns(new PagedResult<Product> { Items = [fiveInch], TotalCount = 1, Page = 1, PageSize = 20 });
+        _warehouseRepository.GetAllWarehouseItemsByProductIdsAsync(Arg.Any<ICollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns([]);
+
+        var handler = new GetProductsQueryHandler(_productRepository, _warehouseRepository, _reviewRepository);
+
+        // Act
+        await handler.ExecuteAsync(new GetProductsQuery(new PaginationParams(1, 20), filter), CancellationToken.None);
+
+        // Assert
+        await _productRepository.Received(1).GetFilteredPagedProductsAsync(Arg.Any<PaginationParams>(), filter,
+            Arg.Is<ICollection<Guid>?>(ids => ids != null && ids.SequenceEqual(new[] { fiveInch.Id })),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task GetProducts_WhenMatchWithIsSet_ShouldKeepEveryPartAndMarkTheOnesThatFit()
+    {
+        // Arrange
+        var frame = new Product
+        {
+            Name = "Frame",
+            Category = ProductCategory.Frame,
+            Spec = new FrameSpec { MaxPropSizeInch = 5.1m, FcMountPatterns = [MountPattern.M20x20] }
+        };
+        var fits = new Product
+        {
+            Name = "20x20 stack",
+            Category = ProductCategory.Stack,
+            Spec = new StackSpec { MountPatterns = [MountPattern.M20x20], MinCells = 3, MaxCells = 6 }
+        };
+        var tooBig = new Product
+        {
+            Name = "30x30 stack",
+            Category = ProductCategory.Stack,
+            Spec = new StackSpec { MountPatterns = [MountPattern.M30_5x30_5], MinCells = 3, MaxCells = 6 }
+        };
+        var filter = new ProductFilterModel { MatchWith = [frame.Id] };
+
+        _productRepository.GetProductsWithSpecsByIdsAsync(Arg.Any<ICollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns([frame]);
+        _productRepository.GetFilteredPagedProductsAsync(Arg.Any<PaginationParams>(), filter, null, Arg.Any<CancellationToken>())
+            .Returns(new PagedResult<Product> { Items = [fits, tooBig], TotalCount = 2, Page = 1, PageSize = 20 });
+        _warehouseRepository.GetAllWarehouseItemsByProductIdsAsync(Arg.Any<ICollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns([]);
+
+        var handler = new GetProductsQueryHandler(_productRepository, _warehouseRepository, _reviewRepository);
+
+        // Act
+        Result<PagedResult<ProductModel>> result =
+            await handler.ExecuteAsync(new GetProductsQuery(new PaginationParams(1, 20), filter), CancellationToken.None);
+
+        // Assert
+        Assert.Equal(["mountPatterns"], result.Value.Items.First().MatchedSpecs);
+        Assert.Empty(result.Value.Items.Last().MatchedSpecs);
+    }
 }

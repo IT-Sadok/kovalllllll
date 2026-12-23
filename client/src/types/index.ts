@@ -46,6 +46,7 @@ export interface Product {
   images?: Image[];
   spec?: ComponentSpec | null;
   group?: ProductGroup | null;
+  matchedSpecs?: string[];
 }
 
 export interface ProductVariant {
@@ -219,6 +220,8 @@ export interface ProductFilters {
   rfConnector?: RfConnector;
   antennaPurpose?: AntennaPurpose;
   compatibleWith?: string[];
+  matchWith?: string[];
+  worksWith?: string;
 }
 
 // ─── Cart ─────────────────────────────────────────────────────────────────────

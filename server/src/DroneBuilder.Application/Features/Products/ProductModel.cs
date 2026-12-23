@@ -21,4 +21,5 @@ public class ProductModel
     public int ReviewCount { get; set; }
     public ComponentSpecModel? Spec { get; set; }
     public ProductGroupModel? Group { get; set; }
+    public IReadOnlyList<string> MatchedSpecs { get; set; } = [];
 }

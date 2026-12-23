@@ -27,6 +27,12 @@ public class GetProductsQueryValidator : AbstractValidator<GetProductsQuery>
             .WithMessage("Choose a category to find compatible parts.");
         RuleFor(x => x.Filter.CompatibleWith).Must(ids => ids!.Length <= 30).When(x => x.Filter.CompatibleWith != null)
             .WithMessage("Compatibility can be checked against at most 30 parts.");
+        RuleFor(x => x.Filter.MatchWith).Must(ids => ids!.Length <= 30).When(x => x.Filter.MatchWith != null)
+            .WithMessage("Parts can be matched against at most 30 parts.");
+        RuleFor(x => x.Filter.Category).NotNull().When(x => x.Filter.WorksWith.HasValue)
+            .WithMessage("Choose a category to find parts that work with this one.");
+        RuleFor(x => x.Filter.WorksWith).Null().When(x => x.Filter.CompatibleWith is { Length: > 0 })
+            .WithMessage("Use either CompatibleWith or WorksWith, not both.");
     }
 }
 

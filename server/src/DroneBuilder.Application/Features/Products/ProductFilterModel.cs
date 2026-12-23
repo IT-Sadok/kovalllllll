@@ -27,4 +27,6 @@ public class ProductFilterModel
     public RfConnector? RfConnector { get; set; }
     public AntennaPurpose? AntennaPurpose { get; set; }
     public Guid[]? CompatibleWith { get; set; }
+    public Guid[]? MatchWith { get; set; }
+    public Guid? WorksWith { get; set; }
 }
