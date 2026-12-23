@@ -193,7 +193,7 @@ export interface ApiResponse<T = undefined> {
   pagination?: ApiPagination | null;
 }
 
-export type ProductSort = 'InStockFirst' | 'Popular' | 'TopRated' | 'Name' | 'PriceAsc' | 'PriceDesc';
+export type ProductSort = 'Popular' | 'TopRated' | 'Name' | 'PriceAsc' | 'PriceDesc';
 
 export interface ProductFilters {
   page?: number;
