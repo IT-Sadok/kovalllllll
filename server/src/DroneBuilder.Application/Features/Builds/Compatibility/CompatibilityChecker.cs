@@ -16,6 +16,7 @@ public static class CompatibilityChecker
         new CameraWidthRule(),
         new EscCurrentRule(),
         new BatteryConnectorRule(),
+        new AntennaPurposeRule(),
         new AntennaConnectorRule(),
         new RadioProtocolRule(),
         new PropellerHubRule(),

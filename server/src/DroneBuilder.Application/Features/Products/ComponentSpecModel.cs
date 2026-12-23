@@ -38,15 +38,15 @@ public record PropellerSpecModel(
     decimal DiameterInch,
     decimal? PitchInch,
     int? BladeCount,
-    decimal? HubMm) : ComponentSpecModel;
+    List<decimal> HubSizesMm) : ComponentSpecModel;
 
 public record FlightControllerSpecModel(
-    MountPattern MountPattern,
+    List<MountPattern> MountPatterns,
     int MinCells,
     int MaxCells) : ComponentSpecModel;
 
 public record EscSpecModel(
-    MountPattern MountPattern,
+    List<MountPattern> MountPatterns,
     int MinCells,
     int MaxCells,
     decimal? ContinuousCurrentA,
@@ -61,23 +61,26 @@ public record BatterySpecModel(
 public record VideoTransmitterSpecModel(
     VideoSystem VideoSystem,
     RfConnector? AntennaConnector,
-    MountPattern? MountPattern) : ComponentSpecModel;
+    List<MountPattern> MountPatterns) : ComponentSpecModel;
 
 public record CameraSpecModel(
     VideoSystem VideoSystem,
     int? WidthMm) : ComponentSpecModel;
 
 public record ReceiverSpecModel(
-    RadioProtocol Protocol) : ComponentSpecModel;
+    RadioProtocol Protocol,
+    List<RadioBand> Bands) : ComponentSpecModel;
 
 public record AntennaSpecModel(
-    RfConnector Connector) : ComponentSpecModel;
+    RfConnector Connector,
+    AntennaPurpose? Purpose) : ComponentSpecModel;
 
 public record RadioSpecModel(
-    RadioProtocol Protocol) : ComponentSpecModel;
+    RadioProtocol Protocol,
+    List<RadioBand> Bands) : ComponentSpecModel;
 
 public record StackSpecModel(
-    MountPattern MountPattern,
+    List<MountPattern> MountPatterns,
     int MinCells,
     int MaxCells,
     decimal? ContinuousCurrentA,

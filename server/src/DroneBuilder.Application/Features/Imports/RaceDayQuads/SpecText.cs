@@ -224,6 +224,39 @@ public static partial class SpecText
         };
     }
 
+    public static AntennaPurpose? DetectAntennaPurpose(string text)
+    {
+        if (Band5GHzRegex().IsMatch(text))
+        {
+            return AntennaPurpose.Video;
+        }
+
+        return RadioBands(text).Count > 0 ? AntennaPurpose.RadioControl : null;
+    }
+
+    public static bool IsMultiProtocolModule(string? text)
+    {
+        string compact = Compact(text);
+        return compact.Contains("4IN1") || compact.Contains("CC2500") || compact.Contains("MULTIPROTOCOL");
+    }
+
+    public static List<RadioBand> RadioBands(string text)
+    {
+        bool isDualBand = DualBandRegex().IsMatch(text);
+        var bands = new List<RadioBand>();
+        if (isDualBand || Band24GHzRegex().IsMatch(text))
+        {
+            bands.Add(RadioBand.Band24GHz);
+        }
+
+        if (isDualBand || Band900MHzRegex().IsMatch(text))
+        {
+            bands.Add(RadioBand.Band900MHz);
+        }
+
+        return bands;
+    }
+
     private static string Compact(string? text)
         => text is null ? string.Empty : new string(text.ToUpperInvariant().Where(char.IsLetterOrDigit).ToArray());
 
@@ -247,6 +280,18 @@ public static partial class SpecText
 
     [GeneratedRegex(@"(\d{1,2}(?:\.\d)?)\s*(?:mm)?\s*[x×*]\s*\d{1,2}(?:\.\d)?", RegexOptions.IgnoreCase)]
     private static partial Regex MountRegex();
+
+    [GeneratedRegex(@"\bdual[\s-]?band\b", RegexOptions.IgnoreCase)]
+    private static partial Regex DualBandRegex();
+
+    [GeneratedRegex(@"(?<![\d.])5\.\d+\s*G|\b5\d{3}\b", RegexOptions.IgnoreCase)]
+    private static partial Regex Band5GHzRegex();
+
+    [GeneratedRegex(@"(?<![\d.])(?:2\.4\d*\s*G|24\d{2}(?:\.\d+)?\s*M)(?:Hz)?\b", RegexOptions.IgnoreCase)]
+    private static partial Regex Band24GHzRegex();
+
+    [GeneratedRegex(@"\bsub-?G\b|(?<![\d.])(?:868|9\d{2}(?:\.\d+)?)\s*M(?:Hz)?\b", RegexOptions.IgnoreCase)]
+    private static partial Regex Band900MHzRegex();
 
     [GeneratedRegex(@"(\d{1,2})\s*S?\s*[-~–]\s*(\d{1,2})\s*S\b", RegexOptions.IgnoreCase)]
     private static partial Regex CellRangeRegex();

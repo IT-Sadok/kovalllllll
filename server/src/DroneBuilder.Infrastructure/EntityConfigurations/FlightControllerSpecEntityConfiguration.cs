@@ -8,7 +8,7 @@ public class FlightControllerSpecEntityConfiguration : IEntityTypeConfiguration<
 {
     public void Configure(EntityTypeBuilder<FlightControllerSpec> builder)
     {
-        builder.Property(s => s.MountPattern).HasColumnName(nameof(FlightControllerSpec.MountPattern));
+        builder.Property(s => s.MountPatterns).HasColumnName(nameof(FlightControllerSpec.MountPatterns));
         builder.Property(s => s.MinCells).HasColumnName(nameof(FlightControllerSpec.MinCells));
         builder.Property(s => s.MaxCells).HasColumnName(nameof(FlightControllerSpec.MaxCells));
     }

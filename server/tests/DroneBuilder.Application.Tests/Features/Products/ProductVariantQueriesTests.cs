@@ -156,13 +156,13 @@ public class ProductVariantQueriesTests
         {
             Name = "20x20 stack",
             Category = ProductCategory.Stack,
-            Spec = new StackSpec { MountPattern = MountPattern.M20x20, MinCells = 3, MaxCells = 6 }
+            Spec = new StackSpec { MountPatterns = [MountPattern.M20x20], MinCells = 3, MaxCells = 6 }
         };
         var tooBig = new Product
         {
             Name = "30x30 stack",
             Category = ProductCategory.Stack,
-            Spec = new StackSpec { MountPattern = MountPattern.M30_5x30_5, MinCells = 3, MaxCells = 6 }
+            Spec = new StackSpec { MountPatterns = [MountPattern.M30_5x30_5], MinCells = 3, MaxCells = 6 }
         };
         var filter = new ProductFilterModel { Category = ProductCategory.Stack, CompatibleWith = [frame.Id] };
 

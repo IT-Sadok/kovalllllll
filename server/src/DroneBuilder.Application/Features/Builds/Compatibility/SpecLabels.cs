@@ -44,8 +44,18 @@ public static class SpecLabels
     {
         RadioProtocol.ExpressLrs => "ExpressLRS",
         RadioProtocol.FrSky => "FrSky",
+        RadioProtocol.MultiProtocol => "Multi-protocol",
         _ => protocol.ToString()
     };
+
+    public static string Of(RadioBand band) => band switch
+    {
+        RadioBand.Band24GHz => "2.4 GHz",
+        RadioBand.Band900MHz => "900 MHz",
+        _ => band.ToString()
+    };
+
+    public static string Of(IEnumerable<RadioBand> bands) => string.Join(" or ", bands.Select(Of));
 
     public static string Cells(int min, int max) => min == max ? $"{min}S" : $"{min}-{max}S";
 }

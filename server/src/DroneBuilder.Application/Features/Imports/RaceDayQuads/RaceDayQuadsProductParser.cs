@@ -96,7 +96,7 @@ public static partial class RaceDayQuadsProductParser
             MaxPropSizeInch = propSize.Value,
             FcMountPatterns = fcMounts,
             MotorMountPatterns = motorMounts,
-            CameraWidthMm = CameraWidth(c.Value("camera") ?? c.Product.Title)
+            CameraWidthMm = CameraWidth(c.Value("camera"))
         };
     }
 
@@ -124,8 +124,8 @@ public static partial class RaceDayQuadsProductParser
             MountPattern = mount.Value,
             MinCells = cells.Value.Min,
             MaxCells = cells.Value.Max,
-            MaxCurrentA = SpecText.FirstNumber(c.Value("peakcurrent", "maxcurrent", "maximumcurrent")),
-            ShaftMm = SpecText.FirstNumber(SingleOrNull(c.Tag("Shaft Size")) ?? shaftText),
+            MaxCurrentA = SpecText.FirstNumber(c.Value("peakcurrent", "maxcurrent", "maximumcurrent", "maxcontinuouscurrent")),
+            ShaftMm = PropShaft(SpecText.FirstNumber(SingleOrNull(c.Tag("Shaft Size")) ?? shaftText)),
             MaxThrustGrams = (int?)SpecText.Grams(c.Value("maxpull", "maxthrust", "maximumthrust"))
         };
     }
@@ -144,11 +144,12 @@ public static partial class RaceDayQuadsProductParser
             blades = size.Groups[3].Success ? int.Parse(size.Groups[3].Value, CultureInfo.InvariantCulture) : null;
         }
 
-        string? pitchTag = c.Tag("Prop Pitch").FirstOrDefault(t => PitchTagRegex().IsMatch(t));
-        if (diameter is null && pitchTag is not null)
+        string? sizeNumber = c.Tag("Prop Pitch").FirstOrDefault(t => PitchTagRegex().IsMatch(t))
+            ?? SingleOrNull(PropNumberRegex().Matches(c.Product.Title).Select(m => m.Value));
+        if (diameter is null && sizeNumber is not null)
         {
-            diameter = decimal.Parse(pitchTag[..2], CultureInfo.InvariantCulture) / 10;
-            pitch = decimal.Parse(pitchTag[2..], CultureInfo.InvariantCulture) / 10;
+            diameter = DescribedDiameter(c) ?? decimal.Parse(sizeNumber[..2], CultureInfo.InvariantCulture) / 10;
+            pitch = decimal.Parse(sizeNumber[2..], CultureInfo.InvariantCulture) / 10;
         }
 
         diameter ??= c.Collection.PropSizeInch;
@@ -164,31 +165,47 @@ public static partial class RaceDayQuadsProductParser
             DiameterInch = diameter.Value,
             PitchInch = pitch,
             BladeCount = blades,
-            HubMm = SpecText.FirstNumber(SingleOrNull(c.Tag("Shaft Size")))
+            HubSizesMm = HubSizes(c)
         };
+    }
+
+    private static List<decimal> HubSizes(ParseContext c)
+    {
+        Match both = TwoHubSizesRegex().Match(c.Product.Title);
+        if (both.Success)
+        {
+            return
+            [
+                decimal.Parse(both.Groups[1].Value, CultureInfo.InvariantCulture),
+                decimal.Parse(both.Groups[2].Value, CultureInfo.InvariantCulture)
+            ];
+        }
+
+        decimal? size = SpecText.FirstNumber(SingleOrNull(c.Tag("Shaft Size")));
+        return size is null ? [] : [size.Value];
     }
 
     private static FlightControllerSpec? BuildFlightController(ParseContext c)
     {
-        MountPattern? mount = StackMount(c);
-        (int Min, int Max)? cells = Cells(c, "inputvoltage", "voltage", "power");
-        return mount is null || cells is null
+        List<MountPattern> mounts = BoardMounts(c);
+        (int Min, int Max)? cells = TitleCellRange(c) ?? Cells(c, "inputvoltage", "voltage", "power");
+        return mounts.Count == 0 || cells is null
             ? null
-            : new FlightControllerSpec { MountPattern = mount.Value, MinCells = cells.Value.Min, MaxCells = cells.Value.Max };
+            : new FlightControllerSpec { MountPatterns = mounts, MinCells = cells.Value.Min, MaxCells = cells.Value.Max };
     }
 
     private static EscSpec? BuildEsc(ParseContext c)
     {
-        MountPattern? mount = StackMount(c);
-        (int Min, int Max)? cells = Cells(c, "inputvoltage", "voltage", "lipo");
-        if (mount is null || cells is null)
+        List<MountPattern> mounts = BoardMounts(c);
+        (int Min, int Max)? cells = TitleCellRange(c) ?? Cells(c, "inputvoltage", "voltage", "lipo");
+        if (mounts.Count == 0 || cells is null)
         {
             return null;
         }
 
         return new EscSpec
         {
-            MountPattern = mount.Value,
+            MountPatterns = mounts,
             MinCells = cells.Value.Min,
             MaxCells = cells.Value.Max,
             ContinuousCurrentA = ContinuousCurrent(c),
@@ -198,16 +215,16 @@ public static partial class RaceDayQuadsProductParser
 
     private static StackSpec? BuildStack(ParseContext c)
     {
-        MountPattern? mount = StackMount(c);
-        (int Min, int Max)? cells = Cells(c, "inputvoltage", "voltage", "lipo");
-        if (mount is null || cells is null)
+        List<MountPattern> mounts = StackMounts(c);
+        (int Min, int Max)? cells = StackCells(c);
+        if (mounts.Count == 0 || cells is null)
         {
             return null;
         }
 
         return new StackSpec
         {
-            MountPattern = mount.Value,
+            MountPatterns = mounts,
             MinCells = cells.Value.Min,
             MaxCells = cells.Value.Max,
             ContinuousCurrentA = ContinuousCurrent(c),
@@ -232,7 +249,8 @@ public static partial class RaceDayQuadsProductParser
                 _ => null
             };
 
-        BatteryConnector? connector = SingleOrNull(c.Tag("Connector").Select(SpecText.ParseBatteryConnector)
+        BatteryConnector? connector = SpecText.ParseBatteryConnector(c.VariantName)
+            ?? SingleOrNull(c.Tag("Connector").Select(SpecText.ParseBatteryConnector)
                 .Where(x => x is not null).Distinct())
             ?? SpecText.ParseBatteryConnector(c.Value("dischargelead", "connector", "plug"))
             ?? SpecText.ParseBatteryConnector(c.Product.Title);
@@ -264,8 +282,11 @@ public static partial class RaceDayQuadsProductParser
             : new VideoTransmitterSpec
             {
                 VideoSystem = system.Value,
-                AntennaConnector = c.Tag("Connector").Select(SpecText.ParseRfConnector).FirstOrDefault(x => x is not null),
-                MountPattern = StackMount(c)
+                AntennaConnector = c.Tag("Connector").Select(SpecText.ParseRfConnector).FirstOrDefault(x => x is not null)
+                    ?? SpecText.ParseRfConnector(c.ValuesContaining("rfconnector"))
+                    ?? SpecText.ParseRfConnector(c.ValuesContaining("antenna"))
+                    ?? SpecText.ParseRfConnector(c.Product.Title),
+                MountPatterns = BoardMounts(c)
             };
     }
 
@@ -274,20 +295,42 @@ public static partial class RaceDayQuadsProductParser
         VideoSystem? system = VideoSystemOf(c);
         return system is null
             ? null
-            : new CameraSpec { VideoSystem = system.Value, WidthMm = CameraWidth(c.Product.Title) };
+            : new CameraSpec { VideoSystem = system.Value, WidthMm = CameraWidthOf(c) };
     }
 
     private static ReceiverSpec? BuildReceiver(ParseContext c)
     {
         RadioProtocol? protocol = SpecText.DetectRadioProtocol($"{c.Product.Title} {string.Join(' ', c.Product.Tags)}");
-        return protocol is null ? null : new ReceiverSpec { Protocol = protocol.Value };
+        return protocol is null ? null : new ReceiverSpec { Protocol = protocol.Value, Bands = RadioBands(c, protocol.Value) };
     }
 
     private static RadioSpec? BuildRadio(ParseContext c)
     {
-        RadioProtocol? protocol =
-            SpecText.DetectRadioProtocol($"{c.VariantName} {c.Product.Title} {string.Join(' ', c.Product.Tags)}");
-        return protocol is null ? null : new RadioSpec { Protocol = protocol.Value };
+        RadioProtocol? protocol = SpecText.IsMultiProtocolModule(c.VariantName)
+            ? RadioProtocol.MultiProtocol
+            : SpecText.DetectRadioProtocol($"{c.VariantName} {c.Product.Title} {string.Join(' ', c.Product.Tags)}");
+        return protocol is null ? null : new RadioSpec { Protocol = protocol.Value, Bands = RadioBands(c, protocol.Value) };
+    }
+
+    // The title can name one band of a dual-band product, so the frequency lines of the description go first.
+    private static List<RadioBand> RadioBands(ParseContext c, RadioProtocol protocol)
+    {
+        string[] sources = [c.VariantName ?? string.Empty, c.ValuesContaining("frequency"), c.Product.Title];
+        foreach (string source in sources)
+        {
+            List<RadioBand> bands = SpecText.RadioBands(source);
+            if (bands.Count > 0)
+            {
+                return bands;
+            }
+        }
+
+        return protocol switch
+        {
+            RadioProtocol.Crossfire => [RadioBand.Band900MHz],
+            RadioProtocol.Tracer or RadioProtocol.Ghost or RadioProtocol.MultiProtocol => [RadioBand.Band24GHz],
+            _ => []
+        };
     }
 
     private static AntennaSpec? BuildAntenna(ParseContext c)
@@ -295,14 +338,33 @@ public static partial class RaceDayQuadsProductParser
         RfConnector? connector = c.Tag("Connector").Select(SpecText.ParseRfConnector).FirstOrDefault(x => x is not null)
             ?? SpecText.ParseRfConnector(c.VariantName)
             ?? SpecText.ParseRfConnector(c.Product.Title);
-        return connector is null ? null : new AntennaSpec { Connector = connector.Value };
+        return connector is null
+            ? null
+            : new AntennaSpec
+            {
+                Connector = connector.Value,
+                Purpose = SpecText.DetectAntennaPurpose(c.Product.Title)
+                    ?? SpecText.DetectAntennaPurpose(c.ValuesContaining("frequency"))
+                    ?? SpecText.DetectAntennaPurpose(c.ValuesContaining("bandwidth"))
+            };
     }
 
-    private static MountPattern? StackMount(ParseContext c)
+    private static List<MountPattern> BoardMounts(ParseContext c)
         => c.Tag("Stack Size").SelectMany(SpecText.MountPatterns)
             .Concat(SpecText.MountPatterns(c.Value("mountinghole", "mountingpattern", "mounting")))
+            .Concat(SpecText.MountPatterns(c.ValuesContaining("mount")))
+            .Concat(SpecText.MountPatterns(c.ValuesContaining("hole")))
             .Concat(SpecText.MountPatterns(c.Product.Title))
-            .Cast<MountPattern?>().FirstOrDefault();
+            .Distinct()
+            .Order()
+            .ToList();
+
+    // The hole sizes in a stack's description can belong to only one of its two boards, so the title goes first.
+    private static List<MountPattern> StackMounts(ParseContext c)
+    {
+        List<MountPattern> titleMounts = SpecText.MountPatterns(c.Product.Title);
+        return titleMounts.Count > 0 ? titleMounts.Order().ToList() : BoardMounts(c);
+    }
 
     private static (int Min, int Max)? Cells(ParseContext c, params string[] keys)
     {
@@ -312,18 +374,69 @@ public static partial class RaceDayQuadsProductParser
                ?? SpecText.CellRange([c.Product.Title]);
     }
 
+    private static (int Min, int Max)? TitleCellRange(ParseContext c)
+    {
+        (int Min, int Max)? cells = SpecText.CellRange([c.Product.Title]);
+        return cells is not null && cells.Value.Min < cells.Value.Max ? cells : null;
+    }
+
+    // The title and the tags can describe different boards of a stack, and the battery has to suit both.
+    private static (int Min, int Max)? StackCells(ParseContext c)
+    {
+        (int Min, int Max)? cells = Cells(c, "inputvoltage", "voltage", "lipo");
+        (int Min, int Max)? titleCells = TitleCellRange(c);
+        if (cells is null || titleCells is null)
+        {
+            return cells;
+        }
+
+        int min = Math.Max(cells.Value.Min, titleCells.Value.Min);
+        int max = Math.Min(cells.Value.Max, titleCells.Value.Max);
+        return min <= max ? (min, max) : cells;
+    }
+
     private static decimal? ContinuousCurrent(ParseContext c)
     {
-        string? text = c.Value("continuouscurrent", "current");
-        return SpecText.FirstNumber(SingleOrNull(c.Tag("Amp Rating")) ?? text);
+        string? text = c.Value("continuouscurrent", "maxcontinuouscurrent", "constantcurrent", "contcurrent", "concurrent");
+        string? titleAmps = SingleOrNull(AmpsRegex().Matches(c.Product.Title).Select(m => m.Value));
+        return SpecText.FirstNumber(SingleOrNull(c.Tag("Amp Rating")) ?? text ?? titleAmps);
+    }
+
+    // Shafts of 3 and 4 mm are bearing shafts: props are made for 1.5, 2 and 5 mm.
+    private static decimal? PropShaft(decimal? shaft) => shaft is 3 or 4 ? null : shaft;
+
+    private static decimal? DescribedDiameter(ParseContext c)
+    {
+        Match match = DiameterRegex().Match(c.Attribute("diameter", "propellerdiameter") ?? string.Empty);
+        return match.Success
+            ? Math.Floor(decimal.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture) * 10) / 10
+            : null;
     }
 
     private static BatteryConnector? BatteryConnectorOf(ParseContext c)
         => SpecText.ParseBatteryConnector(c.Value("batteryconnector", "powerlead", "batterylead"));
 
     private static VideoSystem? VideoSystemOf(ParseContext c)
-        => SpecText.DetectVideoSystem($"{c.Product.Title} {c.Product.Vendor} {string.Join(' ', c.Tag("Manufacturer"))}",
-            c.Tag("HD").Any());
+    {
+        if (c.Product.BodyHtml?.Contains("ArtLynk", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            return VideoSystem.ArtLynk;
+        }
+
+        VideoSystem? system = SpecText.DetectVideoSystem(
+            $"{c.Product.Title} {c.Product.Vendor} {string.Join(' ', c.Tag("Manufacturer"))}", c.Tag("HD").Any());
+        return system == VideoSystem.Analog && IsUnknownDigital(c) ? null : system;
+    }
+
+    // Analog is only the default, so a part that says it is digital or records video by itself is left for review.
+    private static bool IsUnknownDigital(ParseContext c)
+    {
+        string title = c.Product.Title;
+        bool isActionCamera = title.Contains("action camera", StringComparison.OrdinalIgnoreCase);
+        bool isHd = HdRegex().IsMatch(title) && !title.Contains("CVBS", StringComparison.OrdinalIgnoreCase);
+        bool usesWifiFrequency = SpecText.RadioBands(c.ValuesContaining("frequency")).Contains(RadioBand.Band24GHz);
+        return isActionCamera || isHd || usesWifiFrequency;
+    }
 
     private static string? Stator(string? text)
         => text is not null && StatorRegex().Match(text) is { Success: true } m ? m.Groups[1].Value : null;
@@ -349,6 +462,32 @@ public static partial class RaceDayQuadsProductParser
     private static decimal? InchSize(string text)
         => InchRegex().Match(text) is { Success: true } m ? decimal.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) : null;
 
+    private static int? CameraWidthOf(ParseContext c)
+    {
+        string dimensions = $"{c.ValuesContaining("dimension")} {c.ValuesContaining("modulesize")}";
+        return string.IsNullOrWhiteSpace(dimensions) ? CameraWidth(c.Product.Title) : StandardCameraWidth(dimensions);
+    }
+
+    private static int? StandardCameraWidth(string dimensions)
+    {
+        foreach (Match number in SizeNumberRegex().Matches(dimensions))
+        {
+            switch (number.Value)
+            {
+                case "14":
+                    return 14;
+                case "19":
+                    return 19;
+                case "21" or "22":
+                    return 21;
+                case "28":
+                    return 28;
+            }
+        }
+
+        return null;
+    }
+
     private static int? CameraWidth(string? text)
     {
         string lower = text?.ToLowerInvariant() ?? string.Empty;
@@ -364,12 +503,18 @@ public static partial class RaceDayQuadsProductParser
 
     private static int? BladeCount(string title)
     {
+        Match number = BladesRegex().Match(title);
+        if (number.Success)
+        {
+            return int.Parse(number.Groups[1].Value, CultureInfo.InvariantCulture);
+        }
+
         string lower = title.ToLowerInvariant();
         return lower switch
         {
-            _ when lower.Contains("tri-blade") || lower.Contains("triblade") || lower.Contains("3 blade") || lower.Contains("3-blade") => 3,
-            _ when lower.Contains("bi-blade") || lower.Contains("2 blade") || lower.Contains("2-blade") => 2,
-            _ when lower.Contains("quad-blade") || lower.Contains("4 blade") || lower.Contains("4-blade") => 4,
+            _ when lower.Contains("tri-blade") || lower.Contains("triblade") => 3,
+            _ when lower.Contains("bi-blade") => 2,
+            _ when lower.Contains("quad-blade") => 4,
             _ => null
         };
     }
@@ -393,6 +538,27 @@ public static partial class RaceDayQuadsProductParser
 
     [GeneratedRegex(@"^\d{4}$")]
     private static partial Regex PitchTagRegex();
+
+    [GeneratedRegex(@"(?<!\w)\d{4}(?!\w)")]
+    private static partial Regex PropNumberRegex();
+
+    [GeneratedRegex(@"^(\d+(?:\.\d+)?)\s*(?:""|”|″|-?inch\b|in\b)", RegexOptions.IgnoreCase)]
+    private static partial Regex DiameterRegex();
+
+    [GeneratedRegex(@"(\d(?:\.\d)?)\s*mm\s*[&/]\s*(\d(?:\.\d)?)\s*mm", RegexOptions.IgnoreCase)]
+    private static partial Regex TwoHubSizesRegex();
+
+    [GeneratedRegex(@"\b(\d)[\s-]blade", RegexOptions.IgnoreCase)]
+    private static partial Regex BladesRegex();
+
+    [GeneratedRegex(@"(?<![\w.])\d{2,3}\s*A\b")]
+    private static partial Regex AmpsRegex();
+
+    [GeneratedRegex(@"\bHD\b", RegexOptions.IgnoreCase)]
+    private static partial Regex HdRegex();
+
+    [GeneratedRegex(@"\d+(?:\.\d+)?")]
+    private static partial Regex SizeNumberRegex();
 
     [GeneratedRegex(@"(\d(?:\.\d)?)\s*(?:""|”|″|-?inch\b|in\b)", RegexOptions.IgnoreCase)]
     private static partial Regex InchRegex();
@@ -435,6 +601,13 @@ public static partial class RaceDayQuadsProductParser
 
             return null;
         }
+
+        // Unlike Value, leaves the line in the attributes of the product page.
+        public string? Attribute(params string[] names)
+            => values.Where(p => names.Contains(SpecText.NormalizeKey(p.Key))).Select(p => p.Value).FirstOrDefault();
+
+        public string ValuesContaining(string key)
+            => string.Join(" / ", values.Where(p => SpecText.NormalizeKey(p.Key).Contains(key)).Select(p => p.Value));
 
         public List<ProductAttributeModel> UnusedAttributes(int max)
             => values

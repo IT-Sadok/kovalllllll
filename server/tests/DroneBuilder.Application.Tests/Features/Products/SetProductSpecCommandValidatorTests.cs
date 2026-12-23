@@ -30,7 +30,7 @@ public class SetProductSpecCommandValidatorTests
     {
         // Arrange
         var command = new SetProductSpecCommand(ProductId,
-            new EscSpecModel(MountPattern.M30_5x30_5, 6, 4, 55m, BatteryConnector.Xt60));
+            new EscSpecModel([MountPattern.M30_5x30_5], 6, 4, 55m, BatteryConnector.Xt60));
 
         // Act
         ValidationResult result = _validator.Validate(command);
@@ -56,6 +56,34 @@ public class SetProductSpecCommandValidatorTests
     }
 
     [Fact]
+    public void Validate_WhenMountsAreEmpty_ShouldFailForABoardAndPassForATransmitter()
+    {
+        // Arrange
+        var board = new SetProductSpecCommand(ProductId, new FlightControllerSpecModel([], 3, 6));
+        var transmitter = new SetProductSpecCommand(ProductId, new VideoTransmitterSpecModel(VideoSystem.Analog, null, []));
+        var notSent = new SetProductSpecCommand(ProductId, new VideoTransmitterSpecModel(VideoSystem.Analog, null, null!));
+
+        // Act & Assert
+        Assert.False(_validator.Validate(board).IsValid);
+        Assert.True(_validator.Validate(transmitter).IsValid);
+        Assert.False(_validator.Validate(notSent).IsValid);
+    }
+
+    [Fact]
+    public void Validate_WhenRadioBandsAreUnknown_ShouldPassOnlyWhenTheListIsSent()
+    {
+        // Arrange
+        var unknown = new SetProductSpecCommand(ProductId, new RadioSpecModel(RadioProtocol.ExpressLrs, []));
+        var notSent = new SetProductSpecCommand(ProductId, new RadioSpecModel(RadioProtocol.ExpressLrs, null!));
+        var notReal = new SetProductSpecCommand(ProductId, new ReceiverSpecModel(RadioProtocol.ExpressLrs, [(RadioBand)9]));
+
+        // Act & Assert
+        Assert.True(_validator.Validate(unknown).IsValid);
+        Assert.False(_validator.Validate(notSent).IsValid);
+        Assert.False(_validator.Validate(notReal).IsValid);
+    }
+
+    [Fact]
     public void Validate_WhenSecondaryFieldsAreUnknown_ShouldPass()
     {
         // Arrange
@@ -73,7 +101,7 @@ public class SetProductSpecCommandValidatorTests
     public void Validate_WhenEnumValueIsUndefined_ShouldFail()
     {
         // Arrange
-        var command = new SetProductSpecCommand(ProductId, new AntennaSpecModel((RfConnector)42));
+        var command = new SetProductSpecCommand(ProductId, new AntennaSpecModel((RfConnector)42, null));
 
         // Act
         ValidationResult result = _validator.Validate(command);

@@ -8,7 +8,7 @@ public class StackSpecEntityConfiguration : IEntityTypeConfiguration<StackSpec>
 {
     public void Configure(EntityTypeBuilder<StackSpec> builder)
     {
-        builder.Property(s => s.MountPattern).HasColumnName(nameof(StackSpec.MountPattern));
+        builder.Property(s => s.MountPatterns).HasColumnName(nameof(StackSpec.MountPatterns));
         builder.Property(s => s.MinCells).HasColumnName(nameof(StackSpec.MinCells));
         builder.Property(s => s.MaxCells).HasColumnName(nameof(StackSpec.MaxCells));
         builder.Property(s => s.ContinuousCurrentA).HasColumnName(nameof(StackSpec.ContinuousCurrentA)).HasPrecision(5, 1);

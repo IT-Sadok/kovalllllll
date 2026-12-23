@@ -35,12 +35,12 @@ public class CompatibilityCheckerTests
         DiameterInch = 5.1m,
         PitchInch = 4.3m,
         BladeCount = 3,
-        HubMm = 5m
+        HubSizesMm = [5m]
     }, 4.4m);
 
     private static BuildPart Stack(StackSpec? spec = null) => Part(ProductCategory.Stack, spec ?? new StackSpec
     {
-        MountPattern = MountPattern.M20x20,
+        MountPatterns = [MountPattern.M20x20],
         MinCells = 3,
         MaxCells = 6,
         ContinuousCurrentA = 55m,
@@ -59,17 +59,17 @@ public class CompatibilityCheckerTests
     {
         VideoSystem = VideoSystem.Analog,
         AntennaConnector = RfConnector.Ufl,
-        MountPattern = MountPattern.M20x20
+        MountPatterns = [MountPattern.M20x20]
     }, 5m);
 
     private static BuildPart Camera(CameraSpec? spec = null)
         => Part(ProductCategory.Camera, spec ?? new CameraSpec { VideoSystem = VideoSystem.Analog, WidthMm = 19 }, 6m);
 
     private static BuildPart Receiver()
-        => Part(ProductCategory.Receiver, new ReceiverSpec { Protocol = RadioProtocol.ExpressLrs }, 1m);
+        => Part(ProductCategory.Receiver, new ReceiverSpec { Protocol = RadioProtocol.ExpressLrs, Bands = [RadioBand.Band24GHz] }, 1m);
 
-    private static BuildPart Antenna(RfConnector connector = RfConnector.Ufl)
-        => Part(ProductCategory.Antenna, new AntennaSpec { Connector = connector }, 3m);
+    private static BuildPart Antenna(RfConnector connector = RfConnector.Ufl, AntennaPurpose? purpose = AntennaPurpose.Video)
+        => Part(ProductCategory.Antenna, new AntennaSpec { Connector = connector, Purpose = purpose }, 3m);
 
     private static List<BuildPart> ValidBuild()
         => [Frame(), Motor(), Prop(), Stack(), Battery(), Vtx(), Camera(), Receiver(), Antenna()];
@@ -120,7 +120,7 @@ public class CompatibilityCheckerTests
         // Arrange
         List<BuildPart> parts = ValidBuild().Where(p => p.Category != ProductCategory.Stack).ToList();
         parts.Add(Part(ProductCategory.FlightController,
-            new FlightControllerSpec { MountPattern = MountPattern.M20x20, MinCells = 3, MaxCells = 6 }, 8m));
+            new FlightControllerSpec { MountPatterns = [MountPattern.M20x20], MinCells = 3, MaxCells = 6 }, 8m));
 
         // Act & Assert
         Assert.Contains(Check(parts), i => i.Code == "missing_esc");
@@ -133,7 +133,7 @@ public class CompatibilityCheckerTests
     {
         // Arrange
         List<BuildPart> parts = ValidBuild();
-        parts.Add(Part(ProductCategory.Radio, new RadioSpec { Protocol = protocol }, 400m));
+        parts.Add(Part(ProductCategory.Radio, new RadioSpec { Protocol = protocol, Bands = [RadioBand.Band24GHz] }, 400m));
 
         // Act
         IReadOnlyList<CompatibilityIssue> issues = Check(parts);
@@ -143,13 +143,111 @@ public class CompatibilityCheckerTests
         Assert.Contains(issues, i => i.Code == "over_250g" && i.Message.Contains("about 516 g"));
     }
 
+    [Theory]
+    [InlineData(new[] { RadioBand.Band24GHz }, new[] { RadioBand.Band24GHz }, null)]
+    [InlineData(new[] { RadioBand.Band24GHz }, new[] { RadioBand.Band900MHz }, "radio_band")]
+    [InlineData(new[] { RadioBand.Band24GHz, RadioBand.Band900MHz }, new[] { RadioBand.Band900MHz }, null)]
+    [InlineData(new RadioBand[0], new[] { RadioBand.Band900MHz }, "radio_band_unknown")]
+    [InlineData(new[] { RadioBand.Band24GHz }, new RadioBand[0], "radio_band_unknown")]
+    public void Check_WhenProtocolsMatch_ShouldCompareTheBands(RadioBand[] radioBands, RadioBand[] receiverBands, string? expectedCode)
+    {
+        // Arrange
+        List<BuildPart> parts =
+        [
+            Part(ProductCategory.Radio, new RadioSpec { Protocol = RadioProtocol.ExpressLrs, Bands = [.. radioBands] }, 400m),
+            Part(ProductCategory.Receiver, new ReceiverSpec { Protocol = RadioProtocol.ExpressLrs, Bands = [.. receiverBands] }, 1m)
+        ];
+
+        // Act
+        CompatibilityIssue? issue = Check(parts).SingleOrDefault(i => i.Code.StartsWith("radio_"));
+
+        // Assert
+        Assert.Equal(expectedCode, issue?.Code);
+        if (expectedCode == "radio_band")
+        {
+            Assert.Equal(IssueSeverity.Error, issue!.Severity);
+        }
+
+        if (expectedCode == "radio_band_unknown")
+        {
+            Assert.Equal(IssueSeverity.Info, issue!.Severity);
+        }
+    }
+
+    [Theory]
+    [InlineData(RadioProtocol.ExpressLrs, "radio_protocol", IssueSeverity.Error)]
+    [InlineData(RadioProtocol.FrSky, "radio_protocol_unknown", IssueSeverity.Info)]
+    public void Check_WhenRadioIsMultiProtocol_ShouldRejectExpressLrsAndNotPromiseFrSky(RadioProtocol receiverProtocol,
+        string expectedCode, IssueSeverity expectedSeverity)
+    {
+        // Arrange
+        List<BuildPart> parts =
+        [
+            Part(ProductCategory.Radio, new RadioSpec { Protocol = RadioProtocol.MultiProtocol, Bands = [RadioBand.Band24GHz] }, 400m),
+            Part(ProductCategory.Receiver, new ReceiverSpec { Protocol = receiverProtocol, Bands = [RadioBand.Band24GHz] }, 1m)
+        ];
+
+        // Act
+        CompatibilityIssue issue = Assert.Single(Check(parts), i => i.Code.StartsWith("radio_"));
+
+        // Assert
+        Assert.Equal(expectedCode, issue.Code);
+        Assert.Equal(expectedSeverity, issue.Severity);
+    }
+
+    [Theory]
+    [InlineData(MountPattern.M20x20, null)]
+    [InlineData(MountPattern.M30_5x30_5, null)]
+    [InlineData(MountPattern.M16x16, "stack_mount")]
+    public void Check_WhenBoardHasSeveralMounts_ShouldAcceptAnyOfThem(MountPattern frameMount, string? expectedCode)
+    {
+        // Arrange
+        List<BuildPart> parts =
+        [
+            Part(ProductCategory.Frame, new FrameSpec { MaxPropSizeInch = 5m, FcMountPatterns = [frameMount] }, 100m),
+            Part(ProductCategory.FlightController, new FlightControllerSpec
+            {
+                MountPatterns = [MountPattern.M20x20, MountPattern.M30_5x30_5],
+                MinCells = 3,
+                MaxCells = 6
+            }, 8m)
+        ];
+
+        // Act
+        CompatibilityIssue? issue = Check(parts).SingleOrDefault(i => i.Code == "stack_mount");
+
+        // Assert
+        Assert.Equal(expectedCode, issue?.Code);
+    }
+
+    [Theory]
+    [InlineData(MountPattern.M30_5x30_5, false)]
+    [InlineData(MountPattern.M16x16, true)]
+    public void Check_WhenFcHasSeveralMounts_ShouldCompareAllOfThemWithTheEsc(MountPattern escMount, bool expectWarning)
+    {
+        // Arrange
+        List<BuildPart> parts =
+        [
+            Part(ProductCategory.FlightController, new FlightControllerSpec
+            {
+                MountPatterns = [MountPattern.M20x20, MountPattern.M30_5x30_5],
+                MinCells = 3,
+                MaxCells = 6
+            }, 8m),
+            Part(ProductCategory.Esc, new EscSpec { MountPatterns = [escMount], MinCells = 3, MaxCells = 6 }, 12m)
+        ];
+
+        // Act & Assert
+        Assert.Equal(expectWarning, Check(parts).Any(i => i.Code == "fc_esc_mount_mismatch"));
+    }
+
     [Fact]
     public void Check_WhenStackAndSeparateFc_ShouldWarnAboutDuplicate()
     {
         // Arrange
         List<BuildPart> parts = ValidBuild();
         parts.Add(Part(ProductCategory.FlightController,
-            new FlightControllerSpec { MountPattern = MountPattern.M20x20, MinCells = 3, MaxCells = 6 }, 8m));
+            new FlightControllerSpec { MountPatterns = [MountPattern.M20x20], MinCells = 3, MaxCells = 6 }, 8m));
 
         // Act & Assert
         Assert.Contains(Check(parts), i => i is { Code: "stack_duplicates_fc_esc", Severity: IssueSeverity.Warning });
@@ -160,7 +258,7 @@ public class CompatibilityCheckerTests
     {
         // Act
         IReadOnlyList<CompatibilityIssue> issues =
-            Check(Replace(ProductCategory.Propeller, Prop(new PropellerSpec { DiameterInch = 7m, HubMm = 5m })));
+            Check(Replace(ProductCategory.Propeller, Prop(new PropellerSpec { DiameterInch = 7m, HubSizesMm = [5m] })));
 
         // Assert
         CompatibilityIssue issue = Assert.Single(issues, i => i.Code == "prop_too_large");
@@ -175,7 +273,7 @@ public class CompatibilityCheckerTests
     {
         // Act
         IReadOnlyList<CompatibilityIssue> issues = Check(Replace(ProductCategory.Propeller,
-            Prop(new PropellerSpec { DiameterInch = (decimal)diameter, HubMm = 5m })));
+            Prop(new PropellerSpec { DiameterInch = (decimal)diameter, HubSizesMm = [5m] })));
 
         // Assert
         Assert.Equal(expected, issues.Any(i => i.Code == "prop_too_large"));
@@ -189,7 +287,7 @@ public class CompatibilityCheckerTests
     {
         // Act
         IReadOnlyList<CompatibilityIssue> issues = Check(Replace(ProductCategory.Propeller,
-            Prop(new PropellerSpec { DiameterInch = (decimal)diameter, HubMm = 5m })));
+            Prop(new PropellerSpec { DiameterInch = (decimal)diameter, HubSizesMm = [5m] })));
 
         // Assert
         Assert.Equal(expected, issues.Any(i => i is { Code: "prop_undersized", Severity: IssueSeverity.Warning }));
@@ -202,7 +300,7 @@ public class CompatibilityCheckerTests
         // Act
         IReadOnlyList<CompatibilityIssue> issues = Check(Replace(ProductCategory.Stack, Stack(new StackSpec
         {
-            MountPattern = MountPattern.M16x16,
+            MountPatterns = [MountPattern.M16x16],
             MinCells = 3,
             MaxCells = 6,
             ContinuousCurrentA = 55m,
@@ -284,7 +382,7 @@ public class CompatibilityCheckerTests
         // Act
         IReadOnlyList<CompatibilityIssue> issues = Check(Replace(ProductCategory.Stack, Stack(new StackSpec
         {
-            MountPattern = MountPattern.M20x20,
+            MountPatterns = [MountPattern.M20x20],
             MinCells = 3,
             MaxCells = 6,
             ContinuousCurrentA = 45m,
@@ -301,7 +399,7 @@ public class CompatibilityCheckerTests
         // Act
         IReadOnlyList<CompatibilityIssue> issues = Check(Replace(ProductCategory.Stack, Stack(new StackSpec
         {
-            MountPattern = MountPattern.M20x20,
+            MountPatterns = [MountPattern.M20x20],
             MinCells = 3,
             MaxCells = 6,
             BatteryConnector = BatteryConnector.Xt60
@@ -328,6 +426,40 @@ public class CompatibilityCheckerTests
     }
 
     [Fact]
+    public void Check_WhenAntennaIsForRadioControl_ShouldReportOneError()
+    {
+        // Act
+        IReadOnlyList<CompatibilityIssue> issues =
+            Check(Replace(ProductCategory.Antenna, Antenna(RfConnector.Mmcx, AntennaPurpose.RadioControl)));
+
+        // Assert
+        CompatibilityIssue issue = Assert.Single(issues, i => i.Code.StartsWith("antenna"));
+        Assert.Equal(("antenna_purpose", IssueSeverity.Error), (issue.Code, issue.Severity));
+        Assert.Equal(2, issue.ProductIds.Count);
+    }
+
+    [Fact]
+    public void Check_WhenRadioControlAntennaHasNoTransmitter_ShouldStillReportAnError()
+    {
+        // Act
+        IReadOnlyList<CompatibilityIssue> issues = Check([Antenna(purpose: AntennaPurpose.RadioControl)]);
+
+        // Assert
+        Assert.Single(issues, i => i.Code == "antenna_purpose");
+    }
+
+    [Fact]
+    public void Check_WhenAntennaPurposeIsUnknown_ShouldAddANote()
+    {
+        // Act
+        IReadOnlyList<CompatibilityIssue> issues = Check(Replace(ProductCategory.Antenna, Antenna(purpose: null)));
+
+        // Assert
+        CompatibilityIssue issue = Assert.Single(issues, i => i.Code == "antenna_purpose_unknown");
+        Assert.Equal(IssueSeverity.Info, issue.Severity);
+    }
+
+    [Fact]
     public void Check_WhenAntennaConnectorDiffers_ShouldWarn()
     {
         // Act
@@ -344,10 +476,26 @@ public class CompatibilityCheckerTests
     {
         // Act
         IReadOnlyList<CompatibilityIssue> issues = Check(Replace(ProductCategory.Propeller,
-            Prop(new PropellerSpec { DiameterInch = 5.1m, HubMm = 1.5m })));
+            Prop(new PropellerSpec { DiameterInch = 5.1m, HubSizesMm = [1.5m] })));
 
         // Assert
         Assert.Contains(issues, i => i is { Code: "prop_hub", Severity: IssueSeverity.Error });
+    }
+
+    [Fact]
+    public void Check_WhenPropHubHasTwoSizes_ShouldAcceptEitherShaft()
+    {
+        // Arrange
+        BuildPart prop = Prop(new PropellerSpec { DiameterInch = 5.1m, HubSizesMm = [5m, 1.5m] });
+
+        // Act
+        IReadOnlyList<CompatibilityIssue> fiveMm = Check(Replace(ProductCategory.Propeller, prop));
+        IReadOnlyList<CompatibilityIssue> twoMm = Check([prop, Motor(new MotorSpec { StatorSize = "1404", ShaftMm = 2m })]);
+
+        // Assert
+        Assert.DoesNotContain(fiveMm, i => i.Code.StartsWith("prop_hub"));
+        CompatibilityIssue issue = Assert.Single(twoMm, i => i.Code == "prop_hub");
+        Assert.Contains("has a 5 or 1.5 mm hub", issue.Message);
     }
 
     [Fact]

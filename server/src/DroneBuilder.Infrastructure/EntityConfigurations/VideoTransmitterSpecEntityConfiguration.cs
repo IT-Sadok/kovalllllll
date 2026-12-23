@@ -10,6 +10,6 @@ public class VideoTransmitterSpecEntityConfiguration : IEntityTypeConfiguration<
     {
         builder.Property(s => s.VideoSystem).HasColumnName(nameof(VideoTransmitterSpec.VideoSystem));
         builder.Property(s => s.AntennaConnector).HasColumnName(nameof(RfConnector));
-        builder.Property(s => s.MountPattern).HasColumnName(nameof(VideoTransmitterSpec.MountPattern));
+        builder.Property(s => s.MountPatterns).HasColumnName(nameof(VideoTransmitterSpec.MountPatterns));
     }
 }

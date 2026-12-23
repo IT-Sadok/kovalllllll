@@ -9,7 +9,7 @@ Built with .NET 9 (ASP.NET Core Minimal APIs, EF Core, PostgreSQL, RabbitMQ) and
 ## Features
 
 ### For customers
-- **Catalog** with search, brand, price and stock filters, sorted by popularity, rating, price, name or stock. When you pick a category, spec filters appear for it: KV, cell count, mounting, prop size, battery capacity, video system, connectors and radio protocol. Product variants such as colours or KV options show up as one card with a variant picker.
+- **Catalog** with search, brand, price and stock filters, sorted by popularity, rating, price, name or stock. When you pick a category, spec filters appear for it: KV, cell count, mounting, prop size, battery capacity, video system, connectors, antenna purpose and radio protocol. Product variants such as colours or KV options show up as one card with a variant picker.
 - **Reviews**: 1 to 5 stars and an optional text from customers whose order with the product is completed. One review per customer, shared by all variants of a product.
 - **Support chat**: a button in the corner of every page. Customers write to the admins, and answers arrive live. A question asked from a product page links to that product.
 - **Builder** (`/builder`):
@@ -43,11 +43,12 @@ Errors mean the part will not work. Warnings and notes flag something worth a se
 | FC / ESC / stack / motor mounting does not match the frame | Error |
 | Battery cell count outside what motors, ESC or FC accept | Error |
 | Camera and VTX on different video systems | Error |
-| Radio and receiver on different protocols | Error |
+| Radio and receiver on different protocols or frequencies | Error |
 | Prop hub does not match the motor shaft | Error |
 | Camera width does not match the frame | Warning |
 | ESC current rating below motor draw + 20% | Warning |
 | Battery plug differs from the ESC lead | Warning |
+| Radio control antenna used for video | Error |
 | VTX and antenna connectors differ | Warning |
 | KV × cells × prop size outside the usual range | Warning |
 | Part has no spec yet | Info |

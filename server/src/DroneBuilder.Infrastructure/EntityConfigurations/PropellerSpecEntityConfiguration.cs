@@ -10,6 +10,6 @@ public class PropellerSpecEntityConfiguration : IEntityTypeConfiguration<Propell
     {
         builder.Property(s => s.DiameterInch).HasPrecision(4, 1);
         builder.Property(s => s.PitchInch).HasPrecision(4, 1);
-        builder.Property(s => s.HubMm).HasPrecision(4, 1);
+        builder.PrimitiveCollection(s => s.HubSizesMm).ElementType(size => size.HasPrecision(4, 1));
     }
 }

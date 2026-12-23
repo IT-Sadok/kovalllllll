@@ -56,8 +56,8 @@ const AdminProductSpecPage: React.FC = () => {
 
   const setField = (key: string, value: unknown) => setDraft({ ...(spec ?? {}), [key]: value });
 
-  const toggleListOption = (key: string, option: string) => {
-    const current = (spec?.[key] as string[]) ?? [];
+  const toggleListOption = (key: string, option: string | number) => {
+    const current = (spec?.[key] as (string | number)[]) ?? [];
     setField(key, current.includes(option) ? current.filter((o) => o !== option) : [...current, option]);
   };
 
@@ -65,11 +65,11 @@ const AdminProductSpecPage: React.FC = () => {
     const value = spec?.[field.key];
     const fieldId = `spec-${field.key}`;
 
-    if (field.kind === 'enumList') {
+    if (field.kind === 'enumList' || field.kind === 'numberList') {
       return (
         <div className="flex flex-wrap gap-2">
           {field.options.map((option) => {
-            const selected = (value as string[]).includes(option);
+            const selected = (value as (string | number)[]).includes(option);
             return (
               <button
                 key={option}
@@ -82,7 +82,7 @@ const AdminProductSpecPage: React.FC = () => {
                     : 'border-white/10 text-slate-400 hover:border-white/30'
                 }`}
               >
-                {optionLabel(option)}
+                {typeof option === 'number' ? `${option} mm` : optionLabel(option)}
               </button>
             );
           })}
