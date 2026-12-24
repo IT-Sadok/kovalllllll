@@ -55,7 +55,7 @@
 
   body {
     font-family: 'Inter', sans-serif;
-    background-color: var(--color-bg);
+    background-color: var(--color-page);
     color: var(--color-text);
     min-height: 100vh;
     -webkit-font-smoothing: antialiased;
@@ -188,12 +188,17 @@
 .theme-label ::-webkit-scrollbar-thumb { background: var(--color-field); }
 .theme-label ::selection { background: var(--color-fit); color: var(--color-ink); }
 .theme-label :focus-visible,
-.site-header :focus-visible { outline: 3px solid var(--color-brand); outline-offset: 2px; }
-.site-header :focus-visible { outline-color: var(--color-fit); }
+.site-header :focus-visible,
+.site-footer :focus-visible,
+.site-toast :focus-visible { outline: 3px solid var(--color-brand); outline-offset: 2px; }
+.site-header :focus-visible,
+.site-footer :focus-visible,
+.site-toast :focus-visible { outline-color: var(--color-fit); }
 .theme-label .skeleton {
   background: linear-gradient(90deg, #e6eaf5 0%, #f1f4fb 50%, #e6eaf5 100%);
   background-size: 200% 100%;
 }
+.site-toast > [role="status"] { justify-content: flex-start; margin-right: 0; }
 .label-number {
   font-weight: 850;
   font-stretch: 118%;

@@ -96,7 +96,7 @@ const ProductPage: React.FC = () => {
 
   const handleAddToCart = () => {
     if (!user) {
-      toast.error('Please sign in to add items to cart');
+      toast.error('Sign in to add parts to your cart');
       navigate('/login');
       return;
     }

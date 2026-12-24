@@ -39,7 +39,7 @@ const ProductActions: React.FC<ProductActionsProps> = ({ product, building, buil
 
   const handleAddToCart = () => {
     if (!user) {
-      toast.error('Please sign in to add items to cart');
+      toast.error('Sign in to add parts to your cart');
       return;
     }
     addToCart.mutate({ productId: product.id, productName: product.name, quantity: 1 });

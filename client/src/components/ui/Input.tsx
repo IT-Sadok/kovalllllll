@@ -3,12 +3,13 @@ import React, { forwardRef } from 'react';
 interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: string;
   error?: string;
+  hint?: string;
   icon?: React.ReactNode;
   rightIcon?: React.ReactNode;
 }
 
 const Input = forwardRef<HTMLInputElement, InputProps>(
-  ({ label, error, icon, rightIcon, className = '', id, ...props }, ref) => {
+  ({ label, error, hint, icon, rightIcon, className = '', id, ...props }, ref) => {
     const inputId = id || (label ? label.toLowerCase().replace(/\s+/g, '-') : undefined);
 
     return (
@@ -37,7 +38,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
               ${rightIcon ? 'pr-10' : ''}
               ${
                 error
-                  ? 'border-red-500/50 focus:ring-red-500/30 focus:border-red-500'
+                  ? 'border-red-500/50 focus:ring-red-500/30 focus:border-red-500 label:border-alert label:focus:border-alert label:focus:ring-alert/25'
                   : 'border-[rgba(0,212,255,0.12)] focus:ring-cyan-500/20 focus:border-cyan-500/50 label:border-field label:focus:border-brand label:focus:ring-brand/25'
               }
               ${className}
@@ -49,7 +50,8 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
             </div>
           )}
         </div>
-        {error && <p className="text-xs text-red-400">{error}</p>}
+        {error && <p className="text-xs text-red-400 label:text-[13px] label:font-medium label:text-alert-ink">{error}</p>}
+        {hint && !error && <p className="text-xs text-slate-500 label:text-[13px] label:text-ink-soft">{hint}</p>}
       </div>
     );
   }

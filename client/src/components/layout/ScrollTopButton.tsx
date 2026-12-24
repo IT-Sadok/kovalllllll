@@ -1,12 +1,36 @@
 import React, { useEffect, useState } from 'react';
 
-const SHOW_AFTER_PX = 400;
+const TOP_ZONE_PX = 400;
+const SHOW_AFTER_UP_PX = 80;
+const HIDE_AFTER_DOWN_PX = 10;
 
 const ScrollTopButton: React.FC = () => {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    const handler = () => setVisible(window.scrollY > SHOW_AFTER_PX);
+    let shown = false;
+    let turnedAt = window.scrollY;
+
+    const show = (next: boolean) => {
+      shown = next;
+      turnedAt = window.scrollY;
+      setVisible(next);
+    };
+
+    const handler = () => {
+      const y = window.scrollY;
+
+      if (y <= TOP_ZONE_PX) {
+        show(false);
+      } else if (shown) {
+        turnedAt = Math.min(turnedAt, y);
+        if (y - turnedAt >= HIDE_AFTER_DOWN_PX) show(false);
+      } else {
+        turnedAt = Math.max(turnedAt, y);
+        if (turnedAt - y >= SHOW_AFTER_UP_PX) show(true);
+      }
+    };
+
     window.addEventListener('scroll', handler, { passive: true });
     return () => window.removeEventListener('scroll', handler);
   }, []);

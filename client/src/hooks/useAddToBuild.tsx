@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import ToastMessage from '../components/ui/ToastMessage';
 import { useBuilderStore } from '../store/builderStore';
 import type { Product } from '../types';
 import { CATEGORY_LABELS, toComponentType } from '../utils/componentSpecs';
@@ -12,12 +13,13 @@ export const useAddToBuild = (product?: Product) => {
   const addToBuild = () => {
     if (!product || !buildSlot) return;
     setBuildPart(buildSlot, product.id);
-    const label = CATEGORY_LABELS[buildSlot].toLowerCase();
     toast.success(
-      <span>
-        {slotPart ? `Replaced the ${label} in your build. ` : `Added to your build as the ${label}. `}
-        <Link to="/builder" className="underline text-cyan-400">Open builder</Link>
-      </span>,
+      <ToastMessage
+        title={slotPart ? 'Replaced in your build' : 'Added to your build'}
+        detail={CATEGORY_LABELS[buildSlot]}
+        action={<Link to="/builder">Open builder</Link>}
+      />,
+      { duration: 4000 },
     );
   };
 
