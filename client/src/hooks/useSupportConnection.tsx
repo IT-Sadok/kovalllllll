@@ -4,6 +4,9 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import type { HubConnection } from '@microsoft/signalr';
 import { apiBaseUrl } from '../api/axiosInstance';
+import { ChatIcon } from '../components/ui/icons';
+import ToastIcon from '../components/ui/ToastIcon';
+import ToastMessage from '../components/ui/ToastMessage';
 import { useAuthStore } from '../store/authStore';
 import { SUPPORT_REPLY_TOAST, useSupportStore } from '../store/supportStore';
 import type { SupportMessageSent } from '../types';
@@ -30,17 +33,16 @@ export const useSupportConnection = () => {
         (t) => (
           <button
             type="button"
-            className="text-left cursor-pointer"
+            className="w-full text-left cursor-pointer"
             onClick={() => {
               toast.dismiss(t.id);
               onOpen();
             }}
           >
-            <span className="block font-semibold text-cyan-400">{title}</span>
-            <span className="line-clamp-2 wrap-anywhere">{text}</span>
+            <ToastMessage title={title} detail={text} action={<span>Open</span>} />
           </button>
         ),
-        { id, icon: '💬', duration: 8000 },
+        { id, icon: <ToastIcon tone="message"><ChatIcon /></ToastIcon>, duration: 8000 },
       );
 
     const onMessage = (message: SupportMessageSent) => {

@@ -8,8 +8,10 @@ import { createOrder } from '../api/orders';
 import { getErrorMessage } from '../api/errors';
 import { useCartStore } from '../store/cartStore';
 import { useQueryClient } from '@tanstack/react-query';
+import OrderSummary from '../components/checkout/OrderSummary';
 import Input from '../components/ui/Input';
 import Button from '../components/ui/Button';
+import StepLine from '../components/ui/StepLine';
 
 const schema = z.object({
   fullName: z.string().min(2, 'Full name is required'),
@@ -41,7 +43,7 @@ const CheckoutPage: React.FC = () => {
       await createOrder(payload);
       queryClient.invalidateQueries({ queryKey: ['cart'] });
       setItemCount(0);
-      toast.success('Order placed successfully! 🚁');
+      toast.success('Order placed');
       navigate('/orders');
     } catch (error: unknown) {
       toast.error(getErrorMessage(error, 'Failed to place order'));
@@ -49,46 +51,49 @@ const CheckoutPage: React.FC = () => {
   };
 
   return (
-    <div className="page-enter max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-      <h1 className="text-3xl font-bold text-white font-orbitron mb-2">
-        <span className="text-cyan-400">Checkout</span>
-      </h1>
-      <p className="text-slate-400 mb-8">Enter your delivery details below</p>
+    <div className="page-enter max-w-295 mx-auto px-4 sm:px-6 py-8">
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
+        <h1 className="label-heading text-[30px]">Checkout</h1>
+        <StepLine label="Checkout steps" steps={['Cart', 'Delivery', 'Payment']} doneCount={1} currentIndex={1} className="w-full sm:w-110" />
+      </div>
 
-      <div className="glass-card p-6 sm:p-8">
-        <h2 className="text-sm font-semibold text-white mb-6 pb-4 border-b border-white/5 flex items-center gap-2">
-          <svg className="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-          </svg>
-          Shipping Information
-        </h2>
+      <form onSubmit={handleSubmit(onSubmit)} className="grid lg:grid-cols-[minmax(0,1fr)_390px] gap-4 lg:gap-6 items-start">
+        <div className="rounded-lg border border-line bg-white p-4 sm:p-6">
+          <h2 className="label-heading text-[19px] mb-4">Recipient</h2>
+          <div className="grid sm:grid-cols-2 gap-4">
+            <Input
+              label="Full name"
+              id="checkout-fullName"
+              placeholder="John Doe"
+              {...register('fullName')}
+              error={errors.fullName?.message}
+            />
+            <Input
+              label="Phone number"
+              id="checkout-phone"
+              type="tel"
+              placeholder="+380 50 000 0000"
+              {...register('phoneNumber')}
+              error={errors.phoneNumber?.message}
+            />
+          </div>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <Input
-            label="Full Name"
-            id="checkout-fullName"
-            placeholder="John Doe"
-            {...register('fullName')}
-            error={errors.fullName?.message}
-          />
-
-          <Input
-            label="Address Line 1"
-            id="checkout-address1"
-            placeholder="123 Drone Street"
-            {...register('addressLine1')}
-            error={errors.addressLine1?.message}
-          />
-
-          <Input
-            label="Address Line 2 (optional)"
-            id="checkout-address2"
-            placeholder="Apt, Suite, Unit..."
-            {...register('addressLine2')}
-          />
-
-          <div className="grid grid-cols-2 gap-4">
+          <h2 className="label-heading text-[19px] mt-7 mb-4">Delivery address</h2>
+          <div className="grid min-[360px]:grid-cols-2 gap-x-3 sm:gap-x-4 gap-y-4">
+            <Input
+              label="Country"
+              id="checkout-country"
+              placeholder="Ukraine"
+              {...register('country')}
+              error={errors.country?.message}
+            />
+            <Input
+              label="State / region (optional)"
+              id="checkout-state"
+              placeholder="Kyiv Oblast"
+              {...register('state')}
+              error={errors.state?.message}
+            />
             <Input
               label="City"
               id="checkout-city"
@@ -97,65 +102,39 @@ const CheckoutPage: React.FC = () => {
               error={errors.city?.message}
             />
             <Input
-              label="State / Region (optional)"
-              id="checkout-state"
-              placeholder="Kyiv Oblast"
-              {...register('state')}
-              error={errors.state?.message}
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <Input
-              label="Postal Code"
+              label="Postal code"
               id="checkout-postalCode"
               placeholder="01001"
               {...register('postalCode')}
               error={errors.postalCode?.message}
             />
-            <Input
-              label="Country"
-              id="checkout-country"
-              placeholder="Ukraine"
-              {...register('country')}
-              error={errors.country?.message}
-            />
+            <div className="min-[360px]:col-span-2">
+              <Input
+                label="Address line 1"
+                id="checkout-address1"
+                placeholder="123 Drone Street"
+                {...register('addressLine1')}
+                error={errors.addressLine1?.message}
+              />
+            </div>
+            <div className="min-[360px]:col-span-2">
+              <Input
+                label="Address line 2 (optional)"
+                id="checkout-address2"
+                placeholder="Apt, suite, unit"
+                {...register('addressLine2')}
+              />
+            </div>
           </div>
+        </div>
 
-          <Input
-            label="Phone Number"
-            id="checkout-phone"
-            type="tel"
-            placeholder="+380 50 000 0000"
-            {...register('phoneNumber')}
-            error={errors.phoneNumber?.message}
-            icon={
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-              </svg>
-            }
-          />
-
-          <div className="pt-4">
-            <Button
-              type="submit"
-              fullWidth
-              size="lg"
-              loading={isSubmitting}
-              id="checkout-submit"
-              icon={
-                !isSubmitting && (
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                  </svg>
-                )
-              }
-            >
-              Place Order
-            </Button>
-          </div>
-        </form>
-      </div>
+        <OrderSummary>
+          <Button type="submit" variant="fit" size="lg" fullWidth loading={isSubmitting} id="checkout-submit" className="mt-4 mb-2.5">
+            Place order
+          </Button>
+          <p className="text-[13px] text-ink-soft">Next you pay by card through Stripe, from your orders page.</p>
+        </OrderSummary>
+      </form>
     </div>
   );
 };

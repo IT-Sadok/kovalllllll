@@ -9,6 +9,9 @@ import type { CartItem } from '../types';
 import Skeleton from '../components/ui/Skeleton';
 import Button from '../components/ui/Button';
 import EmptyState from '../components/ui/EmptyState';
+import { CartIcon, MinusIcon, PlusIcon, TrashIcon } from '../components/ui/icons';
+import { thumbnailUrl } from '../utils/images';
+import { formatMoney } from '../utils/money';
 
 const CartPage: React.FC = () => {
   const navigate = useNavigate();
@@ -60,29 +63,31 @@ const CartPage: React.FC = () => {
     0
   );
 
+  const pieceCount = items.reduce((sum, item) => sum + item.quantity, 0);
+  const quantityButtonClass =
+    'w-9 h-full flex items-center justify-center text-brand cursor-pointer disabled:text-field disabled:cursor-not-allowed';
+
   return (
-    <div className="page-enter max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-      <div className="flex items-center justify-between mb-8">
-        <h1 className="text-3xl font-bold text-white font-orbitron">
-          Shopping <span className="text-cyan-400">Cart</span>
-        </h1>
+    <div className="page-enter max-w-295 mx-auto px-4 sm:px-6 py-8">
+      <div className="flex items-baseline justify-between mb-4">
+        <h1 className="label-heading text-[30px]">Cart</h1>
         {items.length > 0 && (
           <button
             onClick={() => clearMutation.mutate()}
             id="cart-clear-btn"
-            className="text-sm text-red-400 hover:text-red-300 transition-colors cursor-pointer"
+            className="text-sm font-semibold text-brand hover:underline cursor-pointer"
             disabled={clearMutation.isPending}
           >
-            Clear all
+            Clear cart
           </button>
         )}
       </div>
 
       {isLoading ? (
-        <div className="space-y-4">
+        <div className="rounded-lg border border-line bg-white divide-y divide-line">
           {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="glass-card p-4 flex gap-4">
-              <Skeleton className="w-20 h-20 rounded-xl" />
+            <div key={i} className="p-4 flex items-center gap-4">
+              <Skeleton className="w-20 h-20" />
               <div className="flex-1 space-y-2">
                 <Skeleton className="h-4 w-3/4" />
                 <Skeleton className="h-4 w-1/3" />
@@ -92,113 +97,97 @@ const CartPage: React.FC = () => {
         </div>
       ) : items.length === 0 ? (
         <EmptyState
+          icon={<CartIcon className="w-8 h-8" />}
           title="Your cart is empty"
-          description="Explore our catalog and add some drones to your cart."
+          description="Add parts from the catalog or the builder."
           action={
             <Link to="/" id="cart-browse-btn">
-              <Button>Browse Catalog</Button>
+              <Button>Browse catalog</Button>
             </Link>
           }
         />
       ) : (
-        <div className="space-y-4">
-          {/* Items — keyed by productId (CartItem has no unique id field) */}
-          {items.map((item: CartItem) => (
-            <div
-              key={item.productId}
-              className="glass-card p-4 flex items-center gap-4"
-              id={`cart-item-${item.productId}`}
-            >
-              {/* Product Image */}
-              <div className="w-24 h-24 rounded-xl overflow-hidden bg-gradient-to-br from-slate-800 to-slate-900 flex-shrink-0 border border-white/5">
-                {item.productImageUrl ? (
-                  <img src={item.productImageUrl} alt={item.productName} className="w-full h-full object-cover" />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center">
-                    <svg className="w-10 h-10 text-slate-700" viewBox="0 0 32 32" fill="none">
-                      <circle cx="16" cy="16" r="4" fill="currentColor" />
-                      <line x1="16" y1="10" x2="8" y2="4" stroke="currentColor" strokeWidth="1.5" />
-                      <line x1="16" y1="10" x2="24" y2="4" stroke="currentColor" strokeWidth="1.5" />
-                      <line x1="16" y1="22" x2="8" y2="28" stroke="currentColor" strokeWidth="1.5" />
-                      <line x1="16" y1="22" x2="24" y2="28" stroke="currentColor" strokeWidth="1.5" />
-                    </svg>
-                  </div>
-                )}
-              </div>
-
-              <div className="flex-1 min-w-0">
-                <h3 className="font-semibold text-white truncate text-lg">{item.productName}</h3>
-                <p className="text-sm text-slate-500 mb-2">${item.price.toLocaleString()} per unit</p>
-                
-                {/* Quantity Controls */}
-                <div className="flex items-center gap-3">
-                  <div className="flex items-center rounded-lg border border-white/10 bg-black/20 overflow-hidden h-8">
-                    <button
-                      onClick={() => updateQuantityMutation.mutate({ productId: item.productId, quantity: item.quantity - 1 })}
-                      disabled={updateQuantityMutation.isPending || item.quantity <= 1}
-                      className="w-8 h-full flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/5 transition-all cursor-pointer disabled:opacity-30"
-                    >
-                      <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
-                      </svg>
-                    </button>
-                    <span className="w-8 text-center text-white text-xs font-medium">{item.quantity}</span>
-                    <button
-                      onClick={() => updateQuantityMutation.mutate({ productId: item.productId, quantity: item.quantity + 1 })}
-                      disabled={updateQuantityMutation.isPending}
-                      className="w-8 h-full flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/5 transition-all cursor-pointer"
-                    >
-                      <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                      </svg>
-                    </button>
-                  </div>
-                  <span className="text-[10px] text-slate-500 uppercase tracking-wider">Quantity</span>
-                </div>
-              </div>
-
-              <div className="text-right">
-                <p className="font-bold text-cyan-400 font-orbitron">
-                  ${(item.price * item.quantity).toLocaleString()}
-                </p>
-              </div>
-
-
-              <button
-                onClick={() => removeMutation.mutate(item.productId)}
-                id={`remove-cart-item-${item.productId}`}
-                className="p-2 text-slate-500 hover:text-red-400 transition-colors cursor-pointer"
-                disabled={removeMutation.isPending}
+        <div className="grid lg:grid-cols-[minmax(0,1fr)_330px] gap-4 lg:gap-6 items-start">
+          {/* Keyed by productId: CartItem has no id of its own */}
+          <ul className="rounded-lg border border-line bg-white divide-y divide-line">
+            {items.map((item: CartItem) => (
+              <li
+                key={item.productId}
+                id={`cart-item-${item.productId}`}
+                className="p-3.5 sm:p-4 grid grid-cols-[72px_minmax(0,1fr)_auto] sm:grid-cols-[88px_minmax(0,1fr)_auto_104px_auto] items-center gap-x-3 sm:gap-x-4.5 gap-y-2"
               >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                </svg>
-              </button>
-            </div>
-          ))}
+                <div className="max-sm:col-start-1 max-sm:row-start-1 max-sm:row-span-2 max-sm:self-start h-18 sm:h-20 flex items-center justify-center">
+                  {item.productImageUrl && (
+                    <img src={thumbnailUrl(item.productImageUrl, 240)} alt="" className="max-w-full max-h-full object-contain" />
+                  )}
+                </div>
 
-          {/* Summary */}
-          <div className="glass-card p-5 mt-6">
-            <div className="flex justify-between items-center mb-4">
-              <span className="text-slate-400">Subtotal ({items.length} items)</span>
-              <span className="text-2xl font-bold text-cyan-400 font-orbitron">
-                ${totalPrice.toLocaleString()}
-              </span>
+                <div className="min-w-0 max-sm:col-start-2 max-sm:col-span-2 max-sm:row-start-1 max-sm:pr-8">
+                  <h2 className="font-semibold leading-snug wrap-anywhere">{item.productName}</h2>
+                  <p className="text-sm text-ink-soft tabular-nums">{formatMoney(item.price)} each</p>
+                </div>
+
+                <div role="group" aria-label="Quantity" className="max-sm:col-start-2 max-sm:row-start-2 w-fit h-10 flex items-center rounded-md border border-field">
+                  <button
+                    type="button"
+                    aria-label="Less"
+                    onClick={() => updateQuantityMutation.mutate({ productId: item.productId, quantity: item.quantity - 1 })}
+                    disabled={updateQuantityMutation.isPending || item.quantity <= 1}
+                    className={quantityButtonClass}
+                  >
+                    <MinusIcon />
+                  </button>
+                  <span aria-live="polite" className="min-w-6 text-center font-bold tabular-nums">{item.quantity}</span>
+                  <button
+                    type="button"
+                    aria-label="More"
+                    onClick={() => updateQuantityMutation.mutate({ productId: item.productId, quantity: item.quantity + 1 })}
+                    disabled={updateQuantityMutation.isPending}
+                    className={quantityButtonClass}
+                  >
+                    <PlusIcon />
+                  </button>
+                </div>
+
+                <p className="max-sm:col-start-3 max-sm:row-start-2 text-right text-lg font-bold tabular-nums">
+                  {formatMoney(item.price * item.quantity)}
+                </p>
+
+                <button
+                  type="button"
+                  onClick={() => removeMutation.mutate(item.productId)}
+                  id={`remove-cart-item-${item.productId}`}
+                  aria-label={`Remove ${item.productName}`}
+                  className="max-sm:col-start-3 max-sm:row-start-1 justify-self-end self-start sm:self-center p-2 -m-2 sm:m-0 rounded-md text-ink-soft hover:text-alert cursor-pointer"
+                  disabled={removeMutation.isPending}
+                >
+                  <TrashIcon className="w-5 h-5" />
+                </button>
+              </li>
+            ))}
+          </ul>
+
+          <section aria-labelledby="cart-summary-title" className="lg:sticky lg:top-20 rounded-lg border border-line bg-white p-5">
+            <h2 id="cart-summary-title" className="label-heading text-[19px]">Order summary</h2>
+            <p className="mt-3 text-ink-soft">
+              {items.length} {items.length === 1 ? 'part' : 'parts'}, {pieceCount} pcs
+            </p>
+            <div className="mt-3 pt-3 border-t border-line flex items-baseline justify-between gap-3">
+              <span className="font-semibold">Subtotal</span>
+              <span className="text-[26px] font-extrabold tabular-nums">{formatMoney(totalPrice)}</span>
             </div>
             <Button
-              fullWidth
+              variant="fit"
               size="lg"
+              fullWidth
               onClick={() => navigate('/checkout')}
               id="cart-checkout-btn"
-              icon={
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
-                </svg>
-              }
+              className="mt-4 mb-2.5"
             >
-              Proceed to Checkout
+              Proceed to checkout
             </Button>
-          </div>
+            <p className="text-[13px] text-ink-soft">Parts in your cart are reserved for a limited time.</p>
+          </section>
         </div>
       )}
     </div>

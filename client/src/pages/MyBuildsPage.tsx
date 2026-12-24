@@ -4,24 +4,23 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { deleteBuild, getBuilds } from '../api/builds';
 import { getErrorMessage } from '../api/errors';
+import SavedBuildCard from '../components/builds/SavedBuildCard';
 import Button from '../components/ui/Button';
 import EmptyState from '../components/ui/EmptyState';
+import { QuadIcon } from '../components/ui/icons';
 import Modal from '../components/ui/Modal';
 import Skeleton from '../components/ui/Skeleton';
 import { useAddBuildToCart } from '../hooks/useAddBuildToCart';
 import { buildItems, useBuilderStore } from '../store/builderStore';
 import type { SavedBuild } from '../types';
-import { CATEGORY_LABELS } from '../utils/componentSpecs';
-import { formatMoney } from '../utils/money';
-
-const formatDate = (value: string) =>
-  new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(value));
 
 const MyBuildsPage: React.FC = () => {
   const navigate = useNavigate();
   const { parts, saved, loadBuild, clear } = useBuilderStore();
   const [deleteTarget, setDeleteTarget] = useState<SavedBuild | null>(null);
+  const [replaceTarget, setReplaceTarget] = useState<SavedBuild | null>(null);
   const { addBuildToCart, isPending: addingToCart } = useAddBuildToCart();
+  const builderPartCount = buildItems(parts).length;
 
   const { data: builds, isLoading, isError } = useQuery({ queryKey: ['builds'], queryFn: getBuilds });
 
@@ -35,102 +34,110 @@ const MyBuildsPage: React.FC = () => {
     onError: (error: unknown) => toast.error(getErrorMessage(error, 'Failed to delete the build')),
   });
 
-  const open = (build: SavedBuild) => {
-    const hasUnsavedParts = buildItems(parts).length > 0 && saved?.id !== build.id;
-    if (hasUnsavedParts && !window.confirm('Replace the parts currently in the builder?')) return;
+  const openInBuilder = (build: SavedBuild) => {
     loadBuild(build);
     navigate('/builder');
   };
 
-  return (
-    <div className="page-enter max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-        <h1 className="text-4xl font-bold font-orbitron text-white">
-          My <span className="text-cyan-400 glow-text">Builds</span>
-        </h1>
-        <Link to="/builder" className="text-sm text-cyan-400 hover:underline" id="my-builds-new">Open the builder →</Link>
-      </div>
+  const requestOpen = (build: SavedBuild) => {
+    if (builderPartCount > 0 && saved?.id !== build.id) {
+      setReplaceTarget(build);
+    } else {
+      openInBuilder(build);
+    }
+  };
 
-      {isError && <div className="glass-card p-6 text-center text-red-400">Failed to load your builds.</div>}
+  const addToCart = (build: SavedBuild) => {
+    const availableItems = build.items.filter((item) => item.isAvailable);
+    addBuildToCart(availableItems.map((item) => ({ productId: item.productId, quantity: item.quantity })));
+  };
 
-      {isLoading ? (
-        <div className="space-y-4">
-          <Skeleton className="h-32 w-full" count={3} />
+  const renderBuilds = () => {
+    if (isLoading) {
+      return (
+        <div className="space-y-3.5">
+          <Skeleton className="h-80 w-full" count={2} />
         </div>
-      ) : builds?.length === 0 ? (
+      );
+    }
+
+    if (isError && !builds) {
+      return <EmptyState title="Your builds could not be loaded" description="Refresh the page to try again." />;
+    }
+
+    if (!builds || builds.length === 0) {
+      return (
         <EmptyState
+          icon={<QuadIcon className="w-8 h-8" />}
           title="No saved builds yet"
           description="Put a quad together in the builder and save it to find it here."
-          action={<Button onClick={() => navigate('/builder')} variant="outline" id="my-builds-empty-cta">Start building</Button>}
+          action={<Button onClick={() => navigate('/builder')} id="my-builds-empty-cta">Open the builder</Button>}
         />
-      ) : (
-        <div className="space-y-4">
-          {builds?.map((build) => {
-            const unavailable = build.items.filter((i) => !i.isAvailable);
-            const cover = build.items.find((i) => i.category === 'Frame')?.imageUrl ?? build.items.find((i) => i.imageUrl)?.imageUrl;
-            return (
-              <div key={build.id} id={`build-${build.id}`} className="glass-card p-5 flex flex-col sm:flex-row gap-5">
-                <div className="w-full sm:w-32 h-32 flex-shrink-0 rounded-xl overflow-hidden bg-slate-800">
-                  {cover && <img src={cover} alt="" className="w-full h-full object-cover" />}
-                </div>
-                <div className="flex-1 min-w-0 space-y-2">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <h2 className="text-lg font-semibold text-white">{build.name}</h2>
-                    <span className="text-lg font-bold text-cyan-400 font-orbitron">{formatMoney(build.totalPrice)}</span>
-                  </div>
-                  <p className="text-xs text-slate-500">
-                    {build.items.length} part{build.items.length === 1 ? '' : 's'} · updated {formatDate(build.updatedAt)}
-                  </p>
-                  <ul className="text-xs text-slate-400 space-y-0.5">
-                    {build.items.map((item) => (
-                      <li key={item.productId} className={`truncate ${item.isAvailable ? '' : 'line-through text-slate-600'}`}>
-                        <span className="text-slate-500">{CATEGORY_LABELS[item.category]}:</span>{' '}
-                        {item.quantity > 1 && `${item.quantity}× `}{item.productName}
-                      </li>
-                    ))}
-                  </ul>
-                  {unavailable.length > 0 && (
-                    <p className="text-xs text-amber-400">
-                      {unavailable.length} part{unavailable.length === 1 ? ' is' : 's are'} no longer sold and left out of the total.
-                    </p>
-                  )}
-                  <div className="flex gap-2 pt-1">
-                    <Button size="sm" onClick={() => open(build)} id={`build-open-${build.id}`}>Open in builder</Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={unavailable.length === build.items.length || addingToCart}
-                      onClick={() => addBuildToCart(
-                        build.items.filter((i) => i.isAvailable).map((i) => ({ productId: i.productId, quantity: i.quantity })),
-                      )}
-                      id={`build-cart-${build.id}`}
-                    >
-                      Add to cart
-                    </Button>
-                    <Button size="sm" variant="danger" onClick={() => setDeleteTarget(build)} id={`build-delete-${build.id}`}>
-                      Delete
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
+      );
+    }
 
-      <Modal isOpen={!!deleteTarget} onClose={() => setDeleteTarget(null)} title="Delete build" size="sm">
-        <p className="text-sm text-slate-300 mb-5">Delete "{deleteTarget?.name}"? This cannot be undone.</p>
-        <div className="flex gap-2">
+    return (
+      <ul className="space-y-3.5">
+        {builds.map((build) => (
+          <SavedBuildCard
+            key={build.id}
+            build={build}
+            inBuilder={saved?.id === build.id}
+            addingToCart={addingToCart}
+            onOpen={() => requestOpen(build)}
+            onAddToCart={() => addToCart(build)}
+            onDelete={() => setDeleteTarget(build)}
+          />
+        ))}
+      </ul>
+    );
+  };
+
+  const buildCount = builds?.length ?? 0;
+
+  return (
+    <div className="page-enter max-w-250 mx-auto px-4 sm:px-6 py-8">
+      <div className="flex items-center gap-3.5 mb-4">
+        <h1 className="label-heading text-[30px]">My builds</h1>
+        {buildCount > 0 && (
+          <>
+            <span className="text-sm text-ink-soft">{buildCount} {buildCount === 1 ? 'build' : 'builds'}</span>
+            <Link
+              to="/builder"
+              id="my-builds-new"
+              className="max-sm:hidden ml-auto px-5 py-2.5 rounded-md border border-field bg-white text-sm font-semibold text-brand hover:border-brand hover:bg-pale"
+            >
+              Open the builder
+            </Link>
+          </>
+        )}
+      </div>
+
+      {renderBuilds()}
+
+      <Modal isOpen={!!replaceTarget} onClose={() => setReplaceTarget(null)} title={`Open "${replaceTarget?.name}"?`} size="sm" light>
+        <p className="mb-5 text-sm text-ink-soft">
+          It will replace the {builderPartCount === 1 ? 'part' : `${builderPartCount} parts`} in the builder now.
+          Save {builderPartCount === 1 ? 'it' : 'them'} first if you need {builderPartCount === 1 ? 'it' : 'them'}.
+        </p>
+        <div className="flex gap-3">
+          <Button onClick={() => replaceTarget && openInBuilder(replaceTarget)} id="build-replace-confirm">Replace and open</Button>
+          <Button variant="outline" onClick={() => setReplaceTarget(null)} id="build-replace-cancel">Cancel</Button>
+        </div>
+      </Modal>
+
+      <Modal isOpen={!!deleteTarget} onClose={() => setDeleteTarget(null)} title={`Delete "${deleteTarget?.name}"?`} size="sm" light>
+        <p className="mb-5 text-sm text-ink-soft">You cannot undo this.</p>
+        <div className="flex gap-3">
           <Button
             variant="danger"
-            size="sm"
             loading={deleteMutation.isPending}
             onClick={() => deleteTarget && deleteMutation.mutate(deleteTarget)}
             id="build-delete-confirm"
           >
             Delete
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => setDeleteTarget(null)}>Cancel</Button>
+          <Button variant="outline" onClick={() => setDeleteTarget(null)} id="build-delete-cancel">Cancel</Button>
         </div>
       </Modal>
     </div>

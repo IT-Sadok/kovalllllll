@@ -1,13 +1,18 @@
 import React from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { useSupportConnection } from '../../hooks/useSupportConnection';
 import { useBuilderStore } from '../../store/builderStore';
+import { useSupportStore } from '../../store/supportStore';
 import SupportWidget from '../support/SupportWidget';
+import { CheckIcon, CrossIcon } from '../ui/icons';
+import ToastIcon from '../ui/ToastIcon';
+import Footer from './Footer';
 import Navbar from './Navbar';
 import ScrollTopButton from './ScrollTopButton';
 
-const LABEL_ROUTES = ['/', '/builder'];
+const BUILD_ROUTES = ['/', '/builder'];
+const LABEL_ROUTES = [...BUILD_ROUTES, '/cart', '/checkout', '/orders', '/builds', '/login', '/register', '/confirm-email'];
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -18,53 +23,54 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   const { pathname } = useLocation();
   const onProduct = pathname.startsWith('/products/');
   const light = LABEL_ROUTES.includes(pathname) || onProduct;
+  const supportOpen = useSupportStore((state) => state.open);
   const building = useBuilderStore((state) => Object.keys(state.parts).length > 0);
 
+  // On small screens these pages pin their own bar to the bottom, so the buttons and the footer stay clear of it.
   let floatingPosition = 'bottom-5';
-  if (onProduct) floatingPosition = 'bottom-24 lg:bottom-5';
-  else if (light && building) floatingPosition = 'bottom-24 xl:bottom-5';
+  let footerPadding = '';
+  if (onProduct) {
+    floatingPosition = 'bottom-24 lg:bottom-5';
+    footerPadding = 'pb-20 lg:pb-0';
+  } else if (BUILD_ROUTES.includes(pathname) && building) {
+    floatingPosition = 'bottom-24 xl:bottom-5';
+    footerPadding = 'pb-20 xl:pb-0';
+  }
 
   return (
     <div className={`min-h-screen flex flex-col ${light ? 'theme-label' : 'bg-[var(--color-bg)]'}`}>
       <Navbar />
-      <main className="flex-1 pt-16">
-        {children}
-      </main>
-      <footer className="border-t border-white/5 label:border-line pt-6 pb-28 xl:pb-24 mt-16">
-        <div className="max-w-400 mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <span className="font-archivo label-heading text-sm">DroneBuilder</span>
-          <p className="text-xs text-slate-600 label:text-ink-soft">
-            © {new Date().getFullYear()} DroneBuilder. FPV parts and a quad builder.
-          </p>
-          <div className="flex gap-4">
-            <Link to="/" className="text-xs text-slate-600 hover:text-slate-400 label:text-ink-soft label:hover:text-brand transition-colors">Catalog</Link>
-            <Link to="/builder" className="text-xs text-slate-600 hover:text-slate-400 label:text-ink-soft label:hover:text-brand transition-colors">Builder</Link>
-            <Link to="/orders" className="text-xs text-slate-600 hover:text-slate-400 label:text-ink-soft label:hover:text-brand transition-colors">Orders</Link>
+      <div className="flex-1 flex flex-col pb-3">
+        <main className="flex-1 pt-16 mb-9">
+          {children}
+        </main>
+        {/* Sticky inside this wrapper, so the buttons stop above the footer. An open chat needs the full height and stays fixed. */}
+        <div className={`${supportOpen ? 'fixed right-0' : 'sticky'} z-40 h-0 flex justify-end items-end pr-5 ${floatingPosition}`}>
+          <div className="flex flex-col gap-3">
+            <ScrollTopButton />
+            <SupportWidget />
           </div>
         </div>
-      </footer>
-
-      <div className={`fixed z-40 right-5 flex gap-3 ${floatingPosition}`}>
-        <ScrollTopButton />
-        <SupportWidget />
       </div>
+      <Footer className={footerPadding} />
 
       <Toaster
         position="top-right"
+        containerStyle={{ top: 76 }}
         toastOptions={{
+          className: 'site-toast font-archivo font-semibold',
           style: {
-            background: '#1a2234',
-            border: '1px solid rgba(0,212,255,0.2)',
-            color: '#e2e8f0',
-            borderRadius: '12px',
-            fontSize: '14px',
+            width: 'min(390px, 100%)',
+            maxWidth: 'none',
+            padding: '10px 14px',
+            background: 'var(--color-navy)',
+            color: '#fff',
+            border: '1px solid rgba(255, 255, 255, 0.15)',
+            borderRadius: '8px',
+            boxShadow: '0 10px 28px rgba(16, 24, 58, 0.25)',
           },
-          success: {
-            iconTheme: { primary: '#00d4ff', secondary: '#000' },
-          },
-          error: {
-            iconTheme: { primary: '#ef4444', secondary: '#fff' },
-          },
+          success: { icon: <ToastIcon tone="success"><CheckIcon /></ToastIcon> },
+          error: { icon: <ToastIcon tone="error"><CrossIcon /></ToastIcon> },
         }}
       />
     </div>

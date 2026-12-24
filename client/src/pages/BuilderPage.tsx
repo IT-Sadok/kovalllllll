@@ -8,6 +8,7 @@ import PartPicker from '../components/builder/PartPicker';
 import PartSlot from '../components/builder/PartSlot';
 import SaveBuildModal from '../components/builder/SaveBuildModal';
 import Button from '../components/ui/Button';
+import ToastMessage from '../components/ui/ToastMessage';
 import { useAddBuildToCart } from '../hooks/useAddBuildToCart';
 import { CONTROL_SLOTS, VIDEO_SLOTS, useBuild } from '../hooks/useBuild';
 import { useAuthStore } from '../store/authStore';
@@ -67,21 +68,22 @@ const BuilderPage: React.FC = () => {
 
   const clearBuild = () => {
     clear();
-    toast((t) => (
-      <span>
-        Build cleared.{' '}
-        <button
-          type="button"
-          id="builder-undo-clear"
-          onClick={() => {
-            useBuilderStore.setState({ parts, saved });
-            toast.dismiss(t.id);
-          }}
-          className="underline text-cyan-400 cursor-pointer"
-        >
-          Undo
-        </button>
-      </span>
+    toast.success((t) => (
+      <ToastMessage
+        title="Build cleared"
+        action={
+          <button
+            type="button"
+            id="builder-undo-clear"
+            onClick={() => {
+              useBuilderStore.setState({ parts, saved });
+              toast.dismiss(t.id);
+            }}
+          >
+            Undo
+          </button>
+        }
+      />
     ), { duration: 8000 });
   };
 

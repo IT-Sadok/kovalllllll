@@ -7,6 +7,7 @@ import { z } from 'zod';
 import toast from 'react-hot-toast';
 import { confirmEmail, resendEmailConfirmation } from '../api/auth';
 import { getErrorMessage } from '../api/errors';
+import AuthCard from '../components/auth/AuthCard';
 import Input from '../components/ui/Input';
 import Button from '../components/ui/Button';
 
@@ -42,59 +43,54 @@ const ConfirmEmailPage: React.FC = () => {
   const showResendForm = !hasLink || confirmation.isError;
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center px-4 py-16">
-      <div className="w-full max-w-md relative">
-        <div className="glass-card p-8 shadow-2xl space-y-6">
-          <div className="text-center">
-            <h1 className="text-2xl font-bold text-white">Email confirmation</h1>
-          </div>
+    <AuthCard title="Email confirmation">
+      {hasLink && confirmation.isLoading && (
+        <div
+          className="w-8 h-8 rounded-full border-4 border-line border-t-brand animate-spin"
+          role="status"
+          aria-label="Confirming"
+        />
+      )}
 
-          {hasLink && confirmation.isLoading && (
-            <div className="flex justify-center">
-              <div
-                className="w-8 h-8 rounded-full border-2 border-slate-700 border-t-cyan-400 animate-spin"
-                role="status"
-                aria-label="Confirming"
-              />
-            </div>
-          )}
-
-          {confirmation.isSuccess && (
-            <div className="text-center space-y-4">
-              <p className="text-slate-300">Your email is confirmed. You can sign in now.</p>
-              <Link to="/login" id="confirm-email-login-link">
-                <Button fullWidth size="lg">Sign In</Button>
-              </Link>
-            </div>
-          )}
-
-          {confirmation.isError && (
-            <p className="text-center text-red-400 text-sm">
-              {getErrorMessage(confirmation.error, 'This confirmation link is invalid or has expired.')}
-            </p>
-          )}
-
-          {showResendForm && (
-            <form onSubmit={handleSubmit((data) => resendMutation.mutate(data))} className="space-y-4">
-              <p className="text-slate-400 text-sm">
-                Enter your email and we will send you a new confirmation link.
-              </p>
-              <Input
-                label="Email"
-                type="email"
-                id="confirm-email-address"
-                placeholder="pilot@example.com"
-                {...register('email')}
-                error={errors.email?.message}
-              />
-              <Button type="submit" fullWidth size="lg" loading={resendMutation.isPending} id="confirm-email-resend">
-                Send confirmation link
-              </Button>
-            </form>
-          )}
+      {confirmation.isSuccess && (
+        <div className="space-y-5">
+          <p className="text-[15px]">Your email is confirmed. You can sign in now.</p>
+          <Link
+            to="/login"
+            id="confirm-email-login-link"
+            className="py-3 flex items-center justify-center rounded-md bg-fit hover:bg-fit-dark font-semibold transition-colors"
+          >
+            Sign In
+          </Link>
         </div>
-      </div>
-    </div>
+      )}
+
+      {confirmation.isError && (
+        <p role="alert" className="mb-4 rounded-md bg-alert-pale px-4 py-3 text-sm font-semibold text-alert-ink">
+          {getErrorMessage(confirmation.error, 'This confirmation link is invalid or has expired.')}
+        </p>
+      )}
+
+      {showResendForm && (
+        <form onSubmit={handleSubmit((data) => resendMutation.mutate(data))} className="space-y-4">
+          <p className="text-[15px] text-ink-soft">
+            Enter your email and we will send you a new confirmation link.
+          </p>
+          <Input
+            label="Email"
+            type="email"
+            id="confirm-email-address"
+            placeholder="pilot@example.com"
+            className="h-11"
+            {...register('email')}
+            error={errors.email?.message}
+          />
+          <Button type="submit" variant="fit" size="lg" fullWidth loading={resendMutation.isPending} id="confirm-email-resend" className="mt-2">
+            Send confirmation link
+          </Button>
+        </form>
+      )}
+    </AuthCard>
   );
 };
 

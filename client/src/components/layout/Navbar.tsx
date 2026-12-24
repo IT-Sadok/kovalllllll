@@ -6,22 +6,21 @@ import { useCartStore } from '../../store/cartStore';
 import { getCartItems } from '../../api/cart';
 import { signOut } from '../../api/auth';
 import { getSupportUnreadCount } from '../../api/support';
+import { BookmarkIcon, BoxIcon, CartIcon, CatalogIcon, LogoutIcon, QuadIcon, UserIcon } from '../ui/icons';
 import SupportNavButton from '../support/SupportNavButton';
+import AccountMenu from './AccountMenu';
 import NavSearch from './NavSearch';
+import logo from '../../assets/logo-on-navy.svg';
 
-const CartIcon = ({ count }: { count: number }) => (
-  <div className="relative">
-    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-        d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"
-      />
-    </svg>
+const CartIconWithCount = ({ count }: { count: number }) => (
+  <span className="relative">
+    <CartIcon className="w-5.5 h-5.5" />
     {count > 0 && (
-      <span className="absolute -top-2 -right-2 w-4 h-4 bg-white text-navy text-[11px] font-bold rounded-full flex items-center justify-center">
+      <span className="absolute -top-1.5 -right-2.5 min-w-4 h-4 px-1 bg-fit text-ink text-[11px] font-bold rounded-full flex items-center justify-center">
         {count > 9 ? '9+' : count}
       </span>
     )}
-  </div>
+  </span>
 );
 
 const Navbar: React.FC = () => {
@@ -62,7 +61,15 @@ const Navbar: React.FC = () => {
       isActive ? 'bg-white text-brand' : 'text-white hover:bg-white/10'
     }`;
   const desktopLinkClass = (state: { isActive: boolean }) => `${navLinkClass(state)} px-3 py-2`;
+  const mainLinkClass = (state: { isActive: boolean }) =>
+    `${navLinkClass(state)} h-10 px-3.5 flex items-center gap-2`;
+  const iconNavLinkClass = ({ isActive }: { isActive: boolean }) =>
+    `min-w-14 px-1.5 py-1.5 flex-col items-center gap-0.5 rounded-md text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+      isActive ? 'bg-white text-brand' : 'text-white hover:bg-white/10'
+    }`;
   const menuLinkClass = (state: { isActive: boolean }) => `${navLinkClass(state)} block px-3 py-1`;
+
+  const menuRowClass = 'py-2 flex items-center gap-3';
 
   return (
     <header
@@ -71,12 +78,29 @@ const Navbar: React.FC = () => {
       <div className="max-w-400 mx-auto px-4 sm:px-6">
         <div className="flex items-center justify-between gap-4 h-16">
           {/* Logo */}
-          <Link to="/" id="nav-logo" className="font-archivo label-heading text-[22px] text-white">DroneBuilder</Link>
+          <Link to="/" id="nav-logo" className="shrink-0">
+            <img src={logo} alt="DroneBuilder" width={1253} height={200} className="h-5 min-[360px]:h-6 lg:h-8 w-auto" />
+          </Link>
 
           {/* Desktop Nav */}
-          <nav className={`hidden items-center gap-1 ${isAdmin ? 'xl:flex' : 'lg:flex ml-4'}`}>
-            <NavLink to="/" id="nav-home" className={desktopLinkClass} end>Catalog</NavLink>
-            <NavLink to="/builder" id="nav-builder" className={desktopLinkClass}>Builder</NavLink>
+          <nav className={`hidden items-center ${isAdmin ? 'gap-1 xl:flex' : 'gap-2 lg:flex ml-4'}`}>
+            <NavLink
+              to="/"
+              id="nav-home"
+              className={(state) => `${mainLinkClass(state)} ${state.isActive ? '' : 'bg-brand'}`}
+              end
+            >
+              <CatalogIcon className="w-5 h-5" />
+              Catalog
+            </NavLink>
+            <NavLink
+              to="/builder"
+              id="nav-builder"
+              className={(state) => `${mainLinkClass(state)} ring-1 ring-inset ring-white/35`}
+            >
+              <QuadIcon className="w-5 h-5" />
+              Builder
+            </NavLink>
             {user?.role === 'Admin' && (
               <>
                 <NavLink to="/admin/products" id="nav-admin-products" className={desktopLinkClass}>
@@ -94,7 +118,7 @@ const Navbar: React.FC = () => {
                 <NavLink to="/admin/support" id="nav-admin-support" className={desktopLinkClass}>
                   Support
                   {unreadSupport > 0 && (
-                    <span className="ml-1.5 inline-flex min-w-4.5 h-4.5 px-1 items-center justify-center rounded-full bg-red-500 text-white text-[11px] font-bold">
+                    <span className="ml-1.5 inline-flex min-w-4.5 h-4.5 px-1 items-center justify-center rounded-full bg-alert text-white text-[11px] font-bold">
                       {unreadSupport > 9 ? '9+' : unreadSupport}
                     </span>
                   )}
@@ -106,71 +130,25 @@ const Navbar: React.FC = () => {
           <NavSearch id="nav-search" className={`hidden flex-1 max-w-130 mx-auto ${isAdmin ? '2xl:block' : 'lg:block'}`} />
 
           {/* Right side */}
-          <div className="flex items-center gap-1 sm:gap-3">
+          <div className="flex items-center gap-1">
             <SupportNavButton />
             {user ? (
               <>
-                <NavLink
-                  to="/cart"
-                  id="nav-cart"
-                  aria-label="Cart"
-                  className="p-2 rounded-md text-white hover:bg-white/10 transition-colors"
-                >
-                  <CartIcon count={itemCount} />
-                </NavLink>
-                <NavLink
-                  to="/builds"
-                  id="nav-builds"
-                  className={({ isActive }) =>
-                    `hidden sm:block ${desktopLinkClass({ isActive })}`
-                  }
-                >
-                  My builds
-                </NavLink>
-                <NavLink
-                  to="/orders"
-                  id="nav-orders"
-                  className={({ isActive }) =>
-                    `hidden sm:block ${desktopLinkClass({ isActive })}`
-                  }
-                >
+                <AccountMenu user={user} buttonClass={iconNavLinkClass} onLogout={handleLogout} />
+                <NavLink to="/orders" id="nav-orders" className={(state) => `hidden sm:flex ${iconNavLinkClass(state)}`}>
+                  <BoxIcon className="w-5.5 h-5.5" />
                   Orders
                 </NavLink>
-                <div className="hidden sm:flex items-center gap-2 pl-3 border-l border-white/20">
-                  <span className="hidden 2xl:block text-xs text-white/80 max-w-[120px] truncate">
-                    {user.email}
-                  </span>
-                  {user.role === 'Admin' && (
-                    <span className="text-xs px-2 py-0.5 rounded bg-white/15 text-white font-semibold">
-                      Admin
-                    </span>
-                  )}
-                  <button
-                    onClick={handleLogout}
-                    id="nav-logout"
-                    className="text-sm font-semibold text-white px-2 py-2 rounded-md hover:bg-white/10 transition-colors cursor-pointer"
-                  >
-                    Logout
-                  </button>
-                </div>
+                <NavLink to="/cart" id="nav-cart" aria-label="Cart" className={(state) => `flex max-sm:min-w-10 max-sm:py-2 ${iconNavLinkClass(state)}`}>
+                  <CartIconWithCount count={itemCount} />
+                  <span className="max-sm:hidden">Cart</span>
+                </NavLink>
               </>
             ) : (
-              <>
-                <Link
-                  to="/login"
-                  id="nav-login"
-                  className="text-sm font-semibold text-white px-3 py-2 rounded-md hover:bg-white/10 transition-colors whitespace-nowrap"
-                >
-                  Sign In
-                </Link>
-                <Link
-                  to="/register"
-                  id="nav-register"
-                  className="hidden sm:block text-sm font-semibold px-4 py-2 rounded-md border border-white/50 text-white hover:bg-white/10 transition-colors"
-                >
-                  Register
-                </Link>
-              </>
+              <NavLink to="/login" id="nav-login" className={(state) => `flex ${iconNavLinkClass(state)}`}>
+                <UserIcon className="w-5.5 h-5.5" />
+                Sign in
+              </NavLink>
             )}
 
             {/* Mobile hamburger */}
@@ -196,53 +174,53 @@ const Navbar: React.FC = () => {
         {menuOpen && (
           <div className={`border-t border-white/15 py-3 space-y-1 max-h-[calc(100dvh-4rem)] overflow-y-auto ${isAdmin ? 'xl:hidden' : 'lg:hidden'}`}>
             <NavLink to="/" className={menuLinkClass} onClick={() => setMenuOpen(false)} end>
-              <div className="py-2">Catalog</div>
+              <div className={menuRowClass}><CatalogIcon className="w-5.5 h-5.5" />Catalog</div>
             </NavLink>
             <NavLink to="/builder" className={menuLinkClass} onClick={() => setMenuOpen(false)}>
-              <div className="py-2">Builder</div>
+              <div className={menuRowClass}><QuadIcon className="w-5.5 h-5.5" />Builder</div>
             </NavLink>
             {user && (
               <>
                 <NavLink to="/cart" className={menuLinkClass} onClick={() => setMenuOpen(false)}>
-                  <div className="py-2">Cart ({itemCount})</div>
+                  <div className={menuRowClass}><CartIcon className="w-5.5 h-5.5" />Cart ({itemCount})</div>
                 </NavLink>
                 <NavLink to="/builds" className={menuLinkClass} onClick={() => setMenuOpen(false)}>
-                  <div className="py-2">My builds</div>
+                  <div className={menuRowClass}><BookmarkIcon className="w-5.5 h-5.5" />My builds</div>
                 </NavLink>
                 <NavLink to="/orders" className={menuLinkClass} onClick={() => setMenuOpen(false)}>
-                  <div className="py-2">Orders</div>
+                  <div className={menuRowClass}><BoxIcon className="w-5.5 h-5.5" />Orders</div>
                 </NavLink>
               </>
             )}
             {user?.role === 'Admin' && (
               <>
                 <NavLink to="/admin/products" className={menuLinkClass} onClick={() => setMenuOpen(false)}>
-                  <div className="py-2">Admin Products</div>
+                  <div className="py-2 pl-8.5">Admin Products</div>
                 </NavLink>
                 <NavLink to="/admin/warehouse" className={menuLinkClass} onClick={() => setMenuOpen(false)}>
-                  <div className="py-2">Warehouse</div>
+                  <div className="py-2 pl-8.5">Warehouse</div>
                 </NavLink>
                 <NavLink to="/admin/import" className={menuLinkClass} onClick={() => setMenuOpen(false)}>
-                  <div className="py-2">Import</div>
+                  <div className="py-2 pl-8.5">Import</div>
                 </NavLink>
                 <NavLink to="/admin/orders" className={menuLinkClass} onClick={() => setMenuOpen(false)}>
-                  <div className="py-2">Manage Orders</div>
+                  <div className="py-2 pl-8.5">Manage Orders</div>
                 </NavLink>
                 <NavLink to="/admin/support" className={menuLinkClass} onClick={() => setMenuOpen(false)}>
-                  <div className="py-2">Support{unreadSupport > 0 && ` (${unreadSupport})`}</div>
+                  <div className="py-2 pl-8.5">Support{unreadSupport > 0 && ` (${unreadSupport})`}</div>
                 </NavLink>
               </>
             )}
             {user ? (
               <button
                 onClick={handleLogout}
-                className="block px-3 py-3 text-sm font-semibold text-white cursor-pointer"
+                className="w-full px-3 py-1 rounded-md text-sm font-semibold text-white hover:bg-white/10 cursor-pointer"
               >
-                Logout
+                <span className={menuRowClass}><LogoutIcon className="w-5.5 h-5.5" />Logout</span>
               </button>
             ) : (
               <NavLink to="/register" className={menuLinkClass} onClick={() => setMenuOpen(false)}>
-                <div className="py-2">Register</div>
+                <div className="py-2 pl-8.5">Register</div>
               </NavLink>
             )}
           </div>

@@ -318,7 +318,7 @@ const HomePage: React.FC = () => {
           )}
 
           {data && data.totalCount > 0 && (
-            <>
+            <div className="sm:flex sm:items-center sm:gap-6">
               <Pagination
                 page={filters.page || 1}
                 totalCount={data.totalCount}
@@ -326,7 +326,7 @@ const HomePage: React.FC = () => {
                 onPageChange={onPageChange}
               />
               {data.totalCount > PAGE_SIZE_OPTIONS[0] && (
-                <label className="mt-5 flex items-center justify-center gap-2 text-sm text-ink-soft">
+                <label className="w-fit mx-auto mt-4 sm:mt-8 sm:mx-0 flex items-center gap-2 text-sm text-ink-soft">
                   Parts per page
                   <select
                     id="catalog-page-size"
@@ -340,7 +340,7 @@ const HomePage: React.FC = () => {
                   </select>
                 </label>
               )}
-            </>
+            </div>
           )}
         </div>
 
