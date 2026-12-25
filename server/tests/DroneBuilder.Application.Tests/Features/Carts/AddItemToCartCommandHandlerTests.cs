@@ -51,7 +51,7 @@ public class AddItemToCartCommandHandlerTests
     }
 
     [Fact]
-    public async Task ExecuteCommandAsync_WhenAddingNewItemToExistingCart_ShouldAddItemAndUpdateWarehouse()
+    public async Task ExecuteCommandAsync_WhenAddingNewItemToExistingCart_ShouldAddItemWithoutTakingStock()
     {
         // Arrange
         var command = new AddItemToCartCommand(ProductId, ValidQuantity);
@@ -92,11 +92,10 @@ public class AddItemToCartCommandHandlerTests
             Arg.Is<CartItem>(ci =>
                 ci.ProductId == ProductId &&
                 ci.ProductName == ProductName &&
-                ci.Quantity == ValidQuantity &&
-                ci.ReservedAt > DateTime.UtcNow.AddMinutes(-1)),
+                ci.Quantity == ValidQuantity),
             Arg.Any<CancellationToken>());
 
-        Assert.Equal(WarehouseQuantity - ValidQuantity, warehouseItem.Quantity);
+        Assert.Equal(WarehouseQuantity, warehouseItem.Quantity);
 
         await _outboxService.Received(1).StoreEventAsync(
             Arg.Is<AddedItemToCartEvent>(e =>
@@ -133,8 +132,7 @@ public class AddItemToCartCommandHandlerTests
         {
             ProductId = ProductId,
             ProductName = ProductName,
-            Quantity = initialCartItemQuantity,
-            ReservedAt = DateTime.UtcNow.AddHours(-3)
+            Quantity = initialCartItemQuantity
         };
 
         var existingCart = new Cart
@@ -159,8 +157,6 @@ public class AddItemToCartCommandHandlerTests
         // Assert
         Assert.Equal(initialCartItemQuantity + ValidQuantity, existingCartItem.Quantity);
 
-        Assert.True(existingCartItem.ReservedAt > DateTime.UtcNow.AddMinutes(-1));
-
         await _cartRepository.DidNotReceive().AddCartItemAsync(
             Arg.Is<CartItem>(ci =>
                 ci.ProductId == ProductId &&
@@ -168,7 +164,7 @@ public class AddItemToCartCommandHandlerTests
                 ci.Quantity == ValidQuantity),
             Arg.Any<CancellationToken>());
 
-        Assert.Equal(WarehouseQuantity - ValidQuantity, warehouseItem.Quantity);
+        Assert.Equal(WarehouseQuantity, warehouseItem.Quantity);
 
         await _cartRepository.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
@@ -312,5 +308,29 @@ public class AddItemToCartCommandHandlerTests
         await _cartRepository.DidNotReceive().AddCartItemAsync(Arg.Any<CartItem>(), Arg.Any<CancellationToken>());
         await _cartRepository.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
-}
 
+    [Fact]
+    public async Task ExecuteCommandAsync_WhenCartAlreadyHoldsPartOfTheStock_ShouldCountItAsWell()
+    {
+        // Arrange
+        var command = new AddItemToCartCommand(ProductId, 2);
+        var existingCartItem = new CartItem { ProductId = ProductId, ProductName = ProductName, Quantity = 4 };
+
+        _productRepository.GetProductByIdAsync(ProductId, Arg.Any<CancellationToken>())
+            .Returns(new Product { Id = ProductId, Name = ProductName });
+
+        _warehouseRepository.GetWarehouseItemByProductIdAsync(ProductId, Arg.Any<CancellationToken>())
+            .Returns(new WarehouseItem { ProductId = ProductId, Quantity = 5 });
+
+        _cartRepository.GetCartByUserIdAsync(UserId, Arg.Any<CancellationToken>())
+            .Returns(new Cart { UserId = UserId, CartItems = [existingCartItem] });
+
+        // Act
+        Result result = await _handler.ExecuteCommandAsync(command, CancellationToken.None);
+
+        // Assert
+        Assert.True(result.HasError<BadRequestError>());
+        Assert.Equal(4, existingCartItem.Quantity);
+        await _cartRepository.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+}

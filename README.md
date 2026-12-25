@@ -20,8 +20,8 @@ Built with .NET 9 (ASP.NET Core Minimal APIs, EF Core, PostgreSQL, RabbitMQ) and
   - The build is kept in the browser until you save it.
 - **Saved builds** (`/builds`): save, rename, reopen, delete, or add a saved build to the cart.
 - **Cart and checkout**:
-  - Stock is reserved when a part goes into the cart and released when the reservation expires.
-  - A whole build is reserved in one step: all parts or none.
+  - The cart shows the current stock but does not hold it. Placing an order reserves all its parts or none.
+  - An unpaid order is cancelled after 30 minutes, and its parts go back to stock.
   - Payment runs through Stripe Checkout.
 - **Accounts**: registration with email confirmation (Resend), cookie-based JWT sign-in, and order history.
 
@@ -75,7 +75,7 @@ Errors mean the part will not work. Warnings and notes flag something worth a se
 - **Component specs:** one EF Core TPH table (`ComponentSpecs`), one subclass per part type. The product category decides which spec a product can have.
 - **Events:** domain events go to an outbox table in the same transaction. A background service publishes them to RabbitMQ.
 - **Live updates:** support messages are saved through the HTTP API, and SignalR (`/api/support/hub`) tells the customer and the admins to refresh. The hub keeps connections in memory, so running several API instances needs a SignalR backplane.
-- **Background services:** outbox publishing, event consumers, expiry of cart reservations, and the catalog import queue.
+- **Background services:** outbox publishing, event consumers, expiry of unpaid orders, and the catalog import queue.
 
 ## Getting started
 
@@ -161,7 +161,7 @@ Other settings live in `server/src/DroneBuilder.API/appsettings.json`:
 |---|---|
 | `DatabaseInitialization` | `ApplyMigrations`, `SeedIdentity` and `SeedDemoData`. All are off by default. |
 | `RaceDayQuadsImport` | Source URL, products per category, variants per product, and the delay between requests |
-| `CartReservation` | How long cart stock stays reserved and how often expired reservations are released |
+| `OrderReservation` | How long an unpaid order holds its stock and how often expired orders are cancelled |
 | `RateLimiting` | Limits for sign-in, email and support chat endpoints |
 | `Cors`, `ForwardedHeaders` | Needed when the client and API run on different origins or behind a proxy. The proxy should allow WebSockets for the support chat; without them SignalR falls back to slower transports. |
 

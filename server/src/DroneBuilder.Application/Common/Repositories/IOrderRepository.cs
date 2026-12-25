@@ -17,5 +17,6 @@ public interface IOrderRepository
         PaginationParams pagination,
         CancellationToken cancellationToken = default);
 
+    Task<List<Guid>> GetUnpaidOrderIdsDueBeforeAsync(DateTime moment, CancellationToken cancellationToken = default);
     Task SaveChangesAsync(CancellationToken cancellationToken = default);
 }

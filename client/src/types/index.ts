@@ -232,6 +232,7 @@ export interface CartItem {
   productImageUrl?: string;
   quantity: number;
   price: number;
+  stockQuantity: number;
 }
 
 export interface Cart {
@@ -300,6 +301,7 @@ export interface Order {
   totalPrice: number;
   shippingDetails: string; // JSON string — parse via JSON.parse(order.shippingDetails) as ShippingDetails
   createdAt: string;
+  paymentDueAt: string;
 }
 
 // ─── Warehouse ────────────────────────────────────────────────────────────────

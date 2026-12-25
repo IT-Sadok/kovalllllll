@@ -40,7 +40,7 @@ public class AddItemsToCartCommandHandlerTests
         _productRepository.GetProductsByIdsAsync(Arg.Any<ICollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(call => new[] { _frame, _motor }.Where(p => call.Arg<ICollection<Guid>>().Contains(p.Id)).ToList());
         _warehouseRepository
-            .GetTrackedWarehouseItemsByProductIdsAsync(Arg.Any<ICollection<Guid>>(), Arg.Any<CancellationToken>())
+            .GetAllWarehouseItemsByProductIdsAsync(Arg.Any<ICollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(call => new[] { _frameStock, _motorStock }
                 .Where(w => call.Arg<ICollection<Guid>>().Contains(w.ProductId)).ToList());
 
@@ -54,7 +54,7 @@ public class AddItemsToCartCommandHandlerTests
     }
 
     [Fact]
-    public async Task ExecuteCommandAsync_WhenStockIsEnough_ShouldReserveEveryPartInOneSave()
+    public async Task ExecuteCommandAsync_WhenStockIsEnough_ShouldAddEveryPartInOneSaveWithoutTakingStock()
     {
         // Arrange
         var existingFrame = new CartItem { ProductId = _frame.Id, ProductName = _frame.Name, Quantity = 1 };
@@ -72,8 +72,8 @@ public class AddItemsToCartCommandHandlerTests
         await _cartRepository.Received(1).AddCartItemAsync(
             Arg.Is<CartItem>(ci => ci.ProductId == _motor.Id && ci.Quantity == 4 && ci.Cart == cart),
             Arg.Any<CancellationToken>());
-        Assert.Equal(9, _frameStock.Quantity);
-        Assert.Equal(6, _motorStock.Quantity);
+        Assert.Equal(10, _frameStock.Quantity);
+        Assert.Equal(10, _motorStock.Quantity);
         await _outboxService.Received(2).StoreEventAsync(Arg.Any<AddedItemToCartEvent>(), CartQueueName,
             Arg.Any<CancellationToken>());
         await _cartRepository.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
@@ -96,7 +96,7 @@ public class AddItemsToCartCommandHandlerTests
     }
 
     [Fact]
-    public async Task ExecuteCommandAsync_WhenAnyPartIsShort_ShouldReserveNothingAndNameEachShortPart()
+    public async Task ExecuteCommandAsync_WhenAnyPartIsShort_ShouldAddNothingAndNameEachShortPart()
     {
         // Arrange
         _motorStock.Quantity = 3;
@@ -133,5 +133,23 @@ public class AddItemsToCartCommandHandlerTests
 
         // Assert
         Assert.False(result.IsValid);
+    }
+
+    [Fact]
+    public async Task ExecuteCommandAsync_WhenCartAlreadyHoldsPartOfTheStock_ShouldCountItAsWell()
+    {
+        // Arrange
+        var motorsInCart = new CartItem { ProductId = _motor.Id, ProductName = _motor.Name, Quantity = 8 };
+        _cartRepository.GetCartByUserIdAsync(UserId, Arg.Any<CancellationToken>())
+            .Returns(new Cart { UserId = UserId, CartItems = [motorsInCart] });
+
+        // Act
+        Result result = await _handler.ExecuteCommandAsync(
+            new AddItemsToCartCommand([new BuildItemModel(_motor.Id, 4)]), CancellationToken.None);
+
+        // Assert
+        Assert.True(result.HasError<BadRequestError>());
+        Assert.Equal(8, motorsInCart.Quantity);
+        await _cartRepository.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 }

@@ -78,6 +78,16 @@ public class OrderRepository(ApplicationDbContext dbContext) : IOrderRepository
             .FirstOrDefaultAsync(o => o.Id == orderId, cancellationToken);
     }
 
+    public async Task<List<Guid>> GetUnpaidOrderIdsDueBeforeAsync(DateTime moment,
+        CancellationToken cancellationToken = default)
+    {
+        return await dbContext.Orders
+            .Where(o => o.Status == Status.New && o.PaymentDueAt <= moment)
+            .OrderBy(o => o.PaymentDueAt)
+            .Select(o => o.Id)
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         await dbContext.SaveChangesAsync(cancellationToken);

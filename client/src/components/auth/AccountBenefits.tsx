@@ -1,7 +1,7 @@
 import React from 'react';
 
 const BENEFITS = [
-  { name: 'Cart', detail: 'Parts you add are reserved for a limited time.' },
+  { name: 'Cart', detail: 'Parts you add stay there until you order them.' },
   { name: 'Saved builds', detail: 'Open them again on any device.' },
   { name: 'Orders', detail: 'See the status of every order.' },
   { name: 'Support chat', detail: 'Answers wait for you there.' },

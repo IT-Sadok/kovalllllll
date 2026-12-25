@@ -25,6 +25,7 @@ const CartPage: React.FC = () => {
       setItemCount(data.length);
       return data;
     },
+    staleTime: 0,
   });
 
   // DELETE /carts/items/{productId}
@@ -62,6 +63,14 @@ const CartPage: React.FC = () => {
     (sum, item) => sum + item.price * item.quantity,
     0
   );
+
+  const hasShortage = items.some((item) => item.quantity > item.stockQuantity);
+
+  const stockNote = (item: CartItem) => {
+    if (item.stockQuantity === 0) return 'Out of stock';
+    if (item.quantity >= item.stockQuantity) return `Only ${item.stockQuantity} left`;
+    return null;
+  };
 
   const pieceCount = items.reduce((sum, item) => sum + item.quantity, 0);
   const quantityButtonClass =
@@ -125,6 +134,11 @@ const CartPage: React.FC = () => {
                 <div className="min-w-0 max-sm:col-start-2 max-sm:col-span-2 max-sm:row-start-1 max-sm:pr-8">
                   <h2 className="font-semibold leading-snug wrap-anywhere">{item.productName}</h2>
                   <p className="text-sm text-ink-soft tabular-nums">{formatMoney(item.price)} each</p>
+                  {stockNote(item) && (
+                    <p className={`text-sm font-semibold ${item.quantity > item.stockQuantity ? 'text-alert-ink' : 'text-ink-soft'}`}>
+                      {stockNote(item)}
+                    </p>
+                  )}
                 </div>
 
                 <div role="group" aria-label="Quantity" className="max-sm:col-start-2 max-sm:row-start-2 w-fit h-10 flex items-center rounded-md border border-field">
@@ -142,7 +156,7 @@ const CartPage: React.FC = () => {
                     type="button"
                     aria-label="More"
                     onClick={() => updateQuantityMutation.mutate({ productId: item.productId, quantity: item.quantity + 1 })}
-                    disabled={updateQuantityMutation.isPending}
+                    disabled={updateQuantityMutation.isPending || item.quantity >= item.stockQuantity}
                     className={quantityButtonClass}
                   >
                     <PlusIcon />
@@ -180,13 +194,20 @@ const CartPage: React.FC = () => {
               variant="fit"
               size="lg"
               fullWidth
+              disabled={hasShortage}
               onClick={() => navigate('/checkout')}
               id="cart-checkout-btn"
               className="mt-4 mb-2.5"
             >
               Proceed to checkout
             </Button>
-            <p className="text-[13px] text-ink-soft">Parts in your cart are reserved for a limited time.</p>
+            {hasShortage ? (
+              <p role="alert" className="text-sm font-semibold text-alert-ink">
+                There isn’t enough stock for some parts. Lower the quantity or remove them to continue.
+              </p>
+            ) : (
+              <p className="text-[13px] text-ink-soft">The cart doesn’t hold stock. Parts are reserved when you place the order.</p>
+            )}
           </section>
         </div>
       )}

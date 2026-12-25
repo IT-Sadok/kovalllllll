@@ -47,6 +47,7 @@ const CheckoutPage: React.FC = () => {
       navigate('/orders');
     } catch (error: unknown) {
       toast.error(getErrorMessage(error, 'Failed to place order'));
+      queryClient.invalidateQueries({ queryKey: ['cart'] });
     }
   };
 
@@ -132,7 +133,7 @@ const CheckoutPage: React.FC = () => {
           <Button type="submit" variant="fit" size="lg" fullWidth loading={isSubmitting} id="checkout-submit" className="mt-4 mb-2.5">
             Place order
           </Button>
-          <p className="text-[13px] text-ink-soft">Next you pay by card through Stripe, from your orders page.</p>
+          <p className="text-[13px] text-ink-soft">Placing the order reserves the parts for 30 minutes. In that time you pay by card through Stripe, from your orders page.</p>
         </OrderSummary>
       </form>
     </div>

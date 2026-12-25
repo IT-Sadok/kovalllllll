@@ -27,6 +27,9 @@ const STATUS: Record<OrderStatus, { label: string; className: string }> = {
 const formatDate = (value: string) =>
   new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(value));
 
+const formatTime = (value: string) =>
+  new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(new Date(value));
+
 const OrderCard: React.FC<{ order: Order }> = ({ order }) => {
   const awaitingPayment = order.status === 0;
   const cancelled = order.status === 4;
@@ -143,7 +146,10 @@ const OrderCard: React.FC<{ order: Order }> = ({ order }) => {
               >
                 Cancel order
               </Button>
-              <p className="text-sm text-ink-soft">Card payment through Stripe.</p>
+              <p className="text-sm text-ink-soft">
+                Pay by card through Stripe before <span className="font-semibold text-ink">{formatTime(order.paymentDueAt)}</span>.
+                After that the order is cancelled.
+              </p>
             </div>
           )}
         </div>

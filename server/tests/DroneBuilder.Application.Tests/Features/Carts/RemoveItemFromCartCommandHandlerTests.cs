@@ -14,7 +14,6 @@ public class RemoveItemFromCartCommandHandlerTests
 {
     private readonly ICartRepository _cartRepository;
     private readonly IProductRepository _productRepository;
-    private readonly IWarehouseRepository _warehouseRepository;
     private readonly IOutboxEventService _outboxService;
     private readonly RemoveItemFromCartCommandHandler _handler;
 
@@ -25,7 +24,6 @@ public class RemoveItemFromCartCommandHandlerTests
     private const string ProductName = "Test Product";
     private const string OtherProductName = "Other Product";
     private const int CartItemQuantity = 5;
-    private const int WarehouseQuantity = 100;
     private const string CartQueueName = "cart-queue";
 
     public RemoveItemFromCartCommandHandlerTests()
@@ -33,7 +31,6 @@ public class RemoveItemFromCartCommandHandlerTests
         // Arrange
         _cartRepository = Substitute.For<ICartRepository>();
         _productRepository = Substitute.For<IProductRepository>();
-        _warehouseRepository = Substitute.For<IWarehouseRepository>();
         _outboxService = Substitute.For<IOutboxEventService>();
         IUserContext userContext = Substitute.For<IUserContext>();
 
@@ -42,14 +39,13 @@ public class RemoveItemFromCartCommandHandlerTests
         _handler = new RemoveItemFromCartCommandHandler(
             _cartRepository,
             _productRepository,
-            _warehouseRepository,
             _outboxService,
             new MessageQueuesConfiguration { CartQueue = new QueueConfiguration { Name = CartQueueName } },
             userContext);
     }
 
     [Fact]
-    public async Task ExecuteCommandAsync_WhenItemExists_ShouldRemoveItemAndReturnToWarehouse()
+    public async Task ExecuteCommandAsync_WhenItemExists_ShouldRemoveItem()
     {
         // Arrange
         var command = new RemoveItemFromCartCommand(ProductId);
@@ -75,27 +71,16 @@ public class RemoveItemFromCartCommandHandlerTests
             CartItems = new List<CartItem> { cartItem }
         };
 
-        var warehouseItem = new WarehouseItem
-        {
-            ProductId = ProductId,
-            Quantity = WarehouseQuantity
-        };
-
         _cartRepository.GetCartByUserIdAsync(UserId, Arg.Any<CancellationToken>())
             .Returns(cart);
 
         _productRepository.GetProductByIdAsync(ProductId, Arg.Any<CancellationToken>())
             .Returns(product);
 
-        _warehouseRepository.GetWarehouseItemByProductIdAsync(ProductId, Arg.Any<CancellationToken>())
-            .Returns(warehouseItem);
-
         // Act
         await _handler.ExecuteCommandAsync(command, CancellationToken.None);
 
         // Assert
-        Assert.Equal(WarehouseQuantity + CartItemQuantity, warehouseItem.Quantity);
-
         await _cartRepository.Received(1).RemoveCartItemAsync(CartItemId, Arg.Any<CancellationToken>());
         await _cartRepository.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
 
@@ -208,61 +193,6 @@ public class RemoveItemFromCartCommandHandlerTests
 
         Assert.Equal($"Product with ID {ProductId} not found in the cart.", result.Errors[0].Message);
 
-        await _warehouseRepository.DidNotReceive().GetWarehouseItemByProductIdAsync(
-            Arg.Is<Guid>(id => id == ProductId),
-            Arg.Any<CancellationToken>());
-
-        await _cartRepository.DidNotReceive().RemoveCartItemAsync(
-            Arg.Is<Guid>(id => id == CartItemId),
-            Arg.Any<CancellationToken>());
-
-        await _cartRepository.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
-    public async Task ExecuteCommandAsync_WhenWarehouseItemNotFound_ShouldReturnFailedResultWithNotFoundError()
-    {
-        // Arrange
-        var command = new RemoveItemFromCartCommand(ProductId);
-
-        var product = new Product
-        {
-            Id = ProductId,
-            Name = ProductName
-        };
-
-        var cartItem = new CartItem
-        {
-            Id = CartItemId,
-            ProductId = ProductId,
-            ProductName = ProductName,
-            Quantity = CartItemQuantity
-        };
-
-        var cart = new Cart
-        {
-            Id = CartId,
-            UserId = UserId,
-            CartItems = new List<CartItem> { cartItem }
-        };
-
-        _cartRepository.GetCartByUserIdAsync(UserId, Arg.Any<CancellationToken>())
-            .Returns(cart);
-
-        _productRepository.GetProductByIdAsync(ProductId, Arg.Any<CancellationToken>())
-            .Returns(product);
-
-        _warehouseRepository.GetWarehouseItemByProductIdAsync(ProductId, Arg.Any<CancellationToken>())
-            .Returns((WarehouseItem)null!);
-
-        // Act & Assert
-        Result result = await _handler.ExecuteCommandAsync(command, CancellationToken.None);
-
-        Assert.True(result.IsFailed);
-        Assert.True(result.HasError<NotFoundError>());
-
-        Assert.Equal($"Warehouse item for Product ID {ProductId} not found.", result.Errors[0].Message);
-
         await _cartRepository.DidNotReceive().RemoveCartItemAsync(
             Arg.Is<Guid>(id => id == CartItemId),
             Arg.Any<CancellationToken>());
@@ -305,20 +235,11 @@ public class RemoveItemFromCartCommandHandlerTests
             CartItems = new List<CartItem> { cartItemToRemove, otherCartItem }
         };
 
-        var warehouseItem = new WarehouseItem
-        {
-            ProductId = ProductId,
-            Quantity = WarehouseQuantity
-        };
-
         _cartRepository.GetCartByUserIdAsync(UserId, Arg.Any<CancellationToken>())
             .Returns(cart);
 
         _productRepository.GetProductByIdAsync(ProductId, Arg.Any<CancellationToken>())
             .Returns(product);
-
-        _warehouseRepository.GetWarehouseItemByProductIdAsync(ProductId, Arg.Any<CancellationToken>())
-            .Returns(warehouseItem);
 
         // Act
         await _handler.ExecuteCommandAsync(command, CancellationToken.None);
@@ -329,57 +250,6 @@ public class RemoveItemFromCartCommandHandlerTests
         await _cartRepository.Received(1).RemoveCartItemAsync(
             Arg.Any<Guid>(),
             Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
-    public async Task ExecuteCommandAsync_WhenSuccessful_ShouldUpdateWarehouseCorrectly()
-    {
-        // Arrange
-        var command = new RemoveItemFromCartCommand(ProductId);
-        const int initialWarehouseQuantity = 50;
-        const int cartQuantity = 15;
-
-        var product = new Product
-        {
-            Id = ProductId,
-            Name = ProductName
-        };
-
-        var cartItem = new CartItem
-        {
-            Id = CartItemId,
-            ProductId = ProductId,
-            ProductName = ProductName,
-            Quantity = cartQuantity
-        };
-
-        var cart = new Cart
-        {
-            Id = CartId,
-            UserId = UserId,
-            CartItems = new List<CartItem> { cartItem }
-        };
-
-        var warehouseItem = new WarehouseItem
-        {
-            ProductId = ProductId,
-            Quantity = initialWarehouseQuantity
-        };
-
-        _cartRepository.GetCartByUserIdAsync(UserId, Arg.Any<CancellationToken>())
-            .Returns(cart);
-
-        _productRepository.GetProductByIdAsync(ProductId, Arg.Any<CancellationToken>())
-            .Returns(product);
-
-        _warehouseRepository.GetWarehouseItemByProductIdAsync(ProductId, Arg.Any<CancellationToken>())
-            .Returns(warehouseItem);
-
-        // Act
-        await _handler.ExecuteCommandAsync(command, CancellationToken.None);
-
-        // Assert
-        Assert.Equal(initialWarehouseQuantity + cartQuantity, warehouseItem.Quantity);
     }
 
     [Fact]

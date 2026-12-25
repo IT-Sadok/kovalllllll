@@ -27,7 +27,8 @@ public class StartOrderPaymentCommandHandlerTests
         IUserContext userContext = Substitute.For<IUserContext>();
         userContext.UserId.Returns(UserId);
 
-        _handler = new StartOrderPaymentCommandHandler(_orderRepository, _paymentGateway, userContext);
+        _handler = new StartOrderPaymentCommandHandler(
+            _orderRepository, _paymentGateway, userContext);
     }
 
     [Fact]
@@ -177,11 +178,49 @@ public class StartOrderPaymentCommandHandlerTests
         Assert.True(result.HasError<BadRequestError>());
     }
 
+    [Fact]
+    public async Task ExecuteCommandAsync_WhenPaymentTimeRanOut_ShouldNotOpenACheckout()
+    {
+        // Arrange
+        Order order = CreateOrder(UserId, Status.New);
+        order.PaymentDueAt = DateTime.UtcNow.AddSeconds(-1);
+        _orderRepository.GetOrderByIdAsync(OrderId, Arg.Any<CancellationToken>()).Returns(order);
+
+        // Act
+        Result<PaymentSessionModel> result =
+            await _handler.ExecuteCommandAsync(new StartOrderPaymentCommand(OrderId), CancellationToken.None);
+
+        // Assert
+        Assert.True(result.HasError<BadRequestError>());
+        await _paymentGateway.DidNotReceive().CreateCheckoutSessionAsync(Arg.Any<Order>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ExecuteCommandAsync_WhenPaidBeforeTimeRanOut_ShouldStillMarkOrderPaid()
+    {
+        // Arrange
+        Order order = CreateOrder(UserId, Status.New);
+        order.PaymentDueAt = DateTime.UtcNow.AddSeconds(-1);
+        order.PaymentSessionId = "cs_paid";
+        _orderRepository.GetOrderByIdAsync(OrderId, Arg.Any<CancellationToken>()).Returns(order);
+        _paymentGateway.GetCheckoutSessionAsync("cs_paid", Arg.Any<CancellationToken>())
+            .Returns(new PaymentSession("cs_paid", null, PaymentSessionStatus.Paid, OrderTotalMinor));
+
+        // Act
+        Result<PaymentSessionModel> result =
+            await _handler.ExecuteCommandAsync(new StartOrderPaymentCommand(OrderId), CancellationToken.None);
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        Assert.Equal(Status.Paid, order.Status);
+    }
+
     private static Order CreateOrder(Guid userId, Status status) => new()
     {
         Id = OrderId,
         UserId = userId,
         Status = status,
-        TotalPrice = OrderTotal
+        TotalPrice = OrderTotal,
+        PaymentDueAt = DateTime.UtcNow.AddMinutes(30)
     };
 }

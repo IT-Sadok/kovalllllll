@@ -10,7 +10,7 @@ export const getCartItems = () =>
 export const addToCart = (productId: string, quantity: number = 1) =>
   api.post<ApiResponse<CartItem>>('/carts/items', { productId, quantity }).then(unwrap);
 
-// POST /carts/items/batch — reserves every item or none
+// POST /carts/items/batch — adds every item or none
 export const addItemsToCart = (items: BuildItem[]) =>
   api.post<ApiResponse>('/carts/items/batch', { items });
 

@@ -12,4 +12,5 @@ public class OrderModel
     public decimal TotalPrice { get; set; }
     public string ShippingDetails { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; }
+    public DateTime PaymentDueAt { get; set; }
 }

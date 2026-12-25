@@ -32,29 +32,26 @@ public class UpdateCartItemQuantityCommandHandler(
             return Result.Fail(new NotFoundError($"Product with ID {command.ProductId} not found in cart."));
         }
 
-        WarehouseItem? warehouseItem = await warehouseRepository.GetWarehouseItemByProductIdAsync(command.ProductId, cancellationToken);
-        if (warehouseItem == null)
-        {
-            return Result.Fail(new NotFoundError($"Warehouse item for product ID {command.ProductId} not found."));
-        }
-
-        int quantityDifference = command.Quantity - cartItem.Quantity;
-
-        if (quantityDifference == 0)
+        if (command.Quantity == cartItem.Quantity)
         {
             return Result.Ok();
         }
 
-        if (quantityDifference > 0)
+        if (command.Quantity > cartItem.Quantity)
         {
-            Result availabilityResult = WarehouseValidation.EnsureEnoughAvailable(warehouseItem, quantityDifference);
+            WarehouseItem? warehouseItem =
+                await warehouseRepository.GetWarehouseItemByProductIdAsync(command.ProductId, cancellationToken);
+            if (warehouseItem == null)
+            {
+                return Result.Fail(new NotFoundError($"Warehouse item for product ID {command.ProductId} not found."));
+            }
+
+            Result availabilityResult = WarehouseValidation.EnsureEnoughAvailable(warehouseItem, command.Quantity);
             if (availabilityResult.IsFailed)
             {
                 return availabilityResult;
             }
         }
-
-        warehouseItem.Quantity -= quantityDifference;
 
         if (command.Quantity == 0)
         {
@@ -63,11 +60,6 @@ public class UpdateCartItemQuantityCommandHandler(
         else
         {
             cartItem.Quantity = command.Quantity;
-
-            if (quantityDifference > 0)
-            {
-                cartItem.ReservedAt = DateTime.UtcNow;
-            }
         }
 
         var @event = new UpdatedCartItemQuantityEvent(userContext.UserId, command.ProductId, command.Quantity);

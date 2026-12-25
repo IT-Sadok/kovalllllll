@@ -32,6 +32,7 @@ public class CreateOrderCommandHandlerTests
     private const decimal Product2Price = 50.25m;
     private const int Product1Quantity = 2;
     private const int Product2Quantity = 3;
+    private const int PaymentWindowMinutes = 30;
 
     public CreateOrderCommandHandlerTests()
     {
@@ -62,6 +63,7 @@ public class CreateOrderCommandHandlerTests
             _outboxService,
             _unitOfWork,
             queuesConfig,
+            new OrderReservationOptions { TimeToLiveMinutes = PaymentWindowMinutes },
             userContext);
     }
 
@@ -119,7 +121,7 @@ public class CreateOrderCommandHandlerTests
                 Arg.Any<CancellationToken>())
             .Returns(cart);
 
-        _warehouseRepository.GetAllWarehouseItemsByProductIdsAsync(
+        _warehouseRepository.GetTrackedWarehouseItemsByProductIdsAsync(
                 Arg.Is<List<Guid>>(ids => ids.Contains(ProductId1) && ids.Contains(ProductId2)),
                 Arg.Any<CancellationToken>())
             .Returns(warehouseItems);
@@ -186,7 +188,7 @@ public class CreateOrderCommandHandlerTests
     }
 
     [Fact]
-    public async Task ExecuteCommandAsync_WhenSweepReleasedTheCartFirst_ShouldNotCreateAnOrder()
+    public async Task ExecuteCommandAsync_WhenAnotherRequestEmptiedTheCartFirst_ShouldNotCreateAnOrder()
     {
         // Arrange
         var command = new CreateOrderCommand(new ShippingDetailsModel
@@ -328,7 +330,7 @@ public class CreateOrderCommandHandlerTests
                 Arg.Any<CancellationToken>())
             .Returns(cart);
 
-        _warehouseRepository.GetAllWarehouseItemsByProductIdsAsync(
+        _warehouseRepository.GetTrackedWarehouseItemsByProductIdsAsync(
                 Arg.Is<List<Guid>>(ids => ids.Contains(ProductId1)),
                 Arg.Any<CancellationToken>())
             .Returns(new List<WarehouseItem>());
@@ -377,7 +379,7 @@ public class CreateOrderCommandHandlerTests
                 Arg.Any<CancellationToken>())
             .Returns(cart);
 
-        _warehouseRepository.GetAllWarehouseItemsByProductIdsAsync(
+        _warehouseRepository.GetTrackedWarehouseItemsByProductIdsAsync(
                 Arg.Any<ICollection<Guid>>(),
                 Arg.Any<CancellationToken>())
             .Returns(new List<WarehouseItem> { new() { ProductId = ProductId1, Quantity = 10 } });
@@ -427,7 +429,7 @@ public class CreateOrderCommandHandlerTests
                 Arg.Any<CancellationToken>())
             .Returns(cart);
 
-        _warehouseRepository.GetAllWarehouseItemsByProductIdsAsync(
+        _warehouseRepository.GetTrackedWarehouseItemsByProductIdsAsync(
                 Arg.Any<ICollection<Guid>>(),
                 Arg.Any<CancellationToken>())
             .Returns(new List<WarehouseItem>
@@ -491,7 +493,7 @@ public class CreateOrderCommandHandlerTests
                 Arg.Any<CancellationToken>())
             .Returns(cart);
 
-        _warehouseRepository.GetAllWarehouseItemsByProductIdsAsync(
+        _warehouseRepository.GetTrackedWarehouseItemsByProductIdsAsync(
                 Arg.Is<List<Guid>>(ids => ids.Contains(ProductId1)),
                 Arg.Any<CancellationToken>())
             .Returns(warehouseItems);
@@ -555,7 +557,7 @@ public class CreateOrderCommandHandlerTests
                 Arg.Any<CancellationToken>())
             .Returns(cart);
 
-        _warehouseRepository.GetAllWarehouseItemsByProductIdsAsync(
+        _warehouseRepository.GetTrackedWarehouseItemsByProductIdsAsync(
                 Arg.Is<List<Guid>>(ids => ids.Contains(ProductId1)),
                 Arg.Any<CancellationToken>())
             .Returns(warehouseItems);
@@ -625,7 +627,7 @@ public class CreateOrderCommandHandlerTests
                 Arg.Any<CancellationToken>())
             .Returns(cart);
 
-        _warehouseRepository.GetAllWarehouseItemsByProductIdsAsync(
+        _warehouseRepository.GetTrackedWarehouseItemsByProductIdsAsync(
                 Arg.Is<List<Guid>>(ids => ids.Contains(ProductId1)),
                 Arg.Any<CancellationToken>())
             .Returns(warehouseItems);
@@ -689,7 +691,7 @@ public class CreateOrderCommandHandlerTests
                 Arg.Any<CancellationToken>())
             .Returns(cart);
 
-        _warehouseRepository.GetAllWarehouseItemsByProductIdsAsync(
+        _warehouseRepository.GetTrackedWarehouseItemsByProductIdsAsync(
                 Arg.Is<List<Guid>>(ids => ids.Contains(ProductId1)),
                 Arg.Any<CancellationToken>())
             .Returns(warehouseItems);
@@ -749,7 +751,7 @@ public class CreateOrderCommandHandlerTests
                 Arg.Any<CancellationToken>())
             .Returns(cart);
 
-        _warehouseRepository.GetAllWarehouseItemsByProductIdsAsync(
+        _warehouseRepository.GetTrackedWarehouseItemsByProductIdsAsync(
                 Arg.Is<List<Guid>>(ids => ids.Contains(ProductId1)),
                 Arg.Any<CancellationToken>())
             .Returns(warehouseItems);
@@ -812,7 +814,7 @@ public class CreateOrderCommandHandlerTests
                 Arg.Any<CancellationToken>())
             .Returns(cart);
 
-        _warehouseRepository.GetAllWarehouseItemsByProductIdsAsync(
+        _warehouseRepository.GetTrackedWarehouseItemsByProductIdsAsync(
                 Arg.Is<List<Guid>>(ids => ids.Contains(ProductId1) && ids.Contains(ProductId2)),
                 Arg.Any<CancellationToken>())
             .Returns(warehouseItems);
@@ -865,7 +867,7 @@ public class CreateOrderCommandHandlerTests
         _cartRepository.GetCartByUserIdForUpdateAsync(UserId, Arg.Any<CancellationToken>())
             .Returns(cart);
 
-        _warehouseRepository.GetAllWarehouseItemsByProductIdsAsync(Arg.Any<ICollection<Guid>>(), Arg.Any<CancellationToken>())
+        _warehouseRepository.GetTrackedWarehouseItemsByProductIdsAsync(Arg.Any<ICollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new List<WarehouseItem>
             {
                 new() { ProductId = ProductId1, Quantity = 10 },
@@ -885,5 +887,72 @@ public class CreateOrderCommandHandlerTests
 
         await _orderRepository.DidNotReceive().CreateOrderAsync(Arg.Any<Order>(), Arg.Any<CancellationToken>());
         await _transaction.DidNotReceive().CommitAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ExecuteCommandAsync_WhenStockIsEnough_ShouldTakeItAndSetThePaymentDeadline()
+    {
+        // Arrange
+        var stock1 = new WarehouseItem { ProductId = ProductId1, Quantity = Product1Quantity };
+        var stock2 = new WarehouseItem { ProductId = ProductId2, Quantity = 10 };
+        SetUpCart(stock1, stock2);
+        DateTime before = DateTime.UtcNow;
+
+        // Act
+        Result<OrderModel> result = await _handler.ExecuteCommandAsync(
+            new CreateOrderCommand(new ShippingDetailsModel()), CancellationToken.None);
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        Assert.Equal(0, stock1.Quantity);
+        Assert.Equal(10 - Product2Quantity, stock2.Quantity);
+        Assert.InRange(result.Value.PaymentDueAt,
+            before.AddMinutes(PaymentWindowMinutes), DateTime.UtcNow.AddMinutes(PaymentWindowMinutes));
+    }
+
+    [Fact]
+    public async Task ExecuteCommandAsync_WhenAnyPartIsShort_ShouldSaveNothingAndNameEachShortPart()
+    {
+        // Arrange
+        SetUpCart(
+            new WarehouseItem { ProductId = ProductId1, Quantity = 10 },
+            new WarehouseItem { ProductId = ProductId2, Quantity = Product2Quantity - 1 });
+
+        // Act
+        Result<OrderModel> result = await _handler.ExecuteCommandAsync(
+            new CreateOrderCommand(new ShippingDetailsModel()), CancellationToken.None);
+
+        // Assert
+        Assert.True(result.HasError<BadRequestError>());
+        Assert.Equal("Not enough stock for: Motor. Change the cart to continue.", result.Errors[0].Message);
+        await _cartRepository.DidNotReceive().ClearCartAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        await _orderRepository.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+        await _transaction.DidNotReceive().CommitAsync(Arg.Any<CancellationToken>());
+    }
+
+    private void SetUpCart(params WarehouseItem[] stock)
+    {
+        _cartRepository.GetCartByUserIdForUpdateAsync(UserId, Arg.Any<CancellationToken>())
+            .Returns(new Cart
+            {
+                Id = CartId,
+                UserId = UserId,
+                CartItems =
+                [
+                    new CartItem { ProductId = ProductId1, Quantity = Product1Quantity },
+                    new CartItem { ProductId = ProductId2, Quantity = Product2Quantity }
+                ]
+            });
+
+        _warehouseRepository.GetTrackedWarehouseItemsByProductIdsAsync(
+                Arg.Any<ICollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(stock);
+
+        _productRepository.GetProductsByIdsAsync(Arg.Any<ICollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new List<Product>
+            {
+                new() { Id = ProductId1, Name = "Frame", Price = Product1Price },
+                new() { Id = ProductId2, Name = "Motor", Price = Product2Price }
+            });
     }
 }

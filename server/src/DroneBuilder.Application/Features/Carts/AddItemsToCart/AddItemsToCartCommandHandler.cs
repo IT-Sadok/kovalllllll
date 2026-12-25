@@ -32,19 +32,28 @@ public class AddItemsToCartCommandHandler(
         }
 
         Dictionary<Guid, WarehouseItem> stock =
-            (await warehouseRepository.GetTrackedWarehouseItemsByProductIdsAsync(productIds, cancellationToken))
+            (await warehouseRepository.GetAllWarehouseItemsByProductIdsAsync(productIds, cancellationToken))
             .ToDictionary(w => w.ProductId);
 
-        List<string> shortages = command.Items
-            .Where(i => !stock.TryGetValue(i.ProductId, out WarehouseItem? item) || item.Quantity < i.Quantity)
-            .Select(i => products[i.ProductId].Name)
-            .ToList();
+        Cart? cart = await cartRepository.GetCartByUserIdAsync(userContext.UserId, cancellationToken);
+
+        List<string> shortages = [];
+        foreach (BuildItemModel item in command.Items)
+        {
+            int available = stock.GetValueOrDefault(item.ProductId)?.Quantity ?? 0;
+            int quantityInCart = cart?.CartItems.FirstOrDefault(ci => ci.ProductId == item.ProductId)?.Quantity ?? 0;
+
+            if (available < quantityInCart + item.Quantity)
+            {
+                shortages.Add(products[item.ProductId].Name);
+            }
+        }
+
         if (shortages.Count > 0)
         {
             return Result.Fail(new BadRequestError($"Not enough stock for: {string.Join("; ", shortages)}."));
         }
 
-        Cart? cart = await cartRepository.GetCartByUserIdAsync(userContext.UserId, cancellationToken);
         if (cart == null)
         {
             cart = new Cart { UserId = userContext.UserId, CartItems = new List<CartItem>() };
@@ -63,17 +72,13 @@ public class AddItemsToCartCommandHandler(
                     ProductId = item.ProductId,
                     ProductName = product.Name,
                     Quantity = item.Quantity,
-                    ReservedAt = DateTime.UtcNow,
                     Cart = cart
                 }, cancellationToken);
             }
             else
             {
                 existing.Quantity += item.Quantity;
-                existing.ReservedAt = DateTime.UtcNow;
             }
-
-            stock[item.ProductId].Quantity -= item.Quantity;
 
             var @event = new AddedItemToCartEvent(userContext.UserId, item.ProductId, product.Name, item.Quantity);
             await outboxService.StoreEventAsync(@event, queuesConfig.CartQueue.Name, cancellationToken);

@@ -34,13 +34,19 @@ public class AddItemToCartCommandHandler(
             return Result.Fail(new NotFoundError($"Warehouse item for product ID {command.ProductId} not found."));
         }
 
-        Result availabilityResult = WarehouseValidation.EnsureEnoughAvailable(warehouseItem, command.Quantity);
+        Cart? cart = await cartRepository.GetCartByUserIdAsync(userContext.UserId, cancellationToken);
+
+        CartItem? existingCartItem = cart?.CartItems
+            .FirstOrDefault(ci => ci.ProductId == command.ProductId);
+
+        int quantityInCart = existingCartItem?.Quantity ?? 0;
+
+        Result availabilityResult =
+            WarehouseValidation.EnsureEnoughAvailable(warehouseItem, quantityInCart + command.Quantity);
         if (availabilityResult.IsFailed)
         {
             return availabilityResult;
         }
-
-        Cart? cart = await cartRepository.GetCartByUserIdAsync(userContext.UserId, cancellationToken);
 
         if (cart == null)
         {
@@ -52,9 +58,6 @@ public class AddItemToCartCommandHandler(
             await cartRepository.CreateCartAsync(cart, cancellationToken);
         }
 
-        CartItem? existingCartItem = cart.CartItems
-            .FirstOrDefault(ci => ci.ProductId == command.ProductId);
-
         if (existingCartItem == null)
         {
             var newCartItem = new CartItem
@@ -62,7 +65,6 @@ public class AddItemToCartCommandHandler(
                 ProductId = command.ProductId,
                 ProductName = existingProduct.Name,
                 Quantity = command.Quantity,
-                ReservedAt = DateTime.UtcNow,
                 Cart = cart
             };
             await cartRepository.AddCartItemAsync(newCartItem, cancellationToken);
@@ -71,10 +73,7 @@ public class AddItemToCartCommandHandler(
         {
             existingCartItem.Quantity += command.Quantity;
 
-            existingCartItem.ReservedAt = DateTime.UtcNow;
         }
-
-        warehouseItem.Quantity -= command.Quantity;
 
         var @event = new AddedItemToCartEvent(userContext.UserId, command.ProductId, existingProduct.Name,
             command.Quantity);
