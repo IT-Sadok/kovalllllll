@@ -80,6 +80,41 @@ public class CompatiblePartFilterTests
         Assert.Equal([elrs.ProductId], compatible);
     }
 
+    [Theory]
+    [InlineData(true, AntennaPurpose.Video, true)]
+    [InlineData(true, AntennaPurpose.RadioControl, false)]
+    [InlineData(false, AntennaPurpose.Video, false)]
+    public void Filter_WhenKitUsesAnotherVideoSystemThanTheCamera_ShouldKeepItIfItReplacesTheCameraAndFitsTheRest(
+        bool kitsReplaceCamera, AntennaPurpose antennaPurpose, bool expected)
+    {
+        // Arrange
+        BuildPart camera = Part(ProductCategory.Camera, new CameraSpec { VideoSystem = VideoSystem.Analog });
+        BuildPart kit = Part(ProductCategory.VideoTransmitter,
+            new VideoTransmitterSpec { VideoSystem = VideoSystem.DjiO4, MountPatterns = [MountPattern.M20x20], IncludesCamera = true });
+        BuildPart antenna = Part(ProductCategory.Antenna, new AntennaSpec { Connector = RfConnector.Ufl, Purpose = antennaPurpose });
+
+        // Act
+        bool listed = CompatiblePartFilter.Filter([Frame, camera, antenna], [kit], kitsReplaceCamera).Count == 1;
+
+        // Assert
+        Assert.Equal(expected, listed);
+    }
+
+    [Fact]
+    public void Filter_WhenTransmitterHasNoCamera_ShouldStillMatchTheChosenOne()
+    {
+        // Arrange
+        BuildPart camera = Part(ProductCategory.Camera, new CameraSpec { VideoSystem = VideoSystem.Analog });
+        BuildPart transmitter = Part(ProductCategory.VideoTransmitter,
+            new VideoTransmitterSpec { VideoSystem = VideoSystem.HdZero, MountPatterns = [MountPattern.M20x20] });
+
+        // Act
+        IReadOnlyList<Guid> compatible = CompatiblePartFilter.Filter([Frame, camera], [transmitter], kitsReplaceCamera: true);
+
+        // Assert
+        Assert.Empty(compatible);
+    }
+
     [Fact]
     public void Filter_WhenCandidateIsAlreadySelected_ShouldCheckItOnlyOnce()
     {

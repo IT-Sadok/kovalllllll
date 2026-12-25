@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getProducts } from '../../api/products';
 import type { ComponentType, Product } from '../../types';
+import { includesCamera } from '../../utils/componentSpecs';
 import { thumbnailUrl } from '../../utils/images';
 import { formatMoney } from '../../utils/money';
 import { CATEGORY_PLURALS, SLOT_NAMES, inSentence } from '../../utils/specLabel';
@@ -18,11 +19,12 @@ interface PartPickerProps {
   slot: ComponentType | null;
   selectedId?: string;
   otherPartIds: string[];
+  hasCamera: boolean;
   onPick: (product: Product) => void;
   onClose: () => void;
 }
 
-const PartPicker: React.FC<PartPickerProps> = ({ slot, selectedId, otherPartIds, onPick, onClose }) => {
+const PartPicker: React.FC<PartPickerProps> = ({ slot, selectedId, otherPartIds, hasCamera, onPick, onClose }) => {
   const [name, setName] = useState('');
   const [page, setPage] = useState(1);
   const [onlyCompatible, setOnlyCompatible] = useState(true);
@@ -34,6 +36,7 @@ const PartPicker: React.FC<PartPickerProps> = ({ slot, selectedId, otherPartIds,
     queryKey: ['builder-parts', slot, name, page, compatibleWith, matchWith],
     queryFn: () => getProducts({
       category: slot!, name, page, pageSize: PAGE_SIZE, collapseVariants: true, compatibleWith, matchWith,
+      kitsReplaceCamera: slot === 'VideoTransmitter',
       antennaPurpose: slot === 'Antenna' ? 'Video' : undefined,
     }),
     enabled: slot !== null,
@@ -111,6 +114,9 @@ const PartPicker: React.FC<PartPickerProps> = ({ slot, selectedId, otherPartIds,
                 <span className="block text-[13px] text-ink-soft">
                   {[group && `${group.variantCount} variants`, stock === 0 && 'Out of stock'].filter(Boolean).join(', ')}
                 </span>
+                {hasCamera && includesCamera(product.spec) && (
+                  <span className="block text-[13px] font-semibold">Replaces your camera</span>
+                )}
                 <FitBadge product={product} className="mt-1" />
               </span>
               <span className="max-sm:order-last max-sm:col-span-full min-w-0">

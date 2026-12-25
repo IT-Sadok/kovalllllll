@@ -220,6 +220,7 @@ export interface ProductFilters {
   rfConnector?: RfConnector;
   antennaPurpose?: AntennaPurpose;
   compatibleWith?: string[];
+  kitsReplaceCamera?: boolean;
   matchWith?: string[];
   worksWith?: string;
 }
