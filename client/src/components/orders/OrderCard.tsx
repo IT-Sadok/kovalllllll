@@ -100,6 +100,13 @@ const OrderCard: React.FC<{ order: Order }> = ({ order }) => {
             />
           )}
 
+          {order.refundedAt && (
+            <p className="mb-4 text-sm text-ink-soft">
+              <span className="font-semibold text-ink">{formatMoney(order.totalPrice)}</span> was refunded to your payment method
+              on {formatDate(order.refundedAt)}. Banks usually need 5 to 10 business days to show it.
+            </p>
+          )}
+
           <div className="grid md:grid-cols-[minmax(0,1fr)_250px] gap-4 md:gap-8 items-start">
             <ul className="divide-y divide-line">
               {order.orderItems.map((item) => (

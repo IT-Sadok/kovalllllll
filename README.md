@@ -31,7 +31,7 @@ Built with .NET 9 (ASP.NET Core Minimal APIs, EF Core, PostgreSQL, RabbitMQ) and
 - Filters for "needs review" (imported parts whose spec could not be parsed) and by category.
 - Warehouse: stock per product, plus a one-click restock of every empty item.
 - **RaceDayQuads import**: runs in the background and reports how many products were added, updated or flagged for review. Running it again updates existing products instead of duplicating them.
-- Order management with status transitions.
+- Order management with status transitions. Cancelling a paid order refunds the customer through Stripe.
 - **Support** (`/admin/support`): customer conversations with live updates, an unread counter in the menu and a pop-up for new messages. The first admin to reply handles the conversation, and another admin can take it over.
 
 ### Compatibility rules

@@ -58,6 +58,13 @@ public class UpdateOrderStatusCommandHandler(
             {
                 return restockResult;
             }
+
+            // A refund cannot be undone, so it comes after every check that can stop the cancellation.
+            Result refundResult = await paymentGateway.RefundPaymentAsync(order, cancellationToken);
+            if (refundResult.IsFailed)
+            {
+                return refundResult;
+            }
         }
 
         order.Status = command.NewStatus;

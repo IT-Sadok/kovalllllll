@@ -41,6 +41,7 @@ public static class OrderEmails
         $"Order {GetNumber(order)} has been cancelled",
         $"""
          <p>{DescribeCancellation(order, reason)}</p>
+         {RefundNote(order)}
          {ItemList(order)}
          <p><a href="{ordersUrl}">See your orders</a></p>
          """);
@@ -58,6 +59,16 @@ public static class OrderEmails
             _ =>
                 $"The shop cancelled order {number}. If you have questions about the order or its payment, write to us in the support chat on the site."
         };
+    }
+
+    private static string RefundNote(Order order)
+    {
+        if (order.RefundedAt is null)
+        {
+            return string.Empty;
+        }
+
+        return $"<p>We have refunded <strong>{FormatPrice(order.TotalPrice)}</strong> to the payment method you used. Banks usually need 5 to 10 business days to show it.</p>";
     }
 
     private static string ItemList(Order order)

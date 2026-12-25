@@ -69,6 +69,18 @@ public class ResendEmailServiceTests
         Assert.Contains(expected, _http.Html);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SendOrderCancelledAsync_ShouldMentionTheRefundOnlyWhenMoneyWasReturned(bool refunded)
+    {
+        _order.RefundedAt = refunded ? DateTime.UtcNow : null;
+
+        await _service.SendOrderCancelledAsync(Email, _order, OrderCancellationReason.ByShop);
+
+        Assert.Equal(refunded, _http.Html.Contains("We have refunded <strong>$51.98</strong>"));
+    }
+
     [Fact]
     public async Task SendOrderPaidAsync_WhenSentTwice_ShouldUseTheSameIdempotencyKey()
     {
