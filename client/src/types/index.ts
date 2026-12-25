@@ -159,7 +159,7 @@ export type ComponentSpec =
   | { type: 'FlightController'; mountPatterns: MountPattern[]; minCells: number; maxCells: number }
   | { type: 'Esc'; mountPatterns: MountPattern[]; minCells: number; maxCells: number; continuousCurrentA: number | null; batteryConnector: BatteryConnector | null }
   | { type: 'Battery'; cells: number; capacityMah: number; cRating: number | null; connector: BatteryConnector }
-  | { type: 'VideoTransmitter'; videoSystem: VideoSystem; antennaConnector: RfConnector | null; mountPatterns: MountPattern[] }
+  | { type: 'VideoTransmitter'; videoSystem: VideoSystem; antennaConnector: RfConnector | null; mountPatterns: MountPattern[]; includesCamera: boolean }
   | { type: 'Camera'; videoSystem: VideoSystem; widthMm: number | null }
   | { type: 'Receiver'; protocol: RadioProtocol; bands: RadioBand[] }
   | { type: 'Antenna'; connector: RfConnector; purpose: AntennaPurpose | null }

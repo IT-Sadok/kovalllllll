@@ -106,6 +106,20 @@ const AdminProductSpecPage: React.FC = () => {
       );
     }
 
+    if (field.kind === 'included') {
+      return (
+        <select
+          id={fieldId}
+          value={value ? 'yes' : 'no'}
+          onChange={(e) => setField(field.key, e.target.value === 'yes')}
+          className={inputClass}
+        >
+          <option value="no">Not included</option>
+          <option value="yes">Included</option>
+        </select>
+      );
+    }
+
     if (field.kind === 'text') {
       return (
         <input

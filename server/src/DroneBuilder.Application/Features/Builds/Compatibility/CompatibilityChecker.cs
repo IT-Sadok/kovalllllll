@@ -14,6 +14,7 @@ public static class CompatibilityChecker
         new BatteryCellsRule(),
         new VideoSystemRule(),
         new CameraWidthRule(),
+        new IncludedCameraRule(),
         new EscCurrentRule(),
         new BatteryConnectorRule(),
         new AntennaPurposeRule(),

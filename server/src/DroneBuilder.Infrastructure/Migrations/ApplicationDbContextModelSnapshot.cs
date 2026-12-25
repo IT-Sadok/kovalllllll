@@ -1093,6 +1093,9 @@ namespace DroneBuilder.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("RfConnector");
 
+                    b.Property<bool>("IncludesCamera")
+                        .HasColumnType("boolean");
+
                     b.PrimitiveCollection<int[]>("MountPatterns")
                         .IsRequired()
                         .ValueGeneratedOnUpdateSometimes()

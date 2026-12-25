@@ -15,6 +15,7 @@ import { useAuthStore } from '../store/authStore';
 import { otherPartIds, useBuilderStore } from '../store/builderStore';
 import type { ComponentType, Product } from '../types';
 import { buildStatus, buildTotal } from '../utils/buildStatus';
+import { includesCamera } from '../utils/componentSpecs';
 import { formatMoney } from '../utils/money';
 import { SLOT_NAMES, inSentence } from '../utils/specLabel';
 
@@ -63,6 +64,9 @@ const BuilderPage: React.FC = () => {
     if (slot === 'Stack') {
       removePart('FlightController');
       removePart('Esc');
+    }
+    if (includesCamera(product.spec)) {
+      removePart('Camera');
     }
   };
 

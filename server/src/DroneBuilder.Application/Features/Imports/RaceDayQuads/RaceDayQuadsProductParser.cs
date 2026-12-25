@@ -286,9 +286,16 @@ public static partial class RaceDayQuadsProductParser
                     ?? SpecText.ParseRfConnector(c.ValuesContaining("rfconnector"))
                     ?? SpecText.ParseRfConnector(c.ValuesContaining("antenna"))
                     ?? SpecText.ParseRfConnector(c.Product.Title),
-                MountPatterns = BoardMounts(c)
+                MountPatterns = BoardMounts(c),
+                IncludesCamera = DescribesCamera(c)
             };
     }
+
+    // Kits are not always called kits, but only a description with a camera lists its image sensor or field of view.
+    private static bool DescribesCamera(ParseContext c)
+        => c.ValuesContaining("imagesensor").Length > 0
+           || c.ValuesContaining("fov").Length > 0
+           || c.ValuesContaining("fieldofview").Length > 0;
 
     private static CameraSpec? BuildCamera(ParseContext c)
     {

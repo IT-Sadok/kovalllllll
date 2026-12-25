@@ -4,6 +4,7 @@ import { useQueries } from '@tanstack/react-query';
 import { getProducts } from '../../api/products';
 import type { Product, ProductFilters } from '../../types';
 import { thumbnailUrl } from '../../utils/images';
+import { includesCamera } from '../../utils/componentSpecs';
 import { formatMoney } from '../../utils/money';
 import { CATEGORY_PLURALS, inSentence, thisPart } from '../../utils/specLabel';
 import { WORKS_WITH } from '../../utils/worksWith';
@@ -24,7 +25,8 @@ interface RelatedProductsProps {
 
 const RelatedProducts: React.FC<RelatedProductsProps> = ({ product, besideGallery }) => {
   const { spec } = product;
-  const categories = spec ? WORKS_WITH[spec.type] : [product.category];
+  const relatedTypes = spec ? WORKS_WITH[spec.type] : [product.category];
+  const categories = includesCamera(spec) ? relatedTypes.filter((type) => type !== 'Camera') : relatedTypes;
 
   const results = useQueries({
     queries: categories.map((category) => {

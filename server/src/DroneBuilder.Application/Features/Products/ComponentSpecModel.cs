@@ -61,7 +61,8 @@ public record BatterySpecModel(
 public record VideoTransmitterSpecModel(
     VideoSystem VideoSystem,
     RfConnector? AntennaConnector,
-    List<MountPattern> MountPatterns) : ComponentSpecModel;
+    List<MountPattern> MountPatterns,
+    bool IncludesCamera = false) : ComponentSpecModel;
 
 public record CameraSpecModel(
     VideoSystem VideoSystem,
