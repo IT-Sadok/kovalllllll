@@ -2,6 +2,8 @@ using System.Net.Http.Json;
 using System.Text.Json.Serialization;
 using DroneBuilder.Application.Common.Abstractions;
 using DroneBuilder.Application.Common.Errors;
+using DroneBuilder.Domain.Entities;
+using DroneBuilder.Domain.Events.OrderEvents;
 using DroneBuilder.Infrastructure.Options;
 using FluentResults;
 using Microsoft.Extensions.Logging;
@@ -17,6 +19,7 @@ public class ResendEmailService(
     private readonly ResendOptions _options = options.Value;
 
     private string StorefrontUrl => _options.StorefrontUrl.TrimEnd('/');
+    private string OrdersUrl => $"{StorefrontUrl}/orders";
 
     public Task<Result> SendEmailConfirmationAsync(string toEmail, Guid userId, string token,
         CancellationToken cancellationToken = default)
@@ -32,7 +35,7 @@ public class ResendEmailService(
              <p><a href="{confirmationLink}">Confirm my account</a></p>
              """);
 
-        return SendAsync(toEmail, content, cancellationToken);
+        return SendAsync(toEmail, content, null, cancellationToken);
     }
 
     public Task<Result> SendPasswordResetAsync(string toEmail, Guid userId, string token,
@@ -48,10 +51,29 @@ public class ResendEmailService(
              <p>The link works once, for 24 hours. If you did not ask for it, ignore this email: your password stays the same.</p>
              """);
 
-        return SendAsync(toEmail, content, cancellationToken);
+        return SendAsync(toEmail, content, null, cancellationToken);
     }
 
-    private async Task<Result> SendAsync(string toEmail, EmailContent content, CancellationToken cancellationToken)
+    public Task<Result> SendOrderPlacedAsync(string toEmail, Order order,
+        CancellationToken cancellationToken = default)
+        => SendAsync(toEmail, OrderEmails.Placed(order, OrdersUrl), $"order-placed-{order.Id}", cancellationToken);
+
+    public Task<Result> SendOrderPaidAsync(string toEmail, Order order,
+        CancellationToken cancellationToken = default)
+        => SendAsync(toEmail, OrderEmails.Paid(order, OrdersUrl), $"order-paid-{order.Id}", cancellationToken);
+
+    public Task<Result> SendOrderSentAsync(string toEmail, Order order,
+        CancellationToken cancellationToken = default)
+        => SendAsync(toEmail, OrderEmails.Sent(order, OrdersUrl), $"order-sent-{order.Id}", cancellationToken);
+
+    public Task<Result> SendOrderCancelledAsync(string toEmail, Order order, OrderCancellationReason reason,
+        CancellationToken cancellationToken = default)
+        => SendAsync(toEmail, OrderEmails.Cancelled(order, reason, OrdersUrl), $"order-cancelled-{order.Id}",
+            cancellationToken);
+
+    // Order events can be delivered twice. Resend sends only one email per idempotency key.
+    private async Task<Result> SendAsync(string toEmail, EmailContent content, string? idempotencyKey,
+        CancellationToken cancellationToken)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, "emails");
         request.Content = JsonContent.Create(new ResendEmailRequest(
@@ -59,6 +81,11 @@ public class ResendEmailService(
             To: [toEmail],
             Subject: content.Subject,
             Html: content.Html));
+
+        if (idempotencyKey is not null)
+        {
+            request.Headers.Add("Idempotency-Key", idempotencyKey);
+        }
 
         try
         {

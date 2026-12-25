@@ -99,6 +99,38 @@ public class DomainEventRoundTripTests
     }
 
     [Fact]
+    public void OrderPaidEvent_ShouldSurviveRoundTrip()
+    {
+        var orderId = Guid.NewGuid();
+
+        OrderPaidEvent result = RoundTrip(new OrderPaidEvent(orderId));
+
+        Assert.Equal(orderId, result.OrderId);
+    }
+
+    [Fact]
+    public void OrderSentEvent_ShouldSurviveRoundTrip()
+    {
+        var orderId = Guid.NewGuid();
+
+        OrderSentEvent result = RoundTrip(new OrderSentEvent(orderId));
+
+        Assert.Equal(orderId, result.OrderId);
+    }
+
+    [Fact]
+    public void OrderCancelledEvent_ShouldSurviveRoundTrip()
+    {
+        var orderId = Guid.NewGuid();
+
+        OrderCancelledEvent result =
+            RoundTrip(new OrderCancelledEvent(orderId, OrderCancellationReason.PaymentTimeRanOut));
+
+        Assert.Equal(orderId, result.OrderId);
+        Assert.Equal(OrderCancellationReason.PaymentTimeRanOut, result.Reason);
+    }
+
+    [Fact]
     public void PasswordResetRequestedEvent_ShouldSurviveRoundTrip()
     {
         var userId = Guid.NewGuid();

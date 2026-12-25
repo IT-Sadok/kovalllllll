@@ -1,7 +1,9 @@
 using DroneBuilder.Application.Common.Abstractions;
+using DroneBuilder.Application.Common.Options;
 using DroneBuilder.Application.Common.Repositories;
 using DroneBuilder.Application.Features.Orders.ExpireOrder;
 using DroneBuilder.Domain.Entities;
+using DroneBuilder.Domain.Events.OrderEvents;
 using FluentResults;
 using NSubstitute;
 
@@ -15,6 +17,11 @@ public class ExpireOrderCommandHandlerTests
     private readonly IOrderRepository _orderRepository = Substitute.For<IOrderRepository>();
     private readonly IWarehouseRepository _warehouseRepository = Substitute.For<IWarehouseRepository>();
     private readonly IPaymentGateway _paymentGateway = Substitute.For<IPaymentGateway>();
+    private readonly IOutboxEventService _outbox = Substitute.For<IOutboxEventService>();
+    private readonly MessageQueuesConfiguration _queues = new()
+    {
+        OrderQueue = new QueueConfiguration { Name = "order-queue" }
+    };
     private readonly ExpireOrderCommandHandler _handler;
 
     private readonly WarehouseItem _stock = new() { ProductId = Guid.NewGuid(), Quantity = 10 };
@@ -34,7 +41,7 @@ public class ExpireOrderCommandHandlerTests
             .Returns(_stock);
 
         _handler = new ExpireOrderCommandHandler(
-            _orderRepository, _warehouseRepository, _paymentGateway);
+            _orderRepository, _warehouseRepository, _paymentGateway, _outbox, _queues);
     }
 
     [Fact]
@@ -47,6 +54,8 @@ public class ExpireOrderCommandHandlerTests
         Assert.True(result.IsSuccess);
         Assert.Equal(Status.Cancelled, _order.Status);
         Assert.Equal(14, _stock.Quantity);
+        await _outbox.Received(1).StoreEventAsync(Arg.Is<OrderCancelledEvent>(e => e.OrderId == _order.Id && e.Reason == OrderCancellationReason.PaymentTimeRanOut), "order-queue",
+            Arg.Any<CancellationToken>());
         await _orderRepository.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -76,6 +85,8 @@ public class ExpireOrderCommandHandlerTests
 
         // Assert
         Assert.Equal(Status.Paid, _order.Status);
+        await _outbox.Received(1).StoreEventAsync(Arg.Is<OrderPaidEvent>(e => e.OrderId == _order.Id), "order-queue",
+            Arg.Any<CancellationToken>());
         Assert.Equal(10, _stock.Quantity);
         await _orderRepository.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }

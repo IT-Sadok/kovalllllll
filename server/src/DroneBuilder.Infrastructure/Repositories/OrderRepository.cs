@@ -78,6 +78,15 @@ public class OrderRepository(ApplicationDbContext dbContext) : IOrderRepository
             .FirstOrDefaultAsync(o => o.Id == orderId, cancellationToken);
     }
 
+    public async Task<Order?> GetOrderWithCustomerAsync(Guid orderId, CancellationToken cancellationToken = default)
+    {
+        return await dbContext.Orders
+            .AsNoTracking()
+            .Include(o => o.OrderItems)
+            .Include(o => o.User)
+            .FirstOrDefaultAsync(o => o.Id == orderId, cancellationToken);
+    }
+
     public async Task<List<Guid>> GetUnpaidOrderIdsDueBeforeAsync(DateTime moment,
         CancellationToken cancellationToken = default)
     {

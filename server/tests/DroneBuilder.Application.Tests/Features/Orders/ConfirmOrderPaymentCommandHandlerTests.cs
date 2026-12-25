@@ -1,8 +1,10 @@
 using DroneBuilder.Application.Common.Abstractions;
 using DroneBuilder.Application.Common.Errors;
+using DroneBuilder.Application.Common.Options;
 using DroneBuilder.Application.Common.Repositories;
 using DroneBuilder.Application.Features.Orders.ConfirmOrderPayment;
 using DroneBuilder.Domain.Entities;
+using DroneBuilder.Domain.Events.OrderEvents;
 using FluentResults;
 using NSubstitute;
 namespace DroneBuilder.Application.Tests.Features.Orders;
@@ -10,6 +12,11 @@ namespace DroneBuilder.Application.Tests.Features.Orders;
 public class ConfirmOrderPaymentCommandHandlerTests
 {
     private readonly IOrderRepository _orderRepository;
+    private readonly IOutboxEventService _outbox = Substitute.For<IOutboxEventService>();
+    private readonly MessageQueuesConfiguration _queues = new()
+    {
+        OrderQueue = new QueueConfiguration { Name = "order-queue" }
+    };
     private readonly ConfirmOrderPaymentCommandHandler _handler;
 
     private static readonly Guid OrderId = Guid.NewGuid();
@@ -21,7 +28,7 @@ public class ConfirmOrderPaymentCommandHandlerTests
     {
         // Arrange
         _orderRepository = Substitute.For<IOrderRepository>();
-        _handler = new ConfirmOrderPaymentCommandHandler(_orderRepository);
+        _handler = new ConfirmOrderPaymentCommandHandler(_orderRepository, _outbox, _queues);
     }
 
     [Fact]
@@ -37,6 +44,8 @@ public class ConfirmOrderPaymentCommandHandlerTests
         // Assert
         Assert.True(result.IsSuccess);
         Assert.Equal(Status.Paid, order.Status);
+        await _outbox.Received(1).StoreEventAsync(Arg.Is<OrderPaidEvent>(e => e.OrderId == OrderId), "order-queue",
+            Arg.Any<CancellationToken>());
 
         await _orderRepository.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
@@ -54,6 +63,8 @@ public class ConfirmOrderPaymentCommandHandlerTests
         // Assert
         Assert.True(result.IsSuccess);
         Assert.Equal(Status.Paid, order.Status);
+        await _outbox.DidNotReceive().StoreEventAsync(Arg.Any<OrderPaidEvent>(), "order-queue",
+            Arg.Any<CancellationToken>());
     }
 
     [Fact]

@@ -1,9 +1,11 @@
 using DroneBuilder.Application.Common.Abstractions;
 using DroneBuilder.Application.Common.Contexts;
 using DroneBuilder.Application.Common.Errors;
+using DroneBuilder.Application.Common.Options;
 using DroneBuilder.Application.Common.Repositories;
 using DroneBuilder.Application.Features.Orders.CancelOrder;
 using DroneBuilder.Domain.Entities;
+using DroneBuilder.Domain.Events.OrderEvents;
 using FluentResults;
 using NSubstitute;
 namespace DroneBuilder.Application.Tests.Features.Orders;
@@ -13,6 +15,11 @@ public class CancelOrderCommandHandlerTests
     private readonly IOrderRepository _orderRepository;
     private readonly IWarehouseRepository _warehouseRepository;
     private readonly IPaymentGateway _paymentGateway;
+    private readonly IOutboxEventService _outbox = Substitute.For<IOutboxEventService>();
+    private readonly MessageQueuesConfiguration _queues = new()
+    {
+        OrderQueue = new QueueConfiguration { Name = "order-queue" }
+    };
     private readonly CancelOrderCommandHandler _handler;
 
     private static readonly Guid UserId = Guid.NewGuid();
@@ -28,7 +35,8 @@ public class CancelOrderCommandHandlerTests
         IUserContext userContext = Substitute.For<IUserContext>();
         userContext.UserId.Returns(UserId);
 
-        _handler = new CancelOrderCommandHandler(_orderRepository, _warehouseRepository, _paymentGateway, userContext);
+        _handler = new CancelOrderCommandHandler(
+            _orderRepository, _warehouseRepository, _paymentGateway, _outbox, _queues, userContext);
     }
 
     [Fact]
@@ -49,6 +57,8 @@ public class CancelOrderCommandHandlerTests
         Assert.True(result.IsSuccess);
         Assert.Equal(Status.Cancelled, order.Status);
         Assert.Equal(13, warehouseItem.Quantity);
+        await _outbox.Received(1).StoreEventAsync(Arg.Is<OrderCancelledEvent>(e => e.OrderId == OrderId && e.Reason == OrderCancellationReason.ByCustomer), "order-queue",
+            Arg.Any<CancellationToken>());
 
         await _orderRepository.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }

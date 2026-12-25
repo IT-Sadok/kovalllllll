@@ -1,8 +1,10 @@
 using DroneBuilder.Application.Common.Abstractions;
 using DroneBuilder.Application.Common.Errors;
+using DroneBuilder.Application.Common.Options;
 using DroneBuilder.Application.Common.Repositories;
 using DroneBuilder.Application.Features.Orders.UpdateOrderStatus;
 using DroneBuilder.Domain.Entities;
+using DroneBuilder.Domain.Events.OrderEvents;
 using FluentResults;
 using NSubstitute;
 namespace DroneBuilder.Application.Tests.Features.Orders;
@@ -12,6 +14,11 @@ public class UpdateOrderStatusCommandHandlerTests
     private readonly IOrderRepository _orderRepository;
     private readonly IWarehouseRepository _warehouseRepository;
     private readonly IPaymentGateway _paymentGateway;
+    private readonly IOutboxEventService _outbox = Substitute.For<IOutboxEventService>();
+    private readonly MessageQueuesConfiguration _queues = new()
+    {
+        OrderQueue = new QueueConfiguration { Name = "order-queue" }
+    };
     private readonly UpdateOrderStatusCommandHandler _handler;
 
     private static readonly Guid OrderId = Guid.NewGuid();
@@ -22,7 +29,8 @@ public class UpdateOrderStatusCommandHandlerTests
         _orderRepository = Substitute.For<IOrderRepository>();
         _warehouseRepository = Substitute.For<IWarehouseRepository>();
         _paymentGateway = Substitute.For<IPaymentGateway>();
-        _handler = new UpdateOrderStatusCommandHandler(_orderRepository, _warehouseRepository, _paymentGateway);
+        _handler = new UpdateOrderStatusCommandHandler(
+            _orderRepository, _warehouseRepository, _paymentGateway, _outbox, _queues);
     }
 
     [Fact]
@@ -39,7 +47,24 @@ public class UpdateOrderStatusCommandHandlerTests
 
         // Assert
         Assert.Equal(Status.Sent, order.Status);
+        await _outbox.Received(1).StoreEventAsync(Arg.Is<OrderSentEvent>(e => e.OrderId == OrderId), "order-queue",
+            Arg.Any<CancellationToken>());
         await _orderRepository.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ExecuteCommandAsync_WhenShopCancels_ShouldTellTheCustomerWhoCancelled()
+    {
+        // Arrange
+        var order = new Order { Id = OrderId, Status = Status.Paid };
+        _orderRepository.GetOrderByIdAsync(OrderId, Arg.Any<CancellationToken>()).Returns(order);
+
+        // Act
+        await _handler.ExecuteCommandAsync(new UpdateOrderStatusCommand(OrderId, Status.Cancelled), CancellationToken.None);
+
+        // Assert
+        await _outbox.Received(1).StoreEventAsync(Arg.Is<OrderCancelledEvent>(e => e.Reason == OrderCancellationReason.ByShop), "order-queue",
+            Arg.Any<CancellationToken>());
     }
 
     [Fact]
