@@ -4,10 +4,11 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import toast from 'react-hot-toast';
-import { createOrder } from '../api/orders';
+import { createOrder, startOrderPayment } from '../api/orders';
 import { getErrorMessage } from '../api/errors';
 import { useCartStore } from '../store/cartStore';
 import { useQueryClient } from '@tanstack/react-query';
+import type { Order } from '../types';
 import OrderSummary from '../components/checkout/OrderSummary';
 import Input from '../components/ui/Input';
 import Button from '../components/ui/Button';
@@ -36,19 +37,38 @@ const CheckoutPage: React.FC = () => {
     resolver: zodResolver(schema),
   });
 
+  const openPayment = async (order: Order) => {
+    let paymentUrl: string | null = null;
+    try {
+      const session = await startOrderPayment(order.id);
+      paymentUrl = session.url;
+      if (session.isPaid) toast.success('Order paid');
+    } catch {
+      toast.error('Your order is placed, but the payment page did not open. Pay for it from this page.');
+    }
+
+    queryClient.invalidateQueries({ queryKey: ['cart'] });
+    queryClient.invalidateQueries({ queryKey: ['orders'] });
+    setItemCount(0);
+
+    // Replacing the checkout makes the browser's Back button on Stripe return to the order, not to an empty checkout.
+    navigate('/orders', { replace: true });
+    if (paymentUrl) window.location.assign(paymentUrl);
+  };
+
   const onSubmit = async (data: FormData) => {
+    let order: Order;
     try {
       // ShippingDetails has all required fields including addressLine2 as string
       const payload = { ...data, addressLine2: data.addressLine2 ?? '' };
-      await createOrder(payload);
-      queryClient.invalidateQueries({ queryKey: ['cart'] });
-      setItemCount(0);
-      toast.success('Order placed');
-      navigate('/orders');
+      order = await createOrder(payload);
     } catch (error: unknown) {
       toast.error(getErrorMessage(error, 'Failed to place order'));
       queryClient.invalidateQueries({ queryKey: ['cart'] });
+      return;
     }
+
+    await openPayment(order);
   };
 
   return (
@@ -131,9 +151,9 @@ const CheckoutPage: React.FC = () => {
 
         <OrderSummary>
           <Button type="submit" variant="fit" size="lg" fullWidth loading={isSubmitting} id="checkout-submit" className="mt-4 mb-2.5">
-            Place order
+            Continue to payment
           </Button>
-          <p className="text-[13px] text-ink-soft">Placing the order reserves the parts for 30 minutes. In that time you pay by card through Stripe, from your orders page.</p>
+          <p className="text-[13px] text-ink-soft">This places the order and reserves the parts for 30 minutes. You pay by card through Stripe on the next page.</p>
         </OrderSummary>
       </form>
     </div>
