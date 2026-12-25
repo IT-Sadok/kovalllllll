@@ -1,14 +1,29 @@
+using DroneBuilder.Domain.Entities;
+using DroneBuilder.Domain.Entities.Components;
+
 namespace DroneBuilder.Application.Features.Builds.Compatibility;
 
 public static class CompatiblePartFilter
 {
     private static readonly HashSet<string> HidingWarningCodes = ["prop_undersized"];
 
-    public static IReadOnlyList<Guid> Filter(IReadOnlyList<BuildPart> selected, IEnumerable<BuildPart> candidates)
-        => candidates
-            .Where(candidate => Fits(selected, candidate))
-            .Select(candidate => candidate.ProductId)
-            .ToList();
+    public static IReadOnlyList<Guid> Filter(IReadOnlyList<BuildPart> selected, IEnumerable<BuildPart> candidates,
+        bool kitsReplaceCamera = false)
+    {
+        List<BuildPart> selectedWithoutCamera = selected.Where(part => part.Category != ProductCategory.Camera).ToList();
+        var compatible = new List<Guid>();
+
+        foreach (BuildPart candidate in candidates)
+        {
+            bool replacesCamera = kitsReplaceCamera && candidate.Spec is VideoTransmitterSpec { IncludesCamera: true };
+            if (Fits(replacesCamera ? selectedWithoutCamera : selected, candidate))
+            {
+                compatible.Add(candidate.ProductId);
+            }
+        }
+
+        return compatible;
+    }
 
     public static bool Fits(IReadOnlyList<BuildPart> selected, BuildPart candidate)
         => candidate.Spec is not null && !DoesNotFit(selected, candidate);

@@ -21,7 +21,9 @@ public class GetProductsQueryHandler(
         ICollection<Guid>? compatibleIds = null;
         if (query.Filter is { CompatibleWith.Length: > 0, Category: ProductCategory compatibleCategory })
         {
-            compatibleIds = await FindCompatibleAsync(query.Filter.CompatibleWith, compatibleCategory, cancellationToken);
+            bool kitsReplaceCamera = query.Filter.KitsReplaceCamera == true;
+            compatibleIds = await FindCompatibleAsync(query.Filter.CompatibleWith, compatibleCategory, kitsReplaceCamera,
+                cancellationToken);
         }
         else if (query.Filter is { WorksWith: Guid partId, Category: ProductCategory confirmedCategory })
         {
@@ -88,12 +90,13 @@ public class GetProductsQueryHandler(
     }
 
     private async Task<ICollection<Guid>> FindCompatibleAsync(Guid[] selectedIds, ProductCategory category,
-        CancellationToken cancellationToken)
+        bool kitsReplaceCamera, CancellationToken cancellationToken)
     {
         ICollection<Product> selected = await productRepository.GetProductsWithSpecsByIdsAsync(selectedIds, cancellationToken);
         ICollection<Product> candidates = await productRepository.GetCategoryProductsWithSpecsAsync(category, cancellationToken);
 
-        return CompatiblePartFilter.Filter(selected.Select(ToBuildPart).ToList(), candidates.Select(ToBuildPart))
+        return CompatiblePartFilter
+            .Filter(selected.Select(ToBuildPart).ToList(), candidates.Select(ToBuildPart), kitsReplaceCamera)
             .ToList();
     }
 

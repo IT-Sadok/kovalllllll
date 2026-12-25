@@ -225,6 +225,7 @@ const BuilderPage: React.FC = () => {
           slot={pickerSlot}
           selectedId={pickerSlot ? parts[pickerSlot]?.productId : undefined}
           otherPartIds={otherPartIds(parts, pickerSlot)}
+          hasCamera={parts.Camera !== undefined}
           onPick={(product) => pickPart(pickerSlot!, product)}
           onClose={() => setPickerSlot(null)}
         />
