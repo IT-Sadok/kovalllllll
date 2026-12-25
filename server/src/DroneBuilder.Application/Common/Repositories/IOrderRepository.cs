@@ -7,6 +7,7 @@ public interface IOrderRepository
 {
     Task CreateOrderAsync(Order order, CancellationToken cancellationToken = default);
     Task<Order?> GetOrderByIdAsync(Guid orderId, CancellationToken cancellationToken = default);
+    Task<Order?> GetOrderWithCustomerAsync(Guid orderId, CancellationToken cancellationToken = default);
 
     Task<PagedResult<Order>> GetOrdersByUserIdAsync(
         Guid userId,

@@ -1,5 +1,7 @@
 using System.Net;
 using System.Text.Json;
+using DroneBuilder.Domain.Entities;
+using DroneBuilder.Domain.Events.OrderEvents;
 using DroneBuilder.Infrastructure.Options;
 using DroneBuilder.Infrastructure.Services;
 using FluentResults;
@@ -14,6 +16,14 @@ public class ResendEmailServiceTests
 
     private readonly RecordingHandler _http = new();
     private readonly ResendEmailService _service;
+
+    private readonly Order _order = new()
+    {
+        Id = Guid.Parse("1e67414f-f967-41e8-b09a-7a176e1b557d"),
+        TotalPrice = 51.98m,
+        PaymentDueAt = new DateTime(2026, 12, 25, 15, 6, 0, DateTimeKind.Utc),
+        OrderItems = [new OrderItem { ProductName = "Motor <b>2810</b>", Quantity = 2, PriceAtPurchase = 25.99m }]
+    };
 
     public ResendEmailServiceTests()
     {
@@ -38,11 +48,42 @@ public class ResendEmailServiceTests
     }
 
     [Fact]
-    public async Task SendPasswordResetAsync_WhenProviderRefuses_ShouldFail()
+    public async Task SendOrderPlacedAsync_ShouldShowDeadlineItemsAndTotal()
+    {
+        await _service.SendOrderPlacedAsync(Email, _order);
+
+        Assert.Equal("Order 1E67414F is waiting for payment", _http.Subject);
+        Assert.Contains("Dec 25, 15:06 UTC", _http.Html.Replace("<strong>", "").Replace("</strong>", ""));
+        Assert.Contains("Motor &lt;b&gt;2810&lt;/b&gt;, 2 pcs: $51.98", _http.Html);
+        Assert.Contains("https://shop.example.com/orders", _http.Html);
+    }
+
+    [Theory]
+    [InlineData(OrderCancellationReason.ByCustomer, "You cancelled order")]
+    [InlineData(OrderCancellationReason.PaymentTimeRanOut, "not paid in time")]
+    [InlineData(OrderCancellationReason.ByShop, "The shop cancelled order")]
+    public async Task SendOrderCancelledAsync_ShouldExplainTheReason(OrderCancellationReason reason, string expected)
+    {
+        await _service.SendOrderCancelledAsync(Email, _order, reason);
+
+        Assert.Contains(expected, _http.Html);
+    }
+
+    [Fact]
+    public async Task SendOrderPaidAsync_WhenSentTwice_ShouldUseTheSameIdempotencyKey()
+    {
+        await _service.SendOrderPaidAsync(Email, _order);
+        await _service.SendOrderPaidAsync(Email, _order);
+
+        Assert.Equal([$"order-paid-{_order.Id}", $"order-paid-{_order.Id}"], _http.IdempotencyKeys);
+    }
+
+    [Fact]
+    public async Task SendOrderSentAsync_WhenProviderRefuses_ShouldFail()
     {
         _http.StatusCode = HttpStatusCode.TooManyRequests;
 
-        Result result = await _service.SendPasswordResetAsync(Email, Guid.NewGuid(), "abc");
+        Result result = await _service.SendOrderSentAsync(Email, _order);
 
         Assert.True(result.IsFailed);
     }
@@ -50,13 +91,21 @@ public class ResendEmailServiceTests
     private sealed class RecordingHandler : HttpMessageHandler
     {
         public HttpStatusCode StatusCode { get; set; } = HttpStatusCode.OK;
+        public string Subject { get; private set; } = string.Empty;
         public string Html { get; private set; } = string.Empty;
+        public List<string> IdempotencyKeys { get; } = [];
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,
             CancellationToken cancellationToken)
         {
             using JsonDocument body = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(cancellationToken));
+            Subject = body.RootElement.GetProperty("subject").GetString()!;
             Html = body.RootElement.GetProperty("html").GetString()!;
+
+            if (request.Headers.TryGetValues("Idempotency-Key", out IEnumerable<string>? keys))
+            {
+                IdempotencyKeys.AddRange(keys);
+            }
 
             return new HttpResponseMessage(StatusCode);
         }

@@ -1,9 +1,11 @@
 using DroneBuilder.Application.Common.Abstractions;
 using DroneBuilder.Application.Common.Contexts;
 using DroneBuilder.Application.Common.Errors;
+using DroneBuilder.Application.Common.Options;
 using DroneBuilder.Application.Common.Repositories;
 using DroneBuilder.Application.Features.Orders.StartOrderPayment;
 using DroneBuilder.Domain.Entities;
+using DroneBuilder.Domain.Events.OrderEvents;
 using FluentResults;
 using NSubstitute;
 namespace DroneBuilder.Application.Tests.Features.Orders;
@@ -12,6 +14,11 @@ public class StartOrderPaymentCommandHandlerTests
 {
     private readonly IOrderRepository _orderRepository;
     private readonly IPaymentGateway _paymentGateway;
+    private readonly IOutboxEventService _outbox = Substitute.For<IOutboxEventService>();
+    private readonly MessageQueuesConfiguration _queues = new()
+    {
+        OrderQueue = new QueueConfiguration { Name = "order-queue" }
+    };
     private readonly StartOrderPaymentCommandHandler _handler;
 
     private static readonly Guid UserId = Guid.NewGuid();
@@ -28,7 +35,7 @@ public class StartOrderPaymentCommandHandlerTests
         userContext.UserId.Returns(UserId);
 
         _handler = new StartOrderPaymentCommandHandler(
-            _orderRepository, _paymentGateway, userContext);
+            _orderRepository, _paymentGateway, _outbox, _queues, userContext);
     }
 
     [Fact]
@@ -115,6 +122,8 @@ public class StartOrderPaymentCommandHandlerTests
         Assert.True(result.Value.IsPaid);
         Assert.Null(result.Value.Url);
         Assert.Equal(Status.Paid, order.Status);
+        await _outbox.Received(1).StoreEventAsync(Arg.Is<OrderPaidEvent>(e => e.OrderId == OrderId), "order-queue",
+            Arg.Any<CancellationToken>());
 
         await _paymentGateway.DidNotReceive().CreateCheckoutSessionAsync(Arg.Any<Order>(), Arg.Any<CancellationToken>());
     }

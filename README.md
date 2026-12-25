@@ -24,6 +24,7 @@ Built with .NET 9 (ASP.NET Core Minimal APIs, EF Core, PostgreSQL, RabbitMQ) and
   - An unpaid order is cancelled after 30 minutes, and its parts go back to stock.
   - Payment runs through Stripe Checkout.
 - **Accounts**: registration with email confirmation (Resend), password reset by email (it signs the account out everywhere), cookie-based JWT sign-in, and order history.
+- **Order emails**: placed, paid, sent and cancelled, sent through the outbox.
 
 ### For admins
 - Products: create, edit, delist and restore, with a fixed category, manufacturer, weight, free-form attributes, images (Azure Blob Storage) and a typed component spec.
@@ -151,7 +152,7 @@ The client runs on http://localhost:5173 and proxies `/api` to the API.
 | `JWT_ISSUER`, `JWT_AUDIENCE`, `JWT_KEY`, `JWT_EXPIRY_MINUTES` | Token signing for the auth cookie |
 | `AZURE_STORAGE_CONNECTION_STRING`, `AZURE_STORAGE_CONTAINER` | Product image uploads |
 | `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `RESEND_CONFIRMATION_URL` | Emails and the link that confirms an account |
-| `STOREFRONT_URL` | Address of the shop, for the password reset link in emails |
+| `STOREFRONT_URL` | Address of the shop, for password reset and order links in emails |
 | `PAYMENT_PROVIDER` | `Stripe`, or `Fake` for local testing. `Fake` marks orders paid without charging, so never use it in production. |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_CURRENCY`, `STRIPE_SUCCESS_URL`, `STRIPE_CANCEL_URL` | Stripe Checkout |
 | `IDENTITY_ADMIN_EMAIL`, `IDENTITY_ADMIN_PASSWORD`, `IDENTITY_USER_EMAIL`, `IDENTITY_USER_PASSWORD` | Seeded accounts |
