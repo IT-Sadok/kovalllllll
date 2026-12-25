@@ -329,6 +329,24 @@ public class RaceDayQuadsProductParserTests
     }
 
     [Theory]
+    [InlineData("Air Unit (camera module excluded): Approx. 5.1 g<br>Air Unit (camera module included): Approx. 8.2 g*<br>Weight: Approx. 0.75 g", 8.2)]
+    [InlineData("Air Unit (Camera excluded): Approx. 3.61g<br>Air Unit (Camera included): Approx. 6.5g", 6.5)]
+    [InlineData("Air Unit (camera module excluded): Approx. 5.1 g<br>Weight: 9 g", 9)]
+    public void Parse_WhenKitListsItsWeightWithTheCamera_ShouldPreferIt(string lines, double expected)
+    {
+        // Arrange
+        ShopifyProduct product = Product("DJI O4 Air Unit", $"<p>{lines}</p>", []);
+
+        // Act
+        ImportedProduct item = Assert.Single(
+            RaceDayQuadsProductParser.Parse(product, ProductCategory.VideoTransmitter, new RaceDayQuadsCollection("any"), 6, BaseUrl));
+
+        // Assert
+        Assert.Equal((decimal)expected, item.WeightGrams);
+        Assert.DoesNotContain(item.Attributes, a => a.Name == "Weight");
+    }
+
+    [Theory]
     [InlineData("HDZero Eco Camera", "Dimensions: L14mm x W14mm x H13mm", 14)]
     [InlineData("HDZero Lux Camera", "Dimensions: L14mm x W16mm x H14mm", 14)]
     [InlineData("Fat Shark Aura Analog FPV Camera", "Dimensions: 19x19x28mm", 19)]

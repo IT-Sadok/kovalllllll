@@ -40,7 +40,7 @@ public static partial class RaceDayQuadsProductParser
                 SpecText.ExtractKeyValues(product.BodyHtml, variant.Title, variantTitles), collection);
 
             ComponentSpec? spec = BuildSpec(category, context);
-            decimal? weight = SpecText.Grams(context.Value("weight", "netweight"));
+            decimal? weight = Weight(context);
 
             string name = variantName is null ? product.Title : $"{product.Title} - {variantName}";
 
@@ -56,6 +56,15 @@ public static partial class RaceDayQuadsProductParser
                 Spec: spec,
                 ImageUrls: imageUrls);
         }).ToList();
+    }
+
+    // The plain weight line of a kit can belong to only one of its parts, such as the antenna.
+    private static decimal? Weight(ParseContext c)
+    {
+        decimal? listedWeight = SpecText.Grams(c.Value("weight", "netweight"));
+        decimal? weightWithCamera = SpecText.Grams(c.ValuesContaining("cameraincluded"))
+            ?? SpecText.Grams(c.ValuesContaining("cameramoduleincluded"));
+        return weightWithCamera ?? listedWeight;
     }
 
     private static ComponentSpec? BuildSpec(ProductCategory category, ParseContext c) => category switch
