@@ -303,6 +303,7 @@ export interface Order {
   shippingDetails: string; // JSON string — parse via JSON.parse(order.shippingDetails) as ShippingDetails
   createdAt: string;
   paymentDueAt: string;
+  refundedAt?: string | null;
 }
 
 // ─── Warehouse ────────────────────────────────────────────────────────────────

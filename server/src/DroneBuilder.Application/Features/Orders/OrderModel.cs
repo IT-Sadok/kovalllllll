@@ -13,4 +13,5 @@ public class OrderModel
     public string ShippingDetails { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; }
     public DateTime PaymentDueAt { get; set; }
+    public DateTime? RefundedAt { get; set; }
 }

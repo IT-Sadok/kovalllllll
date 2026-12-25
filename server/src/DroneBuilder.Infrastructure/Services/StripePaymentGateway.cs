@@ -19,6 +19,7 @@ public class StripePaymentGateway(
 
     private readonly StripeOptions _options = options.Value;
     private readonly SessionService _sessionService = new(stripeClient);
+    private readonly RefundService _refundService = new(stripeClient);
 
     public async Task<PaymentSession> CreateCheckoutSessionAsync(Order order,
         CancellationToken cancellationToken = default)
@@ -72,6 +73,41 @@ public class StripePaymentGateway(
         logger.LogInformation("Expired Stripe checkout session {SessionId}", sessionId);
     }
 
+    public async Task<Result> RefundAsync(string sessionId, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            Session session = await _sessionService.GetAsync(sessionId, cancellationToken: cancellationToken);
+            var refundOptions = new RefundCreateOptions
+            {
+                PaymentIntent = session.PaymentIntentId,
+                Metadata = session.Metadata
+            };
+
+            Refund refund = await _refundService.CreateAsync(refundOptions, cancellationToken: cancellationToken);
+
+            if (refund.Status is "failed" or "canceled")
+            {
+                logger.LogError("Stripe refund {RefundId} for session {SessionId} ended as {Status}: {Reason}",
+                    refund.Id, sessionId, refund.Status, refund.FailureReason);
+                return Result.Fail(RefundFailed());
+            }
+
+            logger.LogInformation("Refunded Stripe checkout session {SessionId} with refund {RefundId}", sessionId, refund.Id);
+            return Result.Ok();
+        }
+        catch (StripeException ex) when (ex.StripeError?.Code == "charge_already_refunded")
+        {
+            logger.LogWarning("Stripe checkout session {SessionId} was already refunded", sessionId);
+            return Result.Ok();
+        }
+        catch (StripeException ex)
+        {
+            logger.LogError(ex, "Stripe did not refund checkout session {SessionId}", sessionId);
+            return Result.Fail(RefundFailed());
+        }
+    }
+
     public Result<PaymentNotification?> ParseNotification(string payload, string signature)
     {
         Event stripeEvent;
@@ -105,6 +141,9 @@ public class StripePaymentGateway(
             session.PaymentStatus == "paid",
             session.AmountTotal ?? 0));
     }
+
+    private static ConflictError RefundFailed()
+        => new("Stripe did not refund the payment, so the order was not cancelled. Check the payment in Stripe and try again.");
 
     private static PaymentSession ToPaymentSession(Session session)
     {

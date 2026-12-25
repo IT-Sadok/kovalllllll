@@ -12,4 +12,5 @@ public class Order
     public string? PaymentSessionId { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime PaymentDueAt { get; set; }
+    public DateTime? RefundedAt { get; set; }
 }

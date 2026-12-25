@@ -21,7 +21,8 @@ public static class OrderMappingExtensions
             TotalPrice = order.TotalPrice,
             ShippingDetails = order.ShippingDetails,
             CreatedAt = order.CreatedAt,
-            PaymentDueAt = order.PaymentDueAt
+            PaymentDueAt = order.PaymentDueAt,
+            RefundedAt = order.RefundedAt
         };
     }
 

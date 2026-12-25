@@ -11,6 +11,8 @@ public interface IPaymentGateway
 
     Task ExpireCheckoutSessionAsync(string sessionId, CancellationToken cancellationToken = default);
 
+    Task<Result> RefundAsync(string sessionId, CancellationToken cancellationToken = default);
+
     Result<PaymentNotification?> ParseNotification(string payload, string signature);
 }
 

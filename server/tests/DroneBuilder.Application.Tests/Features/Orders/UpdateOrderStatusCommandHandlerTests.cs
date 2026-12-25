@@ -21,6 +21,7 @@ public class UpdateOrderStatusCommandHandlerTests
     };
     private readonly UpdateOrderStatusCommandHandler _handler;
 
+    private const string SessionId = "cs_test_1";
     private static readonly Guid OrderId = Guid.NewGuid();
     private static readonly Guid ProductId = Guid.NewGuid();
 
@@ -156,6 +157,99 @@ public class UpdateOrderStatusCommandHandlerTests
         Assert.Equal(10, warehouseItem.Quantity);
 
         await _orderRepository.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ExecuteCommandAsync_WhenPaidOrderIsCancelled_ShouldRefundThePayment()
+    {
+        // Arrange
+        Order order = PaidOrder(PaymentSessionStatus.Paid);
+        _paymentGateway.RefundAsync(SessionId, Arg.Any<CancellationToken>()).Returns(Result.Ok());
+
+        // Act
+        Result result = await _handler.ExecuteCommandAsync(new UpdateOrderStatusCommand(OrderId, Status.Cancelled),
+            CancellationToken.None);
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        Assert.Equal(Status.Cancelled, order.Status);
+        Assert.NotNull(order.RefundedAt);
+        await _paymentGateway.Received(1).RefundAsync(SessionId, Arg.Any<CancellationToken>());
+        await _orderRepository.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ExecuteCommandAsync_WhenRefundFails_ShouldLeaveTheOrderPaid()
+    {
+        // Arrange
+        Order order = PaidOrder(PaymentSessionStatus.Paid);
+        _paymentGateway.RefundAsync(SessionId, Arg.Any<CancellationToken>())
+            .Returns(Result.Fail(new ConflictError("Not refunded.")));
+
+        // Act
+        Result result = await _handler.ExecuteCommandAsync(new UpdateOrderStatusCommand(OrderId, Status.Cancelled),
+            CancellationToken.None);
+
+        // Assert
+        Assert.True(result.HasError<ConflictError>());
+        Assert.Equal(Status.Paid, order.Status);
+        Assert.Null(order.RefundedAt);
+        await _outbox.DidNotReceiveWithAnyArgs().StoreEventAsync<OrderCancelledEvent>(default!, default!, default);
+        await _orderRepository.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData(PaymentSessionStatus.Open, 1)]
+    [InlineData(PaymentSessionStatus.Expired, 0)]
+    public async Task ExecuteCommandAsync_WhenOrderWasMarkedPaidByHand_ShouldCancelWithoutRefund(
+        PaymentSessionStatus sessionStatus, int expectedClosedSessions)
+    {
+        // Arrange
+        Order order = PaidOrder(sessionStatus);
+
+        // Act
+        Result result = await _handler.ExecuteCommandAsync(new UpdateOrderStatusCommand(OrderId, Status.Cancelled),
+            CancellationToken.None);
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        Assert.Equal(Status.Cancelled, order.Status);
+        Assert.Null(order.RefundedAt);
+        await _paymentGateway.DidNotReceive().RefundAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await _paymentGateway.Received(expectedClosedSessions)
+            .ExpireCheckoutSessionAsync(SessionId, Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData(PaymentSessionStatus.Processing)]
+    [InlineData(null)]
+    public async Task ExecuteCommandAsync_WhenPaymentCannotBeRefundedYet_ShouldLeaveTheOrderPaid(
+        PaymentSessionStatus? sessionStatus)
+    {
+        // Arrange
+        Order order = PaidOrder(sessionStatus);
+
+        // Act
+        Result result = await _handler.ExecuteCommandAsync(new UpdateOrderStatusCommand(OrderId, Status.Cancelled),
+            CancellationToken.None);
+
+        // Assert
+        Assert.True(result.HasError<ConflictError>());
+        Assert.Equal(Status.Paid, order.Status);
+        await _orderRepository.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    private Order PaidOrder(PaymentSessionStatus? sessionStatus)
+    {
+        var order = new Order { Id = OrderId, Status = Status.Paid, PaymentSessionId = SessionId };
+        PaymentSession? session = sessionStatus is null
+            ? null
+            : new PaymentSession(SessionId, null, sessionStatus.Value, 0);
+
+        _orderRepository.GetOrderByIdAsync(OrderId, Arg.Any<CancellationToken>()).Returns(order);
+        _paymentGateway.GetCheckoutSessionAsync(SessionId, Arg.Any<CancellationToken>()).Returns(session);
+
+        return order;
     }
 
     [Fact]

@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { getAdminOrders, updateOrderStatus } from '../../api/orders';
 import { getErrorMessage } from '../../api/errors';
-import { OrderStatusLabel, OrderStatusTransitions, type OrderStatus, type ShippingDetails } from '../../types';
+import { OrderStatusLabel, OrderStatusTransitions, type Order, type OrderStatus, type ShippingDetails } from '../../types';
 import { getShippingValue, parseShippingDetails } from '../../utils/shippingDetails';
 import Skeleton from '../../components/ui/Skeleton';
 import EmptyState from '../../components/ui/EmptyState';
@@ -30,6 +30,15 @@ const AdminOrdersPage: React.FC = () => {
       toast.error(getErrorMessage(error, 'Update failed'));
     },
   });
+
+  const changeStatus = (order: Order, status: OrderStatus) => {
+    const cancelsPaidOrder = order.status === 1 && status === 4;
+    if (cancelsPaidOrder && !window.confirm(`Cancel this order? If it was paid through Stripe, $${order.totalPrice.toFixed(2)} goes back to the customer. You cannot undo this.`)) {
+      return;
+    }
+
+    updateStatusMutation.mutate({ orderId: order.id, status });
+  };
 
   const formatDate = (dateString: string) => {
     return new Intl.DateTimeFormat('en-US', {
@@ -146,6 +155,9 @@ const AdminOrdersPage: React.FC = () => {
                       </span>
                       {OrderStatusLabel[order.status]}
                     </div>
+                    {order.refundedAt && (
+                      <p className="mt-1 text-xs text-slate-400">Refunded {formatDate(order.refundedAt)}</p>
+                    )}
                   </div>
 
                   {/* Actions */}
@@ -173,7 +185,7 @@ const AdminOrdersPage: React.FC = () => {
                           OrderStatusTransitions[order.status].map((status) => (
                             <button
                               key={status}
-                              onClick={() => updateStatusMutation.mutate({ orderId: order.id, status })}
+                              onClick={() => changeStatus(order, status)}
                               disabled={updateStatusMutation.isPending}
                               className="w-full text-left px-4 py-2 rounded-xl text-xs font-bold transition-colors text-slate-400 hover:bg-white/5 hover:text-white cursor-pointer disabled:opacity-50"
                             >

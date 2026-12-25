@@ -278,6 +278,9 @@ namespace DroneBuilder.Infrastructure.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)");
 
+                    b.Property<DateTime?>("RefundedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("ShippingDetails")
                         .IsRequired()
                         .HasColumnType("text");
