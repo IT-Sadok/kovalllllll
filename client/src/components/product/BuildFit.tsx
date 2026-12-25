@@ -1,12 +1,13 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useBuild, type BuildIssue, type LinkState, type StationState } from '../../hooks/useBuild';
-import { BUILD_SLOTS, DEFAULT_QUANTITY, useBuilderStore } from '../../store/builderStore';
+import type { LinkState, StationState } from '../../hooks/useBuild';
+import { useBuildWith } from '../../hooks/useBuildWith';
+import { useBuilderStore } from '../../store/builderStore';
 import type { ComponentType, Product } from '../../types';
 import { comparedValues, issueHeadline } from '../../utils/buildIssues';
 import { BROKEN_ROW_CLASS } from '../../utils/linkClass';
 import { CATEGORY_PLURALS, SLOT_NAMES, inSentence, thisPart } from '../../utils/specLabel';
-import { WORKS_WITH, sharedSpec } from '../../utils/worksWith';
+import { sharedSpec } from '../../utils/worksWith';
 import ComparedValues from '../builder/ComparedValues';
 import StationMark from '../builder/StationMark';
 import Button from '../ui/Button';
@@ -27,20 +28,12 @@ const LINE_CLASS: Record<LinkState, string> = {
 
 const BuildFit: React.FC<{ product: Product; slot: ComponentType }> = ({ product, slot }) => {
   const navigate = useNavigate();
-  const saved = useBuilderStore((state) => state.parts);
-  const inBuild = saved[slot]?.productId === product.id;
-  const quantity = saved[slot]?.quantity ?? DEFAULT_QUANTITY[slot] ?? 1;
-  const build = useBuild({ ...saved, [slot]: { productId: product.id, quantity } });
+  const inBuild = useBuilderStore((state) => state.parts[slot]?.productId === product.id);
+  const { build, issues, problems, otherOf, relatedSlots: related } = useBuildWith(product, slot);
 
-  const involves = (issue: BuildIssue) => issue.slot === slot || issue.otherSlot === slot;
-  const otherOf = (issue: BuildIssue) => (issue.slot === slot ? issue.otherSlot : issue.slot);
-  const issues = build.issues.filter(involves);
-  const problems = issues.filter((issue) => issue.severity === 'Error');
   const warnings = issues.filter((issue) => issue.severity === 'Warning');
   const unchecked = issues.filter((issue) => UNCHECKED_CODES.includes(issue.code));
 
-  const related = BUILD_SLOTS.filter((other) =>
-    other !== slot && saved[other] && (WORKS_WITH[slot].includes(other) || problems.some((issue) => otherOf(issue) === other)));
   if (related.length === 0) return null;
 
   if (build.isError) {
