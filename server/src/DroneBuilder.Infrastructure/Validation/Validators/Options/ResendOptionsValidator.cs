@@ -13,5 +13,9 @@ public class ResendOptionsValidator : AbstractValidator<ResendOptions>
         RuleFor(x => x.ConfirmationUrl).NotEmpty().WithMessage("Resend ConfirmationUrl is required.")
             .Must(url => Uri.TryCreate(url, UriKind.Absolute, out _))
             .WithMessage("Resend ConfirmationUrl must be an absolute URL.");
+
+        RuleFor(x => x.StorefrontUrl).NotEmpty().WithMessage("Resend StorefrontUrl is required.")
+            .Must(url => Uri.TryCreate(url, UriKind.Absolute, out _))
+            .WithMessage("Resend StorefrontUrl must be an absolute URL.");
     }
 }

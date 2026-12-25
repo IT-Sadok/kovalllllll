@@ -29,6 +29,8 @@ public abstract class Program
 
         builder.Services.AddSignalR();
         builder.Services.AddSingleton<ISupportNotifier, SupportNotifier>();
+        builder.Services.AddSingleton<LiveConnections>();
+        builder.Services.AddSingleton<ILiveConnections>(sp => sp.GetRequiredService<LiveConnections>());
 
         bool trustForwardedHeaders = builder.Configuration.GetValue<bool>("ForwardedHeaders:Enabled");
 

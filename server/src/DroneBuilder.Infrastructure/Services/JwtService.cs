@@ -3,6 +3,7 @@ using System.Security.Claims;
 using System.Text;
 using DroneBuilder.Application.Common.Abstractions;
 using DroneBuilder.Application.Common.Errors;
+using DroneBuilder.Application.Common.Repositories;
 using DroneBuilder.Domain.Entities;
 using DroneBuilder.Infrastructure.Options;
 using FluentResults;
@@ -12,9 +13,14 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace DroneBuilder.Infrastructure.Services;
 
-public class JwtService(IOptions<JwtOptions> jwtOptions, UserManager<User> userManager)
+public class JwtService(
+    IOptions<JwtOptions> jwtOptions,
+    UserManager<User> userManager,
+    IUserRepository userRepository)
     : IJwtService
 {
+    private const string SecurityStampClaim = "security_stamp";
+
     private readonly JwtOptions _jwtOptions = jwtOptions.Value;
 
     public async Task<Result<string>> GenerateJwtTokenAsync(string userId)
@@ -32,7 +38,8 @@ public class JwtService(IOptions<JwtOptions> jwtOptions, UserManager<User> userM
             new(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
             new(JwtRegisteredClaimNames.Email, user.Email ?? ""),
-            new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
+            new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+            new(SecurityStampClaim, await userManager.GetSecurityStampAsync(user))
         };
 
         claims.AddRange(roles.Select(role => new Claim(ClaimTypes.Role, role)));
@@ -48,5 +55,20 @@ public class JwtService(IOptions<JwtOptions> jwtOptions, UserManager<User> userM
             signingCredentials: creds);
 
         return Result.Ok(new JwtSecurityTokenHandler().WriteToken(token));
+    }
+
+    // Identity replaces the security stamp when the password changes, which ends every session issued before that.
+    public async Task<bool> IsSessionActiveAsync(ClaimsPrincipal principal,
+        CancellationToken cancellationToken = default)
+    {
+        string? tokenStamp = principal.FindFirstValue(SecurityStampClaim);
+        if (tokenStamp is null || !Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out Guid userId))
+        {
+            return false;
+        }
+
+        string? currentStamp = await userRepository.GetSecurityStampAsync(userId, cancellationToken);
+
+        return tokenStamp == currentStamp;
     }
 }

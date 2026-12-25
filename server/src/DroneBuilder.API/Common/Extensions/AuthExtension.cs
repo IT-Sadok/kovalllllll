@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Text;
 using DroneBuilder.API.Common.Authorization;
+using DroneBuilder.Application.Common.Abstractions;
 using DroneBuilder.Application.Common.Validation.Options;
 using DroneBuilder.Domain.Constants;
 using DroneBuilder.Domain.Entities;
@@ -74,6 +75,17 @@ public static class AuthExtension
                     }
 
                     return Task.CompletedTask;
+                },
+                OnTokenValidated = async context =>
+                {
+                    IJwtService jwtService = context.HttpContext.RequestServices.GetRequiredService<IJwtService>();
+                    bool isActive = await jwtService.IsSessionActiveAsync(
+                        context.Principal!, context.HttpContext.RequestAborted);
+
+                    if (!isActive)
+                    {
+                        context.Fail("The session has ended.");
+                    }
                 }
             };
         });

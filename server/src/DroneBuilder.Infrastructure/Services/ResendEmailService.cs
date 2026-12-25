@@ -16,42 +16,69 @@ public class ResendEmailService(
 {
     private readonly ResendOptions _options = options.Value;
 
-    public async Task<Result> SendEmailConfirmationAsync(string toEmail, Guid userId, string token,
+    private string StorefrontUrl => _options.StorefrontUrl.TrimEnd('/');
+
+    public Task<Result> SendEmailConfirmationAsync(string toEmail, Guid userId, string token,
         CancellationToken cancellationToken = default)
     {
         string confirmationLink =
             $"{_options.ConfirmationUrl}?userId={userId}&token={Uri.EscapeDataString(token)}";
 
-        var request = new ResendEmailRequest(
+        var content = new EmailContent(
+            "Confirm your DroneBuilder account",
+            $"""
+             <p>Welcome to DroneBuilder!</p>
+             <p>Please confirm your account by following this link:</p>
+             <p><a href="{confirmationLink}">Confirm my account</a></p>
+             """);
+
+        return SendAsync(toEmail, content, cancellationToken);
+    }
+
+    public Task<Result> SendPasswordResetAsync(string toEmail, Guid userId, string token,
+        CancellationToken cancellationToken = default)
+    {
+        string resetLink = $"{StorefrontUrl}/reset-password?userId={userId}&token={Uri.EscapeDataString(token)}";
+
+        var content = new EmailContent(
+            "Reset your DroneBuilder password",
+            $"""
+             <p>Someone asked to reset the password for your DroneBuilder account.</p>
+             <p><a href="{resetLink}">Set a new password</a></p>
+             <p>The link works once, for 24 hours. If you did not ask for it, ignore this email: your password stays the same.</p>
+             """);
+
+        return SendAsync(toEmail, content, cancellationToken);
+    }
+
+    private async Task<Result> SendAsync(string toEmail, EmailContent content, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, "emails");
+        request.Content = JsonContent.Create(new ResendEmailRequest(
             From: _options.FromEmail,
             To: [toEmail],
-            Subject: "Confirm your DroneBuilder account",
-            Html: $"""
-                   <p>Welcome to DroneBuilder!</p>
-                   <p>Please confirm your account by following this link:</p>
-                   <p><a href="{confirmationLink}">Confirm my account</a></p>
-                   """);
+            Subject: content.Subject,
+            Html: content.Html));
 
         try
         {
-            HttpResponseMessage response = await httpClient.PostAsJsonAsync("emails", request, cancellationToken);
-
+            using HttpResponseMessage response = await httpClient.SendAsync(request, cancellationToken);
             if (response.IsSuccessStatusCode)
             {
-                logger.LogInformation("Confirmation email sent to {Email}.", toEmail);
+                logger.LogInformation("Email \"{Subject}\" sent to {Email}.", content.Subject, toEmail);
                 return Result.Ok();
             }
 
             string body = await response.Content.ReadAsStringAsync(cancellationToken);
-            logger.LogError("Resend rejected the confirmation email for {Email}. Status: {Status}. Body: {Body}",
-                toEmail, (int)response.StatusCode, body);
+            logger.LogError("Resend rejected the email \"{Subject}\" for {Email}. Status: {Status}. Body: {Body}",
+                content.Subject, toEmail, (int)response.StatusCode, body);
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Error sending confirmation email to {Email}.", toEmail);
+            logger.LogError(ex, "Error sending the email \"{Subject}\" to {Email}.", content.Subject, toEmail);
         }
 
-        return Result.Fail(new BadRequestError("Could not send the confirmation email. Please try again later."));
+        return Result.Fail(new BadRequestError("Could not send the email. Please try again later."));
     }
 
     private sealed record ResendEmailRequest(

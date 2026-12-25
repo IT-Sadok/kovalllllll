@@ -11,6 +11,8 @@ public abstract class ApiRoutes
         public const string SignIn = BaseRoute + "/sign-in";
         public const string ConfirmEmail = BaseRoute + "/confirm-email";
         public const string ResendConfirmation = BaseRoute + "/resend-confirmation";
+        public const string ForgotPassword = BaseRoute + "/forgot-password";
+        public const string ResetPassword = BaseRoute + "/reset-password";
         public const string SignOut = BaseRoute + "/sign-out";
         public const string Me = BaseRoute + "/me";
     }

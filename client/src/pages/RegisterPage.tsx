@@ -11,16 +11,11 @@ import PasswordToggle from '../components/auth/PasswordToggle';
 import { SignUpSteps, SignUpStepsRow } from '../components/auth/SignUpSteps';
 import Input from '../components/ui/Input';
 import Button from '../components/ui/Button';
+import { PASSWORD_HINT, passwordSchema } from '../utils/password';
 
 const schema = z.object({
   email: z.string().email('Invalid email address'),
-  password: z
-    .string()
-    .min(6, 'Password must be at least 6 characters')
-    .regex(/[a-z]/, 'Password must contain a lowercase letter')
-    .regex(/[A-Z]/, 'Password must contain an uppercase letter')
-    .regex(/\d/, 'Password must contain a digit')
-    .regex(/[^a-zA-Z0-9]/, 'Password must contain a special character'),
+  password: passwordSchema,
   confirm: z.string(),
 }).refine((d) => d.password === d.confirm, {
   path: ['confirm'],
@@ -71,7 +66,7 @@ const RegisterPage: React.FC = () => {
           className="h-11"
           {...register('password')}
           error={errors.password?.message}
-          hint="At least 6 characters, with an uppercase and a lowercase letter, a digit and a special character."
+          hint={PASSWORD_HINT}
           rightIcon={<PasswordToggle shown={showPass} onToggle={() => setShowPass(!showPass)} />}
         />
         <Input

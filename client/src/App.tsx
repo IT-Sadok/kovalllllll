@@ -14,6 +14,8 @@ import HomePage from './pages/HomePage';
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const RegisterPage = lazy(() => import('./pages/RegisterPage'));
 const ConfirmEmailPage = lazy(() => import('./pages/ConfirmEmailPage'));
+const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'));
+const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'));
 const ProductPage = lazy(() => import('./pages/ProductPage'));
 const BuilderPage = lazy(() => import('./pages/BuilderPage'));
 const MyBuildsPage = lazy(() => import('./pages/MyBuildsPage'));
@@ -78,6 +80,8 @@ function App() {
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
               <Route path="/confirm-email" element={<ConfirmEmailPage />} />
+              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+              <Route path="/reset-password" element={<ResetPasswordPage />} />
               <Route path="/products/:id" element={<ProductPage />} />
               <Route path="/builder" element={<BuilderPage />} />
 
