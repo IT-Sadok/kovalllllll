@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { getProduct } from '../api/products';
 import { useAddToBuild } from '../hooks/useAddToBuild';
 import { useAddToCart } from '../hooks/useAddToCart';
+import { useBuildWith } from '../hooks/useBuildWith';
 import { useAuthStore } from '../store/authStore';
 import CategoryTabs from '../components/catalog/CategoryTabs';
 import BuildFit from '../components/product/BuildFit';
@@ -48,6 +49,8 @@ const ProductPage: React.FC = () => {
   }, [shownKey]);
 
   const { buildSlot, slotPart, inBuild, addToBuild } = useAddToBuild(product);
+  const { relatedSlots } = useBuildWith(product, buildSlot);
+  const showsBuildFit = relatedSlots.length > 0;
 
   const tabs = <CategoryTabs value={product?.category ?? ''} onChange={(category) => navigate(category ? `/?category=${category}` : '/')} />;
 
@@ -120,7 +123,7 @@ const ProductPage: React.FC = () => {
     <>
       {tabs}
       <div className={PAGE}>
-        <div className="grid gap-x-14 gap-y-4 lg:grid-cols-[minmax(0,540px)_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
+        <div className={`grid gap-x-14 gap-y-4 lg:grid-cols-[minmax(0,540px)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] ${showsBuildFit ? '' : 'xl:grid-rows-[auto_auto_1fr]'}`}>
           <div className="min-w-0 lg:col-start-2">
             <h1 className="label-heading text-[23px] sm:text-[32px] text-balance wrap-anywhere">{title.replaceAll('/', '/\u200B')}</h1>
             {product.averageRating != null && (
@@ -132,7 +135,7 @@ const ProductPage: React.FC = () => {
             )}
           </div>
 
-          <div className="min-w-0 lg:col-start-1 lg:row-start-1 lg:row-span-2">
+          <div className={`min-w-0 lg:col-start-1 lg:row-start-1 lg:row-span-2 ${showsBuildFit ? '' : 'xl:row-end-4'}`}>
             <ProductGallery key={productKey} product={product} />
           </div>
 
@@ -226,11 +229,11 @@ const ProductPage: React.FC = () => {
 
             {buildSlot && <BuildFit product={product} slot={buildSlot} />}
           </div>
+
+          <RelatedProducts key={product.id} product={product} besideGallery={!showsBuildFit} />
         </div>
 
         <div className="mt-10 lg:mt-14 space-y-10 lg:space-y-14">
-          <RelatedProducts key={product.id} product={product} />
-
           {rows.length > 0 && (
             <section id="product-specs">
               <h2 className="label-heading text-[21px] sm:text-2xl">Specifications</h2>
