@@ -491,7 +491,7 @@ const AdminProductsPage: React.FC = () => {
           Are you sure you want to delist <strong className="text-white">{deleteTarget?.name}</strong>?
         </p>
         <p className="text-sm text-slate-500 mb-6">
-          It disappears from the catalogue and from every cart; items reserved in carts go back to stock.
+          It disappears from the catalogue and from every cart.
           Past orders keep it, and its stock count is kept so you can restore it later from Delisted.
         </p>
         <div className="flex gap-3">

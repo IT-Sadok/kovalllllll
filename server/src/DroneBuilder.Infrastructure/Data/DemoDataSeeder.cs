@@ -121,7 +121,8 @@ public static class DemoDataSeeder
             ShippingDetails = ShippingDetails,
             OrderItems = items,
             TotalPrice = items.Sum(i => i.PriceAtPurchase * i.Quantity),
-            CreatedAt = orderedAt
+            CreatedAt = orderedAt,
+            PaymentDueAt = orderedAt
         };
     }
 

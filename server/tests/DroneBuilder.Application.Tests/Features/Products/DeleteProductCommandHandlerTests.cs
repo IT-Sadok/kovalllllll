@@ -11,7 +11,6 @@ public class DeleteProductCommandHandlerTests
 {
     private readonly IProductRepository _productRepository;
     private readonly ICartRepository _cartRepository;
-    private readonly IWarehouseRepository _warehouseRepository;
     private readonly DeleteProductCommandHandler _handler;
 
     private static readonly Guid ProductId = Guid.NewGuid();
@@ -22,12 +21,10 @@ public class DeleteProductCommandHandlerTests
         // Arrange
         _productRepository = Substitute.For<IProductRepository>();
         _cartRepository = Substitute.For<ICartRepository>();
-        _warehouseRepository = Substitute.For<IWarehouseRepository>();
 
         _handler = new DeleteProductCommandHandler(
             _productRepository,
-            _cartRepository,
-            _warehouseRepository);
+            _cartRepository);
     }
 
     [Fact]
@@ -76,62 +73,6 @@ public class DeleteProductCommandHandlerTests
         await _cartRepository.Received(1).RemoveCartItemsByProductIdAsync(
             Arg.Is<Guid>(id => id == ProductId),
             Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
-    public async Task ExecuteCommandAsync_WhenProductHasWarehouseItem_ShouldKeepItAndRestockCartReservations()
-    {
-        // Arrange
-        var command = new DeleteProductCommand(ProductId);
-
-        var warehouseItem = new WarehouseItem { ProductId = ProductId, Quantity = 5 };
-
-        _productRepository.GetProductByIdAsync(
-                Arg.Is<Guid>(id => id == ProductId),
-                Arg.Any<CancellationToken>())
-            .Returns(new Product { Id = ProductId, Name = ProductName });
-
-        _cartRepository.RemoveCartItemsByProductIdAsync(
-                Arg.Is<Guid>(id => id == ProductId),
-                Arg.Any<CancellationToken>())
-            .Returns(3);
-
-        _warehouseRepository.GetWarehouseItemByProductIdAsync(
-                Arg.Is<Guid>(id => id == ProductId),
-                Arg.Any<CancellationToken>())
-            .Returns(warehouseItem);
-
-        // Act
-        Result result = await _handler.ExecuteCommandAsync(command, CancellationToken.None);
-
-        // Assert
-        Assert.True(result.IsSuccess);
-        Assert.Equal(8, warehouseItem.Quantity);
-    }
-
-    [Fact]
-    public async Task ExecuteCommandAsync_WhenProductHasNoWarehouseItem_ShouldStillSucceed()
-    {
-        // Arrange
-        var command = new DeleteProductCommand(ProductId);
-
-        _productRepository.GetProductByIdAsync(
-                Arg.Is<Guid>(id => id == ProductId),
-                Arg.Any<CancellationToken>())
-            .Returns(new Product { Id = ProductId, Name = ProductName });
-
-        _warehouseRepository.GetWarehouseItemByProductIdAsync(
-                Arg.Is<Guid>(id => id == ProductId),
-                Arg.Any<CancellationToken>())
-            .Returns((WarehouseItem)null!);
-
-        // Act
-        Result result = await _handler.ExecuteCommandAsync(command, CancellationToken.None);
-
-        // Assert
-        Assert.True(result.IsSuccess);
-
-        await _productRepository.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]

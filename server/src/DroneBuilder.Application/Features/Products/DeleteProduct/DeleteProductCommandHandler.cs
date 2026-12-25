@@ -8,8 +8,7 @@ namespace DroneBuilder.Application.Features.Products.DeleteProduct;
 
 public class DeleteProductCommandHandler(
     IProductRepository productRepository,
-    ICartRepository cartRepository,
-    IWarehouseRepository warehouseRepository)
+    ICartRepository cartRepository)
     : ICommandHandler<DeleteProductCommand>
 {
     public async Task<Result> ExecuteCommandAsync(DeleteProductCommand command, CancellationToken cancellationToken)
@@ -22,16 +21,7 @@ public class DeleteProductCommandHandler(
 
         existingProduct.IsDeleted = true;
 
-        int releasedQuantity =
-            await cartRepository.RemoveCartItemsByProductIdAsync(command.ProductId, cancellationToken);
-
-        WarehouseItem? warehouseItem =
-            await warehouseRepository.GetWarehouseItemByProductIdAsync(command.ProductId, cancellationToken);
-
-        if (warehouseItem is not null)
-        {
-            warehouseItem.Quantity += releasedQuantity;
-        }
+        await cartRepository.RemoveCartItemsByProductIdAsync(command.ProductId, cancellationToken);
 
         await productRepository.SaveChangesAsync(cancellationToken);
 

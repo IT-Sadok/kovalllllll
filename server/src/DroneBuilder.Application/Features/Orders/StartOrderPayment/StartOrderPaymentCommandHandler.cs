@@ -42,6 +42,12 @@ public class StartOrderPaymentCommandHandler(
             return Result.Fail<PaymentSessionModel>(new BadRequestError("A payment for this order is still being processed."));
         }
 
+        if (session?.Status != PaymentSessionStatus.Paid && order.PaymentDueAt <= DateTime.UtcNow)
+        {
+            return Result.Fail<PaymentSessionModel>(new BadRequestError(
+                "The time to pay for this order has run out. Place a new order to buy these parts."));
+        }
+
         if (session is null || session.Status == PaymentSessionStatus.Expired)
         {
             session = await paymentGateway.CreateCheckoutSessionAsync(order, cancellationToken);

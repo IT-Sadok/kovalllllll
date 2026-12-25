@@ -4,7 +4,6 @@ using DroneBuilder.Application.Common.Errors;
 using DroneBuilder.Application.Common.Mediator.Interfaces;
 using DroneBuilder.Application.Common.Options;
 using DroneBuilder.Application.Common.Repositories;
-using DroneBuilder.Application.Features.Warehouses;
 using DroneBuilder.Domain.Entities;
 using DroneBuilder.Domain.Events.CartEvents;
 using FluentResults;
@@ -12,7 +11,6 @@ namespace DroneBuilder.Application.Features.Carts.ClearCart;
 
 public class ClearCartCommandHandler(
     ICartRepository cartRepository,
-    IWarehouseRepository warehouseRepository,
     IOutboxEventService outboxService,
     MessageQueuesConfiguration queuesConfig,
     IUserContext userContext)
@@ -25,32 +23,6 @@ public class ClearCartCommandHandler(
         if (cart == null)
         {
             return Result.Fail(new NotFoundError($"Cart for user ID {userContext.UserId} not found."));
-        }
-
-        foreach (CartItem cartItem in cart.CartItems)
-        {
-            WarehouseItem? warehouseItem =
-                await warehouseRepository.GetWarehouseItemByProductIdAsync(cartItem.ProductId, cancellationToken);
-
-            if (warehouseItem == null)
-            {
-                return Result.Fail(new NotFoundError(
-                    $"Warehouse item for product {cartItem.ProductId} not found while clearing cart."));
-            }
-
-            Result validationResult = WarehouseValidation.ValidateState(warehouseItem);
-            if (validationResult.IsFailed)
-            {
-                return validationResult;
-            }
-
-            warehouseItem.Quantity += cartItem.Quantity;
-
-            validationResult = WarehouseValidation.ValidateState(warehouseItem);
-            if (validationResult.IsFailed)
-            {
-                return validationResult;
-            }
         }
 
         await cartRepository.ClearCartAsync(cart.Id, cancellationToken);

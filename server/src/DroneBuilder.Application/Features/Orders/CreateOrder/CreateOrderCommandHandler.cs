@@ -18,6 +18,7 @@ public class CreateOrderCommandHandler(
     IOutboxEventService outboxService,
     IUnitOfWork unitOfWork,
     MessageQueuesConfiguration queuesConfig,
+    OrderReservationOptions reservationOptions,
     IUserContext userContext) : ICommandHandler<CreateOrderCommand, OrderModel>
 {
     public async Task<Result<OrderModel>> ExecuteCommandAsync(CreateOrderCommand command, CancellationToken cancellationToken)
@@ -33,14 +34,13 @@ public class CreateOrderCommandHandler(
 
         var productIds = cart.CartItems.Select(ci => ci.ProductId).ToList();
 
-        ICollection<WarehouseItem> warehouseItems = await warehouseRepository
-            .GetAllWarehouseItemsByProductIdsAsync(productIds, cancellationToken);
-
-        var stockedProductIds = warehouseItems.Select(wi => wi.ProductId).ToHashSet();
+        Dictionary<Guid, WarehouseItem> warehouseItems = (await warehouseRepository
+                .GetTrackedWarehouseItemsByProductIdsAsync(productIds, cancellationToken))
+            .ToDictionary(wi => wi.ProductId);
 
         foreach (CartItem item in cart.CartItems)
         {
-            if (!stockedProductIds.Contains(item.ProductId))
+            if (!warehouseItems.ContainsKey(item.ProductId))
             {
                 return Result.Fail<OrderModel>(new NotFoundError($"Product {item.ProductId} not found in warehouse."));
             }
@@ -54,6 +54,27 @@ public class CreateOrderCommandHandler(
         {
             return Result.Fail<OrderModel>(new BadRequestError(
                 $"Product {unavailableItem.ProductName} is no longer available. Remove it from the cart to continue."));
+        }
+
+        List<string> shortages = [];
+        foreach (CartItem item in cart.CartItems)
+        {
+            WarehouseItem warehouseItem = warehouseItems[item.ProductId];
+
+            if (warehouseItem.Quantity < item.Quantity)
+            {
+                shortages.Add(products[item.ProductId].Name);
+            }
+            else
+            {
+                warehouseItem.Quantity -= item.Quantity;
+            }
+        }
+
+        if (shortages.Count > 0)
+        {
+            return Result.Fail<OrderModel>(new BadRequestError(
+                $"Not enough stock for: {string.Join("; ", shortages)}. Change the cart to continue."));
         }
 
         var orderItems = cart.CartItems.Select(ci =>
@@ -77,7 +98,8 @@ public class CreateOrderCommandHandler(
                 PropertyNamingPolicy = JsonNamingPolicy.CamelCase
             }),
             OrderItems = orderItems,
-            TotalPrice = orderItems.Sum(i => i.PriceAtPurchase * i.Quantity)
+            TotalPrice = orderItems.Sum(i => i.PriceAtPurchase * i.Quantity),
+            PaymentDueAt = DateTime.UtcNow.AddMinutes(reservationOptions.TimeToLiveMinutes)
         };
 
         await orderRepository.CreateOrderAsync(order, cancellationToken);

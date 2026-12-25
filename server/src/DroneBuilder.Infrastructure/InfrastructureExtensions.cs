@@ -48,11 +48,11 @@ public static class InfrastructureExtensions
             .ValidateOnStart();
         services.AddSingleton(sp => sp.GetRequiredService<IOptions<RabbitMqConfiguration>>().Value);
 
-        services.AddOptions<CartReservationOptions>()
-            .Bind(configuration.GetSection("CartReservation"))
+        services.AddOptions<OrderReservationOptions>()
+            .Bind(configuration.GetSection("OrderReservation"))
             .ValidateFluentValidation()
             .ValidateOnStart();
-        services.AddSingleton(sp => sp.GetRequiredService<IOptions<CartReservationOptions>>().Value);
+        services.AddSingleton(sp => sp.GetRequiredService<IOptions<OrderReservationOptions>>().Value);
 
         services.AddOptions<MessageQueuesConfiguration>()
             .Bind(configuration.GetSection("MessageQueues"))
@@ -102,7 +102,7 @@ public static class InfrastructureExtensions
 
         services.AddHostedService<OutboxProcessorHostedService>();
         services.AddHostedService<EventConsumerHostedService>();
-        services.AddHostedService<ExpiredCartReservationsHostedService>();
+        services.AddHostedService<ExpiredOrdersHostedService>();
 
         services.AddSingleton<ImportQueue>();
         services.AddSingleton<IImportQueue>(sp => sp.GetRequiredService<ImportQueue>());

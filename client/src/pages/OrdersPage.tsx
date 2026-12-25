@@ -12,6 +12,7 @@ import Skeleton from '../components/ui/Skeleton';
 
 const PAGE_SIZE = 10;
 const PAYMENT_CONFIRMATION_WINDOW_MS = 30_000;
+const UNPAID_REFRESH_MS = 30_000;
 
 const OrdersPage: React.FC = () => {
   const [page, setPage] = useState(1);
@@ -26,7 +27,7 @@ const OrdersPage: React.FC = () => {
     if (paymentReturn === 'success') {
       toast.success('Payment received. Your order will be marked as paid in a moment.', { id: 'payment-return' });
     } else if (paymentReturn === 'cancelled') {
-      toast('Payment cancelled. You can pay later from this page.', { id: 'payment-return' });
+      toast('Payment cancelled. You can still pay from this page until the deadline.', { id: 'payment-return' });
     }
 
     setSearchParams({}, { replace: true });
@@ -37,7 +38,8 @@ const OrdersPage: React.FC = () => {
     queryFn: () => getOrders(page, PAGE_SIZE),
     refetchInterval: (query) => {
       const hasUnpaid = query.state.data?.items.some((order) => order.status === 0) ?? false;
-      return hasUnpaid && Date.now() < awaitingPaymentUntil ? 3000 : false;
+      if (!hasUnpaid) return false;
+      return Date.now() < awaitingPaymentUntil ? 3000 : UNPAID_REFRESH_MS;
     },
   });
 

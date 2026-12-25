@@ -114,16 +114,11 @@ namespace DroneBuilder.Infrastructure.Migrations
                     b.Property<int>("Quantity")
                         .HasColumnType("integer");
 
-                    b.Property<DateTime>("ReservedAt")
-                        .HasColumnType("timestamp with time zone");
-
                     b.HasKey("Id");
 
                     b.HasIndex("CartId");
 
                     b.HasIndex("ProductId");
-
-                    b.HasIndex("ReservedAt");
 
                     b.ToTable("CartItems");
                 });
@@ -274,6 +269,9 @@ namespace DroneBuilder.Infrastructure.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("PaymentDueAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("PaymentSessionId")
