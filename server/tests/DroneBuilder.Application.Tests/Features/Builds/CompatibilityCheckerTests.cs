@@ -376,6 +376,41 @@ public class CompatibilityCheckerTests
         Assert.Equal("Camera is DJI O4, but VideoTransmitter is Analog.", issue.Message);
     }
 
+    private static BuildPart KitWithCamera() => Vtx(new VideoTransmitterSpec
+    {
+        VideoSystem = VideoSystem.Analog,
+        AntennaConnector = RfConnector.Ufl,
+        MountPatterns = [MountPattern.M20x20],
+        IncludesCamera = true
+    });
+
+    [Fact]
+    public void Check_WhenVtxIncludesCameraAndAnotherIsChosen_ShouldWarnThatItIsNotNeeded()
+    {
+        // Act
+        IReadOnlyList<CompatibilityIssue> issues = Check(Replace(ProductCategory.VideoTransmitter, KitWithCamera()));
+
+        // Assert
+        CompatibilityIssue issue = Assert.Single(issues, i => i.Code == "camera_duplicates_kit");
+        Assert.Equal(IssueSeverity.Warning, issue.Severity);
+        Assert.Equal("VideoTransmitter already includes a camera, so a separate one is not needed.", issue.Message);
+    }
+
+    [Fact]
+    public void Check_WhenVtxIncludesCameraAndNoOtherIsChosen_ShouldOnlyNoteItsUnknownSize()
+    {
+        // Arrange
+        IEnumerable<BuildPart> build = Replace(ProductCategory.VideoTransmitter, KitWithCamera())
+            .Where(p => p.Category != ProductCategory.Camera);
+
+        // Act
+        IReadOnlyList<CompatibilityIssue> issues = Check(build);
+
+        // Assert
+        Assert.DoesNotContain(issues, i => i.Severity != IssueSeverity.Info);
+        Assert.Contains(issues, i => i.Code == "included_camera_size_unknown");
+    }
+
     [Fact]
     public void Check_WhenEscHasNoHeadroom_ShouldWarn()
     {

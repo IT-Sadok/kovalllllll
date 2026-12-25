@@ -18,7 +18,7 @@ const UNCHECKED_CODES = [
   'missing_spec', 'motor_mount_unknown', 'prop_hub_unknown', 'radio_protocol_unknown', 'radio_band_unknown',
   'antenna_purpose_unknown', 'antenna_connector_unknown',
 ];
-const DOUBTFUL_CODES = ['prop_undersized', 'antenna_connector'];
+const DOUBTFUL_CODES = ['prop_undersized', 'antenna_connector', 'camera_duplicates_kit'];
 
 const LINE_CLASS: Record<LinkState, string> = {
   open: 'bg-line',

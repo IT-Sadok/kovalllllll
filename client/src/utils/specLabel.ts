@@ -143,7 +143,7 @@ export const specLabel = (spec: ComponentSpec): SpecLabelData => {
     case 'VideoTransmitter':
       return {
         main: { field: 'videoSystem', text: optionLabel(spec.videoSystem) },
-        caption: 'video system',
+        caption: spec.includesCamera ? 'with camera' : 'video system',
         details: [
           ...(spec.antennaConnector ? [{ field: 'antennaConnector', text: optionLabel(spec.antennaConnector) }] : []),
           ...boardMounts(spec.mountPatterns),

@@ -13,7 +13,8 @@ public static class ComponentSpecMappingExtensions
         FlightControllerSpec s => new FlightControllerSpecModel(s.MountPatterns, s.MinCells, s.MaxCells),
         EscSpec s => new EscSpecModel(s.MountPatterns, s.MinCells, s.MaxCells, s.ContinuousCurrentA, s.BatteryConnector),
         BatterySpec s => new BatterySpecModel(s.Cells, s.CapacityMah, s.CRating, s.Connector),
-        VideoTransmitterSpec s => new VideoTransmitterSpecModel(s.VideoSystem, s.AntennaConnector, s.MountPatterns),
+        VideoTransmitterSpec s => new VideoTransmitterSpecModel(s.VideoSystem, s.AntennaConnector, s.MountPatterns,
+            s.IncludesCamera),
         CameraSpec s => new CameraSpecModel(s.VideoSystem, s.WidthMm),
         ReceiverSpec s => new ReceiverSpecModel(s.Protocol, s.Bands),
         RadioSpec s => new RadioSpecModel(s.Protocol, s.Bands),
@@ -77,7 +78,8 @@ public static class ComponentSpecMappingExtensions
             {
                 VideoSystem = m.VideoSystem,
                 AntennaConnector = m.AntennaConnector,
-                MountPatterns = m.MountPatterns
+                MountPatterns = m.MountPatterns,
+                IncludesCamera = m.IncludesCamera
             },
             CameraSpecModel m => new CameraSpec
             {

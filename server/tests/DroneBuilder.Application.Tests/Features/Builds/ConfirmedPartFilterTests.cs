@@ -43,6 +43,23 @@ public class ConfirmedPartFilterTests
         });
 
     [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void Filter_WhenVtxIncludesCamera_ShouldNotListOtherCameras(bool includesCamera, bool expected)
+    {
+        // Arrange
+        BuildPart vtx = Part(ProductCategory.VideoTransmitter,
+            new VideoTransmitterSpec { VideoSystem = VideoSystem.DjiO4, IncludesCamera = includesCamera });
+        BuildPart camera = Part(ProductCategory.Camera, new CameraSpec { VideoSystem = VideoSystem.DjiO4 });
+
+        // Act
+        bool listed = ConfirmedPartFilter.Filter(vtx, [camera]).Count == 1;
+
+        // Assert
+        Assert.Equal(expected, listed);
+    }
+
+    [Theory]
     [InlineData(new[] { RadioBand.Band24GHz }, true)]
     [InlineData(new[] { RadioBand.Band900MHz }, false)]
     [InlineData(new RadioBand[0], false)]

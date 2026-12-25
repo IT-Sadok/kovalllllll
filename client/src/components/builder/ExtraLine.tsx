@@ -32,6 +32,7 @@ const ExtraLine: React.FC<ExtraLineProps> = ({ title, slots, build, onChoose, on
         const product = build.products[slot];
         const name = SLOT_NAMES[slot];
         const next = slots[index + 1];
+        const isIncluded = slot === 'Camera' && build.cameraIncluded;
         return (
           <li key={slot} id={`slot-${slot}`} className="relative sm:w-49 sm:pr-5 max-sm:pl-10">
             {next && (
@@ -40,7 +41,9 @@ const ExtraLine: React.FC<ExtraLineProps> = ({ title, slots, build, onChoose, on
             <StationMark state={build.stateOf(slot)} className="relative z-10 max-sm:absolute max-sm:left-0 ring-3 ring-page" />
             <div className="sm:mt-2">
               <h3 className="text-[15px] font-semibold">{name}</h3>
-              {!part ? (
+              {!part && isIncluded ? (
+                <p className="text-sm text-ink-soft">Included with your video transmitter</p>
+              ) : !part ? (
                 <>
                   <p className="text-sm text-ink-soft">{hint}</p>
                   <button type="button" onClick={() => onChoose(slot)} id={`slot-choose-${slot}`} className={linkButton}>Choose {inSentence(name)}</button>

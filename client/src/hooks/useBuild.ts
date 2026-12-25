@@ -3,6 +3,7 @@ import { checkBuild } from '../api/builds';
 import { getProduct } from '../api/products';
 import { BUILD_SLOTS, buildItems, useBuilderStore } from '../store/builderStore';
 import type { BuildItem, CompatibilityIssue, ComponentType, Product } from '../types';
+import { includesCamera } from '../utils/componentSpecs';
 
 export type StationState = 'empty' | 'ok' | 'warning' | 'unknown' | 'error';
 
@@ -41,6 +42,8 @@ export const useBuild = (candidate?: BuildParts) => {
     slots.map((slot, index) => [slot, results[index].data]),
   );
 
+  const cameraIncluded = includesCamera(products.VideoTransmitter?.spec);
+
   const slotOf = (productId?: string) => slots.find((slot) => parts[slot]!.productId === productId);
 
   const issues = (items.length > 0 && check ? check.issues : []).flatMap((issue): BuildIssue[] => {
@@ -56,7 +59,7 @@ export const useBuild = (candidate?: BuildParts) => {
   const coreSlots: ComponentType[] = ['Frame', 'Motor', 'Propeller', ...boards, 'Battery'];
 
   const stateOf = (slot: ComponentType): StationState => {
-    if (!parts[slot]) return 'empty';
+    if (!parts[slot]) return slot === 'Camera' && cameraIncluded ? 'ok' : 'empty';
     if (!check) return 'unknown';
     if (problems.some((issue) => issue.slot === slot)) return 'error';
     const unchecked = issues.some(({ code, ...issue }) =>
@@ -79,6 +82,7 @@ export const useBuild = (candidate?: BuildParts) => {
     parts,
     items,
     products,
+    cameraIncluded,
     check: items.length > 0 ? check : undefined,
     isFetching,
     isPlaceholderData,

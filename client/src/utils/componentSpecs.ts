@@ -18,7 +18,8 @@ export type SpecField =
   | { key: string; label: string; kind: 'text'; placeholder?: string }
   | { key: string; label: string; kind: 'enum'; options: readonly string[]; optional?: boolean }
   | { key: string; label: string; kind: 'enumList'; options: readonly string[] }
-  | { key: string; label: string; kind: 'numberList'; options: readonly number[]; unit: string };
+  | { key: string; label: string; kind: 'numberList'; options: readonly number[]; unit: string }
+  | { key: string; label: string; kind: 'included' };
 
 export const CATEGORY_LABELS: Record<ProductCategory, string> = {
   Frame: 'Frame',
@@ -128,6 +129,7 @@ export const SPEC_FIELDS: Record<ComponentType, SpecField[]> = {
     { key: 'videoSystem', label: 'Video system', kind: 'enum', options: VIDEO_SYSTEMS },
     { key: 'antennaConnector', label: 'Antenna connector', kind: 'enum', options: RF_CONNECTORS, optional: true },
     boardMounts,
+    { key: 'includesCamera', label: 'Camera', kind: 'included' },
   ],
   Camera: [
     { key: 'videoSystem', label: 'Video system', kind: 'enum', options: VIDEO_SYSTEMS },
@@ -154,13 +156,15 @@ export const emptySpec = (type: ComponentType): ComponentSpec => {
       field.kind === 'number' ? (field.optional ? null : 0)
         : field.kind === 'text' ? ''
           : field.kind === 'enum' ? (field.optional ? null : field.options[0])
-            : [];
+            : field.kind === 'included' ? false
+              : [];
   }
   return spec as ComponentSpec;
 };
 
 export const formatSpecValue = (field: SpecField, value: unknown): string => {
   if (value === null || value === undefined) return '—';
+  if (field.kind === 'included') return value ? 'Included' : 'Not included';
   if (field.kind === 'enumList') return (value as string[]).map(optionLabel).join(', ') || '—';
   if (field.kind === 'numberList') return `${(value as number[]).join(' or ')} ${field.unit}`;
   if (field.kind === 'enum') return optionLabel(value as string);
@@ -169,6 +173,9 @@ export const formatSpecValue = (field: SpecField, value: unknown): string => {
   }
   return String(value);
 };
+
+export const includesCamera = (spec?: ComponentSpec | null): boolean =>
+  spec?.type === 'VideoTransmitter' && spec.includesCamera;
 
 const hasValue = (value: unknown) =>
   value !== null && value !== undefined && value !== '' && !(Array.isArray(value) && value.length === 0);
@@ -194,6 +201,7 @@ export const specParts = (spec: ComponentSpec, omit: string[] = []): { key: stri
     .map((field) => {
       const value = values[field.key];
       if (field.key === 'minCells') return { key: 'cells', text: cellRange(values) };
+      if (field.kind === 'included') return { key: field.key, text: value ? `With ${field.label.toLowerCase()}` : `No ${field.label.toLowerCase()}` };
       const text = formatSpecValue(field, value);
       const labelled = (field.kind === 'enumList' && field !== boardMounts) || (field.kind === 'number' && !field.unit);
       return { key: field.key, text: labelled ? `${field.label} ${text}` : text };

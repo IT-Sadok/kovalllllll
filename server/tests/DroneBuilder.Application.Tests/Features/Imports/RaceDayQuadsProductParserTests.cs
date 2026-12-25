@@ -309,6 +309,26 @@ public class RaceDayQuadsProductParserTests
     }
 
     [Theory]
+    [InlineData("DJI O4 Air Unit", "Image Sensor: 1/2-inch CMOS Sensor", true)]
+    [InlineData("Walksnail Avatar GT Kit", "Field of View (FOV): 160°", true)]
+    [InlineData("Walksnail Avatar HD Moonlight Kit w/ Micro Moonlight Camera", "FOV: Max 160°", true)]
+    [InlineData("Walksnail Avatar HD V2 VTX Module", "Model: Avatar V2 module(Dual Antenna)", false)]
+    [InlineData("AKK Infinite DVR VTX", "Power supply: 5V output for camera", false)]
+    public void Parse_WhenVideoTransmitter_ShouldTellWhetherItComesWithACamera(string title, string line, bool expected)
+    {
+        // Arrange
+        ShopifyProduct product = Product(title, $"<p>{line}</p>", []);
+
+        // Act
+        ImportedProduct item = Assert.Single(
+            RaceDayQuadsProductParser.Parse(product, ProductCategory.VideoTransmitter, new RaceDayQuadsCollection("any"), 6, BaseUrl));
+
+        // Assert
+        VideoTransmitterSpec spec = Assert.IsType<VideoTransmitterSpec>(item.Spec);
+        Assert.Equal(expected, spec.IncludesCamera);
+    }
+
+    [Theory]
     [InlineData("HDZero Eco Camera", "Dimensions: L14mm x W14mm x H13mm", 14)]
     [InlineData("HDZero Lux Camera", "Dimensions: L14mm x W16mm x H14mm", 14)]
     [InlineData("Fat Shark Aura Analog FPV Camera", "Dimensions: 19x19x28mm", 19)]

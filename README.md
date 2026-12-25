@@ -45,6 +45,7 @@ Errors mean the part will not work. Warnings and notes flag something worth a se
 | FC / ESC / stack / motor mounting does not match the frame | Error |
 | Battery cell count outside what motors, ESC or FC accept | Error |
 | Camera and VTX on different video systems | Error |
+| Separate camera next to a VTX kit that already includes one | Warning |
 | Radio and receiver on different protocols or frequencies | Error |
 | Prop hub does not match the motor shaft | Error |
 | Camera width does not match the frame | Warning |
