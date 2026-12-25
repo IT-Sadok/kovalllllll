@@ -23,7 +23,7 @@ Built with .NET 9 (ASP.NET Core Minimal APIs, EF Core, PostgreSQL, RabbitMQ) and
   - Stock is reserved when a part goes into the cart and released when the reservation expires.
   - A whole build is reserved in one step: all parts or none.
   - Payment runs through Stripe Checkout.
-- **Accounts**: registration with email confirmation (Resend), password reset by email, cookie-based JWT sign-in, and order history.
+- **Accounts**: registration with email confirmation (Resend), password reset by email (it signs the account out everywhere), cookie-based JWT sign-in, and order history.
 
 ### For admins
 - Products: create, edit, delist and restore, with a fixed category, manufacturer, weight, free-form attributes, images (Azure Blob Storage) and a typed component spec.

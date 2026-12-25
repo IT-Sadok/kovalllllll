@@ -1,4 +1,5 @@
 using System.Text;
+using DroneBuilder.Application.Common.Abstractions;
 using DroneBuilder.Application.Common.Errors;
 using DroneBuilder.Application.Common.Mediator.Interfaces;
 using DroneBuilder.Domain.Entities;
@@ -8,7 +9,7 @@ using Microsoft.AspNetCore.WebUtilities;
 
 namespace DroneBuilder.Application.Features.Users.ResetPassword;
 
-public class ResetPasswordCommandHandler(UserManager<User> userManager)
+public class ResetPasswordCommandHandler(UserManager<User> userManager, ILiveConnections liveConnections)
     : ICommandHandler<ResetPasswordCommand>
 {
     private const string InvalidLinkMessage = "This link is invalid or has expired. Request a new one.";
@@ -41,6 +42,9 @@ public class ResetPasswordCommandHandler(UserManager<User> userManager)
 
             return Result.Fail(new BadRequestError(message));
         }
+
+        // Old sessions fail on their next request, but an open support chat would keep receiving messages.
+        liveConnections.CloseAllForUser(user.Id);
 
         // The link came by email, so it also proves the address. Without this, an unconfirmed account stays locked out.
         user.EmailConfirmed = true;

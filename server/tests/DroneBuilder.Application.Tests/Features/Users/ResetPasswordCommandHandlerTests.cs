@@ -1,4 +1,5 @@
 using System.Text;
+using DroneBuilder.Application.Common.Abstractions;
 using DroneBuilder.Application.Common.Errors;
 using DroneBuilder.Application.Features.Users.ResetPassword;
 using DroneBuilder.Domain.Entities;
@@ -16,6 +17,7 @@ public class ResetPasswordCommandHandlerTests
 
     private readonly UserManager<User> _userManager = Substitute.For<UserManager<User>>(
         Substitute.For<IUserStore<User>>(), null, null, null, null, null, null, null, null);
+    private readonly ILiveConnections _liveConnections = Substitute.For<ILiveConnections>();
     private readonly ResetPasswordCommandHandler _handler;
     private readonly User _user = new() { Id = Guid.NewGuid(), Email = "pilot@example.com" };
 
@@ -23,7 +25,7 @@ public class ResetPasswordCommandHandlerTests
     {
         _userManager.FindByIdAsync(_user.Id.ToString()).Returns(_user);
         _userManager.UpdateAsync(_user).Returns(IdentityResult.Success);
-        _handler = new ResetPasswordCommandHandler(_userManager);
+        _handler = new ResetPasswordCommandHandler(_userManager, _liveConnections);
     }
 
     [Fact]
@@ -43,6 +45,7 @@ public class ResetPasswordCommandHandlerTests
         Assert.Null(_user.LockoutEnd);
         Assert.Equal(0, _user.AccessFailedCount);
         await _userManager.Received(1).UpdateAsync(_user);
+        _liveConnections.Received(1).CloseAllForUser(_user.Id);
     }
 
     [Fact]
@@ -60,6 +63,7 @@ public class ResetPasswordCommandHandlerTests
         Assert.Contains("invalid or has expired", result.Errors[0].Message);
         Assert.False(_user.EmailConfirmed);
         await _userManager.DidNotReceive().UpdateAsync(Arg.Any<User>());
+        _liveConnections.DidNotReceive().CloseAllForUser(Arg.Any<Guid>());
     }
 
     [Fact]
