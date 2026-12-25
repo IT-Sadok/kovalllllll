@@ -77,6 +77,11 @@ const LoginPage: React.FC = () => {
         </Link>
       </p>
       <p className="mt-2 text-sm">
+        <Link to="/forgot-password" id="login-forgot-password-link" className="font-semibold text-brand hover:underline">
+          Forgot your password?
+        </Link>
+      </p>
+      <p className="mt-2 text-sm">
         <Link to="/confirm-email" id="login-resend-confirmation-link" className="font-semibold text-brand hover:underline">
           Didn't get the confirmation email?
         </Link>

@@ -99,6 +99,16 @@ public class DomainEventRoundTripTests
     }
 
     [Fact]
+    public void PasswordResetRequestedEvent_ShouldSurviveRoundTrip()
+    {
+        var userId = Guid.NewGuid();
+
+        PasswordResetRequestedEvent result = RoundTrip(new PasswordResetRequestedEvent(userId));
+
+        Assert.Equal(userId, result.UserId);
+    }
+
+    [Fact]
     public void ProductCreatedEvent_ShouldSurviveRoundTrip()
     {
         var productId = Guid.NewGuid();

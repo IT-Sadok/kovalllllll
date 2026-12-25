@@ -6,7 +6,9 @@ using DroneBuilder.API.Common.Routes;
 using DroneBuilder.Application.Common.Mediator.Interfaces;
 using DroneBuilder.Application.Features.Users;
 using DroneBuilder.Application.Features.Users.ConfirmEmail;
+using DroneBuilder.Application.Features.Users.ForgotPassword;
 using DroneBuilder.Application.Features.Users.ResendEmailConfirmation;
+using DroneBuilder.Application.Features.Users.ResetPassword;
 using DroneBuilder.Application.Features.Users.SignIn;
 using DroneBuilder.Application.Features.Users.SignUp;
 using DroneBuilder.Infrastructure.Options;
@@ -36,6 +38,26 @@ public static class UserEndpointsExtensions
                 return result.ToHttpResult();
             }).WithTags("Users")
             .RequireRateLimiting(RateLimitingExtension.EmailPolicy);
+
+        app.MapPost(ApiRoutes.Users.ForgotPassword,
+            async (IMediator mediator, ForgotPasswordModel model, CancellationToken cancellationToken) =>
+            {
+                Result result = await mediator.ExecuteCommandAsync(
+                    new ForgotPasswordCommand(model.Email),
+                    cancellationToken);
+                return result.ToHttpResult();
+            }).WithTags("Users")
+            .RequireRateLimiting(RateLimitingExtension.EmailPolicy);
+
+        app.MapPost(ApiRoutes.Users.ResetPassword,
+            async (IMediator mediator, ResetPasswordModel model, CancellationToken cancellationToken) =>
+            {
+                Result result = await mediator.ExecuteCommandAsync(
+                    new ResetPasswordCommand(model.UserId, model.Token, model.Password),
+                    cancellationToken);
+                return result.ToHttpResult();
+            }).WithTags("Users")
+            .RequireRateLimiting(RateLimitingExtension.LoginPolicy);
 
         app.MapPost(ApiRoutes.Users.SignIn,
             async (IMediator mediator, HttpContext httpContext, IOptions<JwtOptions> jwtOptions, SignInModel model,

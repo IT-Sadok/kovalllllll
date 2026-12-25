@@ -12,7 +12,7 @@ import Navbar from './Navbar';
 import ScrollTopButton from './ScrollTopButton';
 
 const BUILD_ROUTES = ['/', '/builder'];
-const LABEL_ROUTES = [...BUILD_ROUTES, '/cart', '/checkout', '/orders', '/builds', '/login', '/register', '/confirm-email'];
+const LABEL_ROUTES = [...BUILD_ROUTES, '/cart', '/checkout', '/orders', '/builds', '/login', '/register', '/confirm-email', '/forgot-password', '/reset-password'];
 
 interface LayoutProps {
   children: React.ReactNode;
