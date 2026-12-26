@@ -69,4 +69,25 @@ public class RemoveProductSpecCommandHandlerTests
         // Assert
         Assert.True(result.HasError<NotFoundError>());
     }
+
+    [Fact]
+    public async Task ExecuteCommandAsync_WhenSpecRemoved_ShouldFlagProductForReview()
+    {
+        // Arrange
+        var product = new Product
+        {
+            Id = ProductId,
+            Category = ProductCategory.Antenna,
+            Spec = new AntennaSpec { ProductId = ProductId }
+        };
+
+        _productRepository.GetProductByIdAsync(ProductId, Arg.Any<CancellationToken>())
+            .Returns(product);
+
+        // Act
+        await _handler.ExecuteCommandAsync(new RemoveProductSpecCommand(ProductId), CancellationToken.None);
+
+        // Assert
+        Assert.True(product.NeedsReview);
+    }
 }

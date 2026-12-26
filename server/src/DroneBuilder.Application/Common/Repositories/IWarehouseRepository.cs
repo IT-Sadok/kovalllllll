@@ -23,6 +23,7 @@ public interface IWarehouseRepository
         CancellationToken cancellationToken = default);
 
     Task<ICollection<WarehouseItem>> GetEmptyWarehouseItemsAsync(CancellationToken cancellationToken = default);
+    Task<int> CountEmptyItemsAsync(CancellationToken cancellationToken = default);
 
     Task SaveChangesAsync(CancellationToken cancellationToken = default);
 }

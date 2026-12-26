@@ -82,6 +82,13 @@ public class SupportRepository(ApplicationDbContext dbContext) : ISupportReposit
             cancellationToken);
     }
 
+    public async Task<DateTime?> GetOldestUnreadMessageTimeAsync(CancellationToken cancellationToken = default)
+    {
+        return await dbContext.SupportMessages
+            .Where(m => !m.FromAdmin && (m.Conversation!.AdminReadAt == null || m.CreatedAt > m.Conversation.AdminReadAt))
+            .MinAsync(m => (DateTime?)m.CreatedAt, cancellationToken);
+    }
+
     public async Task AddConversationAsync(SupportConversation conversation,
         CancellationToken cancellationToken = default)
     {

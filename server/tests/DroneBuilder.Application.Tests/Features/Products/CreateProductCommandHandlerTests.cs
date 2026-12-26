@@ -240,5 +240,27 @@ public class CreateProductCommandHandlerTests
         // Assert
         Assert.NotEqual(Guid.Empty, capturedProductId);
     }
-}
 
+    [Theory]
+    [InlineData(ProductCategory.Motor, true)]
+    [InlineData(ProductCategory.Tool, false)]
+    public async Task ExecuteCommandAsync_ShouldFlagForReviewOnlyWhenCategoryNeedsSpec(
+        ProductCategory category, bool needsReview)
+    {
+        // Arrange
+        var model = new CreateProductModel { Name = ProductName, Price = ProductPrice, Category = category };
+
+        _warehouseRepository.GetWarehouseAsync(Arg.Any<CancellationToken>())
+            .Returns(new Warehouse { Id = WarehouseId });
+        _productRepository.GetProductByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(new Product { Id = ProductId });
+
+        // Act
+        await _handler.ExecuteCommandAsync(new CreateProductCommand(model), CancellationToken.None);
+
+        // Assert
+        await _productRepository.Received(1).AddProductAsync(
+            Arg.Is<Product>(p => p.NeedsReview == needsReview),
+            Arg.Any<CancellationToken>());
+    }
+}

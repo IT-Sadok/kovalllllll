@@ -16,7 +16,8 @@ public static class EndpointExtension
             .MapImportEndpoints()
             .MapBuildEndpoints()
             .MapReviewEndpoints()
-            .MapSupportEndpoints();
+            .MapSupportEndpoints()
+            .MapOverviewEndpoints();
 
         return app;
     }

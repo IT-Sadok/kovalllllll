@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { getAdminOrders, updateOrderStatus } from '../../api/orders';
@@ -8,15 +9,22 @@ import { getShippingValue, parseShippingDetails } from '../../utils/shippingDeta
 import Skeleton from '../../components/ui/Skeleton';
 import EmptyState from '../../components/ui/EmptyState';
 
+const parseStatus = (value: string | null): OrderStatus | undefined => {
+  const isStatus = value !== null && Object.keys(OrderStatusLabel).includes(value);
+  return isStatus ? (Number(value) as OrderStatus) : undefined;
+};
+
 const AdminOrdersPage: React.FC = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const status = parseStatus(searchParams.get('status'));
   const [page, setPage] = useState(1);
   const [expandedOrder, setExpandedOrder] = useState<string | null>(null);
   const pageSize = 10;
   const queryClient = useQueryClient();
 
   const { data, isLoading } = useQuery({
-    queryKey: ['admin', 'orders', page],
-    queryFn: () => getAdminOrders(page, pageSize),
+    queryKey: ['admin', 'orders', status, page],
+    queryFn: () => getAdminOrders(page, pageSize, status),
   });
 
   const updateStatusMutation = useMutation({
@@ -87,6 +95,19 @@ const AdminOrdersPage: React.FC = () => {
       </div>
 
       <div className="space-y-6">
+        {status !== undefined && (
+          <p className="text-sm text-slate-400">
+            Showing only orders with status {OrderStatusLabel[status]}.{' '}
+            <button
+              type="button"
+              id="admin-orders-show-all"
+              onClick={() => { setSearchParams({}); setPage(1); }}
+              className="text-cyan-400 hover:underline cursor-pointer"
+            >
+              Show all orders
+            </button>
+          </p>
+        )}
         {isLoading ? (
           <div className="grid grid-cols-1 gap-4">
             {Array.from({ length: 4 }).map((_, i) => (
@@ -94,7 +115,7 @@ const AdminOrdersPage: React.FC = () => {
             ))}
           </div>
         ) : orders.length === 0 ? (
-          <EmptyState title="Pipeline empty" description="No orders found in the system." />
+          <EmptyState title="Pipeline empty" description={status === undefined ? 'No orders found in the system.' : 'No orders with this status.'} />
         ) : (
           <div className="grid grid-cols-1 gap-4">
             {orders.map((order) => (

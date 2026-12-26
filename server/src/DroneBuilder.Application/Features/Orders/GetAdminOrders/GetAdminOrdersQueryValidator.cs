@@ -12,6 +12,7 @@ public class GetAdminOrdersQueryValidator : AbstractValidator<GetAdminOrdersQuer
             .GreaterThan(0).WithMessage("PageSize must be greater than 0.")
             .LessThanOrEqualTo(100).WithMessage("PageSize must not exceed 100.")
             .When(x => x.Pagination != null);
+        RuleFor(x => x.Status).IsInEnum().WithMessage("Unknown order status.");
     }
 }
 

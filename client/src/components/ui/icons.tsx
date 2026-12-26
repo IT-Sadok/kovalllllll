@@ -36,4 +36,9 @@ export const BoxIcon = icon(<path d="M8 1.8 13.8 4.8v6.4L8 14.2l-5.8-3V4.8ZM2.2 
 export const LogoutIcon = icon(<path d="M6.5 2.5h-3a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h3M10 5l3 3-3 3M13 8H6" />, 1.4);
 export const TrashIcon = icon(<path d="M2.8 4.3h10.4M6 4.3V2.5h4v1.8M4 4.3l.6 9.2h6.8l.6-9.2M6.7 7v4M9.3 7v4" />, 1.4);
 export const UserIcon = icon(<path d="M11 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM2.5 14c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5" />, 1.4);
+export const AdminIcon = icon(<path d="M2 4.5h6M12 4.5h2M2 11.5h2M8 11.5h6M11.9 4.5a1.9 1.9 0 1 1-3.8 0 1.9 1.9 0 0 1 3.8 0ZM7.9 11.5a1.9 1.9 0 1 1-3.8 0 1.9 1.9 0 0 1 3.8 0Z" />, 1.4);
+export const OverviewIcon = icon(<path d="M2 13.5V8M6 13.5V3M10 13.5V6.5M14 13.5V10" />, 1.6);
+export const MotorIcon = icon(<path d="M14 8A6 6 0 1 1 2 8a6 6 0 0 1 12 0ZM9.8 8a1.8 1.8 0 1 1-3.6 0 1.8 1.8 0 0 1 3.6 0ZM8 2v4.2M8 9.8V14M2 8h4.2M9.8 8H14" />, 1.4);
+export const WarehouseIcon = icon(<path d="M2 14V6l6-3.5L14 6v8M4.8 14V8.5h6.4V14M4.8 11.2h6.4" />, 1.4);
+export const ImportIcon = icon(<path d="M8 2v7.5M4.8 6.5 8 9.7l3.2-3.2M2.5 11v2.5h11V11" />, 1.4);
 export const ChevronDownIcon = icon(<path d="m4 6 4 4 4-4" />, 1.8);

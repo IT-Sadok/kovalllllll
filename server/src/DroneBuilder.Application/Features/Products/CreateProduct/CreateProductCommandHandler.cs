@@ -25,6 +25,7 @@ public class CreateProductCommandHandler(
         }
 
         Product product = command.Model.ToEntity();
+        product.NeedsReview = product.IsMissingSpec();
 
         await productRepository.AddProductAsync(product, cancellationToken);
 

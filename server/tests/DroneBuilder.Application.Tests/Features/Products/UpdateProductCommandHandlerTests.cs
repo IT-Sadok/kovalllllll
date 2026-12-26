@@ -334,5 +334,25 @@ public class UpdateProductCommandHandlerTests
         Assert.Equal(UpdatedPrice, result.Value.Price);
         Assert.Equal(OriginalCategory, result.Value.Category);
     }
-}
 
+    [Theory]
+    [InlineData(ProductCategory.Tool, ProductCategory.Motor, true)]
+    [InlineData(ProductCategory.Motor, ProductCategory.Tool, false)]
+    public async Task ExecuteCommandAsync_WhenCategoryChanges_ShouldUpdateReviewFlag(
+        ProductCategory from, ProductCategory to, bool needsReview)
+    {
+        // Arrange
+        var existingProduct = new Product { Id = ProductId, Category = from, NeedsReview = !needsReview };
+
+        _productRepository.GetProductByIdAsync(ProductId, Arg.Any<CancellationToken>())
+            .Returns(existingProduct);
+
+        var command = new UpdateProductCommand(ProductId, new UpdateProductRequestModel { Category = to });
+
+        // Act
+        await _handler.ExecuteCommandAsync(command, CancellationToken.None);
+
+        // Assert
+        Assert.Equal(needsReview, existingProduct.NeedsReview);
+    }
+}

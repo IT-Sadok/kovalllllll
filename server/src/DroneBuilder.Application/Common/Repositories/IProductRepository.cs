@@ -44,5 +44,7 @@ public interface IProductRepository
 
     Task<ICollection<Product>> GetGroupVariantsAsync(Guid groupId, CancellationToken cancellationToken = default);
 
+    Task<int> CountNeedingReviewAsync(CancellationToken cancellationToken = default);
+
     Task SaveChangesAsync(CancellationToken cancellationToken = default);
 }
