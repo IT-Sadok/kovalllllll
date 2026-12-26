@@ -20,8 +20,13 @@ public static class OrderMappingExtensions
             OrderItems = order.OrderItems?.Select(i => i.ToModel()).ToList() ?? new List<OrderItemModel>(),
             TotalPrice = order.TotalPrice,
             ShippingDetails = order.ShippingDetails,
+            Carrier = order.Carrier,
+            TrackingNumber = order.TrackingNumber,
             CreatedAt = order.CreatedAt,
             PaymentDueAt = order.PaymentDueAt,
+            PaidAt = order.PaidAt,
+            SentAt = order.SentAt,
+            CompletedAt = order.CompletedAt,
             RefundedAt = order.RefundedAt
         };
     }

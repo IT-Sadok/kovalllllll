@@ -19,3 +19,5 @@ export const formatTimeAgo = (value: string) => {
   if (age < MINUTE_MS) return 'Just now';
   return age < 24 * 60 * MINUTE_MS ? `${formatDuration(value)} ago` : formatDay(value);
 };
+
+export const isOlderThanDay = (value: string) => Date.now() - new Date(value).getTime() >= 24 * 60 * MINUTE_MS;

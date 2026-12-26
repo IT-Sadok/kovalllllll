@@ -68,12 +68,34 @@ public class UpdateOrderStatusCommandHandler(
         }
 
         order.Status = command.NewStatus;
+        SetStatusTime(order);
+
+        if (command.NewStatus == Status.Sent)
+        {
+            order.SetTracking(command.Tracking);
+        }
 
         await StoreStatusEventAsync(order, cancellationToken);
 
         await orderRepository.SaveChangesAsync(cancellationToken);
 
         return Result.Ok();
+    }
+
+    private static void SetStatusTime(Order order)
+    {
+        switch (order.Status)
+        {
+            case Status.Paid:
+                order.PaidAt = DateTime.UtcNow;
+                break;
+            case Status.Sent:
+                order.SentAt = DateTime.UtcNow;
+                break;
+            case Status.Completed:
+                order.CompletedAt = DateTime.UtcNow;
+                break;
+        }
     }
 
     private async Task StoreStatusEventAsync(Order order, CancellationToken cancellationToken)
@@ -96,4 +118,4 @@ public class UpdateOrderStatusCommandHandler(
     }
 }
 
-public record UpdateOrderStatusCommand(Guid OrderId, Status NewStatus);
+public record UpdateOrderStatusCommand(Guid OrderId, Status NewStatus, TrackingModel? Tracking = null);

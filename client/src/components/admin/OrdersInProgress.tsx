@@ -12,7 +12,7 @@ const OrdersInProgress: React.FC<{ overview: Overview }> = ({ overview }) => {
   ];
 
   return (
-    <OverviewCard title="Orders in progress" link={{ to: '/admin/orders', label: 'All orders' }}>
+    <OverviewCard title="Orders in progress" link={{ to: '/admin/orders?status=all', label: 'All orders' }}>
       <div className="flex flex-col md:flex-row md:items-center gap-4 md:gap-9">
         <ol className="flex-1 flex">
           {stops.map((stop, index) => (

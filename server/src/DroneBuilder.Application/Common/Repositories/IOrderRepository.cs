@@ -17,8 +17,7 @@ public interface IOrderRepository
 
     Task<PagedResult<Order>> GetPagedOrdersAsync(
         PaginationParams pagination,
-        Status? status,
-        Guid? userId,
+        OrderFilter filter,
         CancellationToken cancellationToken = default);
 
     Task<IReadOnlyDictionary<Status, int>> CountByStatusAsync(CancellationToken cancellationToken = default);

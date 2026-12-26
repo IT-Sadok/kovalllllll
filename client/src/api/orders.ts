@@ -1,6 +1,6 @@
 import { api } from './axiosInstance';
 import { unwrap, unwrapPaged } from './response';
-import type { ApiResponse, Order, OrderStatus, ShippingDetails, PaymentSession } from '../types';
+import type { ApiResponse, Order, OrderCounts, OrderStatus, OrderTrackingDetails, ShippingDetails, PaymentSession } from '../types';
 
 // GET /orders?page&pageSize → PagedResult<Order>
 export const getOrders = (page = 1, pageSize = 20) =>
@@ -18,11 +18,15 @@ export const cancelOrder = (orderId: string) =>
   api.patch(`/orders/${orderId}/cancel`);
 
 // GET /orders/admin — all orders for admin
-export const getAdminOrders = (page = 1, pageSize = 20, status?: OrderStatus, userId?: string) =>
-  api.get<ApiResponse<Order[]>>('/orders/admin', { params: { page, pageSize, status, userId } }).then(unwrapPaged);
+export const getAdminOrders = (page = 1, pageSize = 20, status?: OrderStatus, userId?: string, search?: string) =>
+  api.get<ApiResponse<Order[]>>('/orders/admin', { params: { page, pageSize, status, userId, search } }).then(unwrapPaged);
+
+export const getOrderCounts = () =>
+  api.get<ApiResponse<OrderCounts>>('/orders/admin/counts').then(unwrap);
 
 // PATCH /orders/{orderId}/status
-export const updateOrderStatus = (orderId: string, status: number) =>
-  api.patch(`/orders/${orderId}/status`, status, {
-    headers: { 'Content-Type': 'application/json' }
-  });
+export const updateOrderStatus = (orderId: string, status: OrderStatus, tracking?: OrderTrackingDetails) =>
+  api.patch(`/orders/${orderId}/status`, { status, tracking });
+
+export const updateOrderTracking = (orderId: string, tracking: OrderTrackingDetails) =>
+  api.patch(`/orders/${orderId}/tracking`, tracking);

@@ -46,23 +46,30 @@ public class OrderRepository(ApplicationDbContext dbContext) : IOrderRepository
 
     public async Task<PagedResult<Order>> GetPagedOrdersAsync(
         PaginationParams pagination,
-        Status? status,
-        Guid? userId,
+        OrderFilter filter,
         CancellationToken cancellationToken = default)
     {
-        IOrderedQueryable<Order> query = dbContext.Orders
-            .Where(o => status == null || o.Status == status)
-            .Where(o => userId == null || o.UserId == userId)
+        IQueryable<Order> query = dbContext.Orders
+            .Where(o => filter.Status == null || o.Status == filter.Status)
+            .Where(o => filter.UserId == null || o.UserId == filter.UserId);
+
+        if (!string.IsNullOrEmpty(filter.Search))
+        {
+            query = ApplySearch(query, filter.Search.ToLower());
+        }
+
+        int totalCount = await query.CountAsync(cancellationToken);
+
+        IOrderedQueryable<Order> ordered = filter.OldestFirst
+            ? query.OrderBy(o => o.PaidAt ?? o.CreatedAt)
+            : query.OrderByDescending(o => o.CreatedAt);
+
+        List<Order> items = await ordered
+            .ThenBy(o => o.Id)
             .Include(o => o.OrderItems)
                 .ThenInclude(oi => oi.Product)
                     .ThenInclude(p => p!.Images)
             .Include(o => o.User)
-            .OrderByDescending(o => o.CreatedAt)
-            .ThenBy(o => o.Id);
-
-        int totalCount = await query.CountAsync(cancellationToken);
-
-        List<Order> items = await query
             .Skip((pagination.Page - 1) * pagination.PageSize)
             .Take(pagination.PageSize)
             .ToListAsync(cancellationToken);
@@ -120,6 +127,21 @@ public class OrderRepository(ApplicationDbContext dbContext) : IOrderRepository
             .Where(o => o.CreatedAt >= moment && SaleStatuses.Contains(o.Status))
             .Select(o => new OrderSale(o.CreatedAt, o.TotalPrice))
             .ToListAsync(cancellationToken);
+    }
+
+    private IQueryable<Order> ApplySearch(IQueryable<Order> query, string search)
+    {
+        // The stored JSON escapes non-Latin letters, so only the database can compare the decoded name.
+        IQueryable<Guid> ordersByRecipient = dbContext.Database.SqlQuery<Guid>(
+            $"""
+             SELECT "Id" AS "Value" FROM "Orders"
+             WHERE strpos(lower("ShippingDetails"::jsonb ->> 'fullName'), {search}) > 0
+             """);
+
+        return query.Where(o =>
+            o.Id.ToString().StartsWith(search) ||
+            o.User!.Email!.ToLower().Contains(search) ||
+            ordersByRecipient.Contains(o.Id));
     }
 
     public async Task SaveChangesAsync(CancellationToken cancellationToken = default)

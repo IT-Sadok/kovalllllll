@@ -7,10 +7,12 @@ interface StepLineProps {
   doneCount: number;
   /** The step that needs the user now. */
   currentIndex?: number;
+  /** Small text under each step. */
+  details?: string[];
   className?: string;
 }
 
-const StepLine: React.FC<StepLineProps> = ({ label, steps, doneCount, currentIndex, className = '' }) => {
+const StepLine: React.FC<StepLineProps> = ({ label, steps, doneCount, currentIndex, details, className = '' }) => {
   const circleClass = (index: number) => {
     if (index < doneCount) return 'bg-brand border-brand text-white';
     if (index === currentIndex) return 'bg-fit border-fit text-ink';
@@ -37,6 +39,7 @@ const StepLine: React.FC<StepLineProps> = ({ label, steps, doneCount, currentInd
             </span>
             {step}
             {done && <span className="sr-only">, done</span>}
+            {details?.[index] && <span className="text-xs text-center tabular-nums">{details[index]}</span>}
           </li>
         );
       })}

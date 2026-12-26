@@ -32,7 +32,7 @@ public class GetOverviewQueryHandlerTests
             _warehouseRepository, _importRunRepository);
 
         _orderRepository.CountByStatusAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Status, int>());
-        _orderRepository.GetPagedOrdersAsync(Arg.Any<PaginationParams>(), null, null, Arg.Any<CancellationToken>())
+        _orderRepository.GetPagedOrdersAsync(Arg.Any<PaginationParams>(), new OrderFilter(), Arg.Any<CancellationToken>())
             .Returns(new PagedResult<Order> { Items = [] });
         _orderRepository.GetSalesSinceAsync(Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
             .Returns(new List<OrderSale>());

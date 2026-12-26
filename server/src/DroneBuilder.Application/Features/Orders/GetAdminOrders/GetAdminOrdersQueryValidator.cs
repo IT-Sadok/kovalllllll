@@ -13,6 +13,7 @@ public class GetAdminOrdersQueryValidator : AbstractValidator<GetAdminOrdersQuer
             .LessThanOrEqualTo(100).WithMessage("PageSize must not exceed 100.")
             .When(x => x.Pagination != null);
         RuleFor(x => x.Status).IsInEnum().WithMessage("Unknown order status.");
+        RuleFor(x => x.Search).MaximumLength(100).WithMessage("Search must not exceed 100 characters.");
     }
 }
 
