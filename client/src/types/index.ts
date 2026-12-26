@@ -365,7 +365,7 @@ export interface ImportRun {
 
 // ─── Overview ─────────────────────────────────────────────────────────────────
 export interface DailySales {
-  date: string; // yyyy-MM-dd in the time zone sent with the request
+  dayStart: string;
   total: number;
   orderCount: number;
 }

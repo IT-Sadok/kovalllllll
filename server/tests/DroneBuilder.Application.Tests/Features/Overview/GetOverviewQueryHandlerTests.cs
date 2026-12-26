@@ -11,6 +11,13 @@ namespace DroneBuilder.Application.Tests.Features.Overview;
 
 public class GetOverviewQueryHandlerTests
 {
+    private static readonly IReadOnlyList<DateTime> DayStarts =
+    [
+        new(2026, 12, 23, 22, 0, 0, DateTimeKind.Utc),
+        new(2026, 12, 24, 22, 0, 0, DateTimeKind.Utc),
+        new(2026, 12, 25, 22, 0, 0, DateTimeKind.Utc)
+    ];
+
     private readonly IOrderRepository _orderRepository = Substitute.For<IOrderRepository>();
     private readonly ISupportRepository _supportRepository = Substitute.For<ISupportRepository>();
     private readonly IProductRepository _productRepository = Substitute.For<IProductRepository>();
@@ -43,7 +50,7 @@ public class GetOverviewQueryHandlerTests
         _warehouseRepository.CountEmptyItemsAsync(Arg.Any<CancellationToken>()).Returns(8);
 
         // Act
-        OverviewModel overview = await GetOverviewAsync("UTC");
+        OverviewModel overview = await GetOverviewAsync();
 
         // Assert
         Assert.Equal(0, overview.NewOrders);
@@ -59,54 +66,44 @@ public class GetOverviewQueryHandlerTests
     public async Task ExecuteAsync_ShouldSumSalesPerDayAndKeepEmptyDays()
     {
         // Arrange
-        DateTime today = DateTime.UtcNow.Date;
         ReturnSales(
-            new OrderSale(today, 100m),
-            new OrderSale(today, 50m),
-            new OrderSale(today.AddDays(-6), 20m),
-            new OrderSale(today.AddDays(-7), 999m));
+            new OrderSale(DayStarts[0], 20m),
+            new OrderSale(DayStarts[1].AddTicks(-1), 30m),
+            new OrderSale(DayStarts[2], 100m),
+            new OrderSale(DayStarts[2].AddHours(5), 50m));
 
         // Act
-        OverviewModel overview = await GetOverviewAsync("UTC");
+        OverviewModel overview = await GetOverviewAsync();
 
         // Assert
-        Assert.Equal(7, overview.Sales.Count);
-        Assert.Equal(new DailySalesModel(DateOnly.FromDateTime(today.AddDays(-6)), 20m, 1), overview.Sales[0]);
-        Assert.Equal(new DailySalesModel(DateOnly.FromDateTime(today.AddDays(-1)), 0m, 0), overview.Sales[5]);
-        Assert.Equal(new DailySalesModel(DateOnly.FromDateTime(today), 150m, 2), overview.Sales[6]);
+        Assert.Equal(
+            [
+                new DailySalesModel(DayStarts[0], 50m, 2),
+                new DailySalesModel(DayStarts[1], 0m, 0),
+                new DailySalesModel(DayStarts[2], 150m, 2)
+            ],
+            overview.Sales);
+        await _orderRepository.Received(1).GetSalesSinceAsync(DayStarts[0], Arg.Any<CancellationToken>());
     }
 
     [Fact]
-    public async Task ExecuteAsync_ShouldCountSaleOnTheLocalDayOfTheAdmin()
+    public void Validator_ShouldAcceptDayStartsFromOldestToNewest()
     {
-        // Arrange
-        DateTime lateEveningUtc = DateTime.UtcNow.Date.AddDays(-3).AddHours(23);
-        ReturnSales(new OrderSale(lateEveningUtc, 100m));
-
-        // Act
-        OverviewModel overview = await GetOverviewAsync("Asia/Tokyo");
-
-        // Assert
-        DailySalesModel day = Assert.Single(overview.Sales, sale => sale.OrderCount > 0);
-        Assert.Equal(DateOnly.FromDateTime(lateEveningUtc).AddDays(1), day.Date);
+        Assert.True(IsValid(DayStarts));
+        Assert.False(IsValid([]));
+        Assert.False(IsValid(DayStarts.Reverse().ToList()));
+        Assert.False(IsValid(Enumerable.Range(0, 32).Select(day => DayStarts[0].AddDays(day)).ToList()));
     }
 
-    [Theory]
-    [InlineData("Europe/Kyiv", true)]
-    [InlineData("Europe/Kiev", true)]
-    [InlineData("Mars/Olympus", false)]
-    [InlineData("", false)]
-    public void Validator_ShouldAcceptOnlyKnownTimeZones(string timeZone, bool isValid)
-    {
-        Assert.Equal(isValid, new GetOverviewQueryValidator().Validate(new GetOverviewQuery(timeZone)).IsValid);
-    }
+    private static bool IsValid(IReadOnlyList<DateTime> dayStarts)
+        => new GetOverviewQueryValidator().Validate(new GetOverviewQuery(dayStarts)).IsValid;
 
     private void ReturnSales(params OrderSale[] sales)
         => _orderRepository.GetSalesSinceAsync(Arg.Any<DateTime>(), Arg.Any<CancellationToken>()).Returns(sales.ToList());
 
-    private async Task<OverviewModel> GetOverviewAsync(string timeZone)
+    private async Task<OverviewModel> GetOverviewAsync()
     {
-        Result<OverviewModel> result = await _handler.ExecuteAsync(new GetOverviewQuery(timeZone), CancellationToken.None);
+        Result<OverviewModel> result = await _handler.ExecuteAsync(new GetOverviewQuery(DayStarts), CancellationToken.None);
         return result.Value;
     }
 }

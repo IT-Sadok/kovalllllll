@@ -13,10 +13,11 @@ public static class OverviewEndpointsExtensions
     public static IEndpointRouteBuilder MapOverviewEndpoints(this IEndpointRouteBuilder app)
     {
         app.MapGet(ApiRoutes.Overview.Get,
-                async (string timeZone, IMediator mediator, CancellationToken cancellationToken) =>
+                async (DateTimeOffset[] dayStarts, IMediator mediator, CancellationToken cancellationToken) =>
                 {
+                    List<DateTime> utcDayStarts = dayStarts.Select(dayStart => dayStart.UtcDateTime).ToList();
                     Result<OverviewModel> result = await mediator.ExecuteQueryAsync<GetOverviewQuery, OverviewModel>(
-                        new GetOverviewQuery(timeZone), cancellationToken);
+                        new GetOverviewQuery(utcDayStarts), cancellationToken);
                     return result.ToHttpResult();
                 }).WithTags("Overview")
             .RequireAuthorization(PolicyNames.Admin);

@@ -16,7 +16,6 @@ public class GetOverviewQueryHandler(
     IImportRunRepository importRunRepository)
     : IQueryHandler<GetOverviewQuery, OverviewModel>
 {
-    private const int SalesDays = 7;
     private const int LatestOrderCount = 4;
 
     public async Task<Result<OverviewModel>> ExecuteAsync(GetOverviewQuery query, CancellationToken cancellationToken)
@@ -34,35 +33,28 @@ public class GetOverviewQueryHandler(
             await supportRepository.GetOldestUnreadMessageTimeAsync(cancellationToken),
             await productRepository.CountNeedingReviewAsync(cancellationToken),
             await warehouseRepository.CountEmptyItemsAsync(cancellationToken),
-            await GetDailySalesAsync(query.TimeZone, cancellationToken),
+            await GetDailySalesAsync(query.DayStarts, cancellationToken),
             latestOrders.Items.Select(order => order.ToModel()).ToList(),
             latestImports.FirstOrDefault()?.ToModel()));
     }
 
-    private async Task<IReadOnlyList<DailySalesModel>> GetDailySalesAsync(string timeZoneId,
+    private async Task<IReadOnlyList<DailySalesModel>> GetDailySalesAsync(IReadOnlyList<DateTime> dayStarts,
         CancellationToken cancellationToken)
     {
-        TimeZoneInfo timeZone = TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
-        DateTime now = DateTime.UtcNow;
-        DateOnly today = ToLocalDate(now, timeZone);
-
-        // One day more than needed, because the first local day can start before the same moment in UTC.
-        IReadOnlyList<OrderSale> sales = await orderRepository.GetSalesSinceAsync(
-            now.AddDays(-SalesDays - 1), cancellationToken);
-        ILookup<DateOnly, OrderSale> salesByDay = sales.ToLookup(sale => ToLocalDate(sale.CreatedAt, timeZone));
+        IReadOnlyList<OrderSale> sales = await orderRepository.GetSalesSinceAsync(dayStarts[0], cancellationToken);
 
         var days = new List<DailySalesModel>();
-        for (int daysAgo = SalesDays - 1; daysAgo >= 0; daysAgo--)
+        for (int i = 0; i < dayStarts.Count; i++)
         {
-            DateOnly date = today.AddDays(-daysAgo);
-            days.Add(new DailySalesModel(date, salesByDay[date].Sum(sale => sale.Total), salesByDay[date].Count()));
+            DateTime start = dayStarts[i];
+            DateTime end = i + 1 < dayStarts.Count ? dayStarts[i + 1] : DateTime.MaxValue;
+            List<OrderSale> daySales = sales.Where(sale => sale.CreatedAt >= start && sale.CreatedAt < end).ToList();
+            days.Add(new DailySalesModel(start, daySales.Sum(sale => sale.Total), daySales.Count));
         }
 
         return days;
     }
-
-    private static DateOnly ToLocalDate(DateTime utc, TimeZoneInfo timeZone)
-        => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(utc, timeZone));
 }
 
-public record GetOverviewQuery(string TimeZone);
+/// <param name="DayStarts">UTC moments when each day begins for the admin, oldest first.</param>
+public record GetOverviewQuery(IReadOnlyList<DateTime> DayStarts);

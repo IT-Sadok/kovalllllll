@@ -15,4 +15,4 @@ public record OverviewModel(
     IReadOnlyList<OrderModel> LatestOrders,
     ImportRunModel? LastImport);
 
-public record DailySalesModel(DateOnly Date, decimal Total, int OrderCount);
+public record DailySalesModel(DateTime DayStart, decimal Total, int OrderCount);
