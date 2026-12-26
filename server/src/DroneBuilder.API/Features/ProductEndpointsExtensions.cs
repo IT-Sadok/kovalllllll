@@ -9,11 +9,9 @@ using DroneBuilder.Application.Features.Products.DeleteProduct;
 using DroneBuilder.Application.Features.Products.GetDelistedProducts;
 using DroneBuilder.Application.Features.Products.GetManufacturers;
 using DroneBuilder.Application.Features.Products.GetProductById;
+using DroneBuilder.Application.Features.Products.GetProductForEdit;
 using DroneBuilder.Application.Features.Products.GetProducts;
-using DroneBuilder.Application.Features.Products.RemoveProductSpec;
 using DroneBuilder.Application.Features.Products.RestoreProduct;
-using DroneBuilder.Application.Features.Products.SetProductAttributes;
-using DroneBuilder.Application.Features.Products.SetProductSpec;
 using DroneBuilder.Application.Features.Products.UpdateProduct;
 using DroneBuilder.Domain.Entities;
 using FluentResults;
@@ -103,32 +101,12 @@ public static class ProductEndpointsExtensions
                     return result.ToHttpResult();
                 }).WithTags("Products");
 
-        app.MapPut(ApiRoutes.Products.SetSpec,
-                async (Guid productId, ComponentSpecModel spec, IMediator mediator, CancellationToken cancellationToken) =>
+        app.MapGet(ApiRoutes.Products.GetForEdit,
+                async (IMediator mediator, Guid productId, CancellationToken cancellationToken) =>
                 {
-                    Result<ProductModel> result = await mediator.ExecuteCommandAsync<SetProductSpecCommand, ProductModel>(
-                        new SetProductSpecCommand(productId, spec),
-                        cancellationToken);
-                    return result.ToHttpResult();
-                }).WithTags("Products")
-            .RequireAuthorization(PolicyNames.Admin);
-
-        app.MapDelete(ApiRoutes.Products.RemoveSpec, async (IMediator mediator, Guid productId,
-                CancellationToken cancellationToken) =>
-            {
-                Result result = await mediator.ExecuteCommandAsync(new RemoveProductSpecCommand(productId),
-                    cancellationToken);
-                return result.ToHttpResult();
-            }).WithTags("Products")
-            .RequireAuthorization(PolicyNames.Admin);
-
-        app.MapPut(ApiRoutes.Products.SetAttributes,
-                async (Guid productId, List<ProductAttributeModel> attributes, IMediator mediator,
-                    CancellationToken cancellationToken) =>
-                {
-                    Result<ProductModel> result =
-                        await mediator.ExecuteCommandAsync<SetProductAttributesCommand, ProductModel>(
-                            new SetProductAttributesCommand(productId, attributes),
+                    Result<ProductForEditModel> result =
+                        await mediator.ExecuteQueryAsync<GetProductForEditQuery, ProductForEditModel>(
+                            new GetProductForEditQuery(productId),
                             cancellationToken);
                     return result.ToHttpResult();
                 }).WithTags("Products")

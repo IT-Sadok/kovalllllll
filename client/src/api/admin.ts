@@ -2,6 +2,7 @@ import { api } from './axiosInstance';
 import { unwrap, unwrapPaged } from './response';
 import type {
   Product,
+  ProductForEdit,
   WarehouseItem,
   AdminStockReason,
   StockChange,
@@ -10,8 +11,6 @@ import type {
   Warehouse,
   Image,
   ApiResponse,
-  ComponentSpec,
-  ProductAttribute,
   ImportRun,
   CreateProductRequest,
   UpdateProductRequest,
@@ -37,14 +36,8 @@ export const adminGetDelistedProducts = (page = 1, pageSize = 15, name?: string)
 export const adminRestoreProduct = (id: string) =>
   api.post(`/products/${id}/restore`);
 
-export const setProductSpec = (productId: string, spec: ComponentSpec) =>
-  api.put<ApiResponse<Product>>(`/products/${productId}/spec`, spec).then(unwrap);
-
-export const removeProductSpec = (productId: string) =>
-  api.delete(`/products/${productId}/spec`);
-
-export const setProductAttributes = (productId: string, attributes: ProductAttribute[]) =>
-  api.put<ApiResponse<Product>>(`/products/${productId}/attributes`, attributes).then(unwrap);
+export const getProductForEdit = (id: string) =>
+  api.get<ApiResponse<ProductForEdit>>(`/products/${id}/edit`).then(unwrap);
 
 // ─── Warehouse ────────────────────────────────────────────────────────────────
 // GET /warehouse → Warehouse (summary: name, createdAt)

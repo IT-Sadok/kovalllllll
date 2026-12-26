@@ -1,6 +1,6 @@
 using FluentValidation;
 
-namespace DroneBuilder.Application.Features.Products.SetProductSpec;
+namespace DroneBuilder.Application.Features.Products;
 
 public class FrameSpecModelValidator : AbstractValidator<FrameSpecModel>
 {

@@ -41,7 +41,7 @@ public static class ProductMappingExtensions
             return null!;
         }
 
-        return new Product
+        var product = new Product
         {
             Name = model.Name,
             Price = model.Price,
@@ -49,6 +49,10 @@ public static class ProductMappingExtensions
             Manufacturer = string.IsNullOrWhiteSpace(model.Manufacturer) ? null : model.Manufacturer.Trim(),
             WeightGrams = model.WeightGrams
         };
+        product.Spec = model.Spec?.ToEntity(product.Id);
+        product.ReplaceAttributes(model.Attributes ?? []);
+
+        return product;
     }
 
     public static void UpdateEntity(this UpdateProductRequestModel model, Product entity)
@@ -81,6 +85,11 @@ public static class ProductMappingExtensions
         if (model.WeightGrams.HasValue)
         {
             entity.WeightGrams = model.WeightGrams.Value > 0 ? model.WeightGrams.Value : null;
+        }
+
+        if (model.Attributes is not null)
+        {
+            entity.ReplaceAttributes(model.Attributes);
         }
     }
 }

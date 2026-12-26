@@ -21,6 +21,7 @@ public class Product
 
     public ICollection<Image> Images { get; set; } = [];
     public ICollection<ProductAttribute> Attributes { get; set; } = [];
+    public ICollection<ProductEdit> Edits { get; set; } = [];
     public ComponentSpec? Spec { get; set; }
 
     public bool IsMissingSpec() => Category.ToComponentType() is not null && Spec is null;

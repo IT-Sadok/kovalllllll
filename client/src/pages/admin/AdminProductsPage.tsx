@@ -1,571 +1,321 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import toast from 'react-hot-toast';
-import { getErrorMessage } from '../../api/errors';
+import { useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { adminGetDelistedProducts } from '../../api/admin';
 import { getProducts } from '../../api/products';
-import {
-  adminCreateProduct,
-  adminUpdateProduct,
-  adminDeleteProduct,
-  adminGetDelistedProducts,
-  adminRestoreProduct,
-} from '../../api/admin';
-import { PRODUCT_CATEGORIES, type Product, type ProductCategory, type CreateProductRequest, type UpdateProductRequest } from '../../types';
+import CategoryOptions from '../../components/CategoryOptions';
+import DelistedProductPanel from '../../components/admin/DelistedProductPanel';
+import NewProductPanel from '../../components/admin/NewProductPanel';
+import ProductPanel from '../../components/admin/ProductPanel';
+import ProductRow from '../../components/admin/ProductRow';
+import DebouncedInput from '../../components/catalog/DebouncedInput';
 import Button from '../../components/ui/Button';
-import Input from '../../components/ui/Input';
+import { PlusIcon, SearchIcon } from '../../components/ui/icons';
 import Modal from '../../components/ui/Modal';
 import Pagination from '../../components/ui/Pagination';
-import EmptyState from '../../components/ui/EmptyState';
-import { TableRowSkeleton } from '../../components/ui/Skeleton';
-import CategoryOptions from '../../components/CategoryOptions';
-import { CATEGORY_LABELS, toComponentType } from '../../utils/componentSpecs';
+import Skeleton from '../../components/ui/Skeleton';
+import { PRODUCT_CATEGORIES, type ProductDataFilter } from '../../types';
+import type { ProductForm } from '../../utils/productForm';
 
-const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
-const DELISTED_PAGE_SIZE = 5;
+const PAGE_SIZE = 50;
+const NEW_PRODUCT = 'new';
+const SELECT_CLASS = 'h-10 pl-3 pr-2 rounded-md border border-field bg-white text-sm text-ink cursor-pointer min-w-0';
 
-// Create schema — matches CreateProductRequest (no description field)
-const createSchema = z.object({
-  name: z.string().min(2, 'Name is required'),
-  price: z.coerce.number().positive('Price must be positive'),
-  category: z.enum(PRODUCT_CATEGORIES, 'Category is required'),
-  manufacturer: z.string().max(100, 'Max 100 characters').optional(),
-  weightGrams: z.coerce.number().min(0, 'Weight cannot be negative').optional(),
-});
+type Tab = 'all' | 'no-spec' | 'delisted';
 
-// Update schema — all fields optional
-const updateSchema = z.object({
-  name: z.string().min(2, 'Name is required').optional(),
-  price: z.coerce.number().positive('Price must be positive').optional(),
-  category: z.enum(PRODUCT_CATEGORIES).optional(),
-  manufacturer: z.string().max(100, 'Max 100 characters').optional(),
-  weightGrams: z.coerce.number().min(0, 'Weight cannot be negative').optional(),
-});
+const TABS: { value: Tab; label: string; empty: string }[] = [
+  { value: 'all', label: 'All', empty: 'No products yet.' },
+  { value: 'no-spec', label: 'No spec', empty: 'Every part has a spec.' },
+  { value: 'delisted', label: 'Delisted', empty: 'No delisted products.' },
+];
 
-type CreateFormInput = z.input<typeof createSchema>;
-type CreateFormData = z.output<typeof createSchema>;
-type UpdateFormInput = z.input<typeof updateSchema>;
-type UpdateFormData = z.output<typeof updateSchema>;
+const DATA_FILTERS: { value: ProductDataFilter; label: string }[] = [
+  { value: 'NoWeight', label: 'No weight' },
+  { value: 'NoThrust', label: 'No thrust' },
+  { value: 'Edited', label: 'Edited by you' },
+];
+
+/** Unsaved values and the product they belong to. */
+interface Draft {
+  productId: string;
+  form: ProductForm;
+}
 
 const AdminProductsPage: React.FC = () => {
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const needsReview = searchParams.get('review') === '1';
-  const [openedToCreate] = useState(() => searchParams.get('new') === '1');
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
-  const [delistedPage, setDelistedPage] = useState(1);
-  const [delistedSearch, setDelistedSearch] = useState('');
-  const [modalType, setModalType] = useState<'create' | 'edit' | null>(openedToCreate ? 'create' : null);
-  const [editTarget, setEditTarget] = useState<Product | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
-  const [showDelisted, setShowDelisted] = useState(false);
-  const [search, setSearch] = useState('');
-  const [category, setCategory] = useState<ProductCategory | ''>('');
+  const [draft, setDraft] = useState<Draft>();
+  /** What the admin wanted to do when unsaved changes stopped them. */
+  const [blockedAction, setBlockedAction] = useState<() => void>();
+
+  const search = searchParams.get('search') ?? '';
+  const category = PRODUCT_CATEGORIES.find((option) => option === searchParams.get('category'));
+  const dataFilter = DATA_FILTERS.find((option) => option.value === searchParams.get('data'))?.value;
+  const page = Math.max(1, Math.floor(Number(searchParams.get('page'))) || 1);
+  const openedId = searchParams.get('item');
+  const creating = searchParams.get('new') === '1';
+
+  let tab: Tab = 'all';
+  if (searchParams.get('review') === '1') tab = 'no-spec';
+  if (searchParams.get('delisted') === '1') tab = 'delisted';
+
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ['admin', 'products', 'list', tab, search, category, dataFilter, page],
+    queryFn: () => {
+      if (tab === 'delisted') return adminGetDelistedProducts(page, PAGE_SIZE, search || undefined);
+      return getProducts({
+        page, pageSize: PAGE_SIZE, name: search || undefined, category, data: dataFilter, needsReview: tab === 'no-spec',
+      });
+    },
+  });
+  const { data: noSpec } = useQuery({
+    queryKey: ['admin', 'products', 'no-spec-count'],
+    queryFn: () => getProducts({ page: 1, pageSize: 1, needsReview: true }),
+  });
+
+  const products = data?.items ?? [];
+  // Wide screens always show a product. Smaller ones show the list until one is opened.
+  const shownId = openedId ?? products[0]?.id;
+  const panelOpen = creating || openedId !== null;
+  const isFiltered = search !== '' || category !== undefined || dataFilter !== undefined;
+
+  const draftKey = creating ? NEW_PRODUCT : shownId;
+  const shownDraft = draft?.productId === draftKey ? draft?.form : undefined;
+  const hasUnsaved = shownDraft !== undefined;
+
+  const changeParams = (changes: Record<string, string | undefined>, replace = false) => {
+    const next = new URLSearchParams(searchParams);
+    Object.entries(changes).forEach(([name, value]) => {
+      if (value) next.set(name, value);
+      else next.delete(name);
+    });
+    setSearchParams(next, { replace });
+  };
+
+  const showList = (changes: Record<string, string | undefined>, replace = false) =>
+    changeParams({ page: undefined, item: undefined, new: undefined, ...changes }, replace);
+
+  /** Runs the action at once, or after the admin agrees to lose the unsaved changes. */
+  const leaveProduct = (action: () => void) => {
+    if (hasUnsaved) setBlockedAction(() => action);
+    else action();
+  };
+
+  const discardChanges = () => {
+    setDraft(undefined);
+    setBlockedAction(undefined);
+    blockedAction?.();
+  };
+
+  const openTab = (value: Tab) =>
+    leaveProduct(() => {
+      const delisted = value === 'delisted';
+      showList({
+        review: value === 'no-spec' ? '1' : undefined,
+        delisted: delisted ? '1' : undefined,
+        category: delisted ? undefined : category,
+        data: delisted ? undefined : dataFilter,
+      });
+    });
+
+  const openProduct = (id: string) => {
+    if (id === openedId && !creating) return;
+    leaveProduct(() => changeParams({ item: id, new: undefined }));
+  };
+
+  const handleDraftChange = (productId: string, form?: ProductForm) => {
+    setDraft(form && { productId, form });
+    // Keeps the product open when saving or a new list moves it from the first place.
+    if (productId !== NEW_PRODUCT && productId !== openedId) changeParams({ item: productId }, true);
+  };
+
+  const lastPage = Math.max(1, Math.ceil((data?.totalCount ?? 0) / PAGE_SIZE));
+  const pastLastPage = data !== undefined && page > lastPage;
+
+  // Filling in the last specs of a page leaves that page empty.
+  useEffect(() => {
+    if (!pastLastPage) return;
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current);
+      next.set('page', String(lastPage));
+      return next;
+    }, { replace: true });
+  }, [pastLastPage, lastPage, setSearchParams]);
 
   useEffect(() => {
-    if (openedToCreate) setSearchParams({}, { replace: true });
-  }, [openedToCreate, setSearchParams]);
+    if (!hasUnsaved) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [hasUnsaved]);
 
-  const { data, isLoading } = useQuery({
-    queryKey: ['admin-products', page, pageSize, search, category, needsReview],
-    queryFn: () => getProducts({
-      page, pageSize, name: search || undefined, category: category || undefined, needsReview: needsReview || undefined,
-    }),
-  });
+  const renderPanel = () => {
+    const closePanel = () => leaveProduct(() => changeParams({ item: undefined, new: undefined }));
 
-  const createForm = useForm<CreateFormInput, unknown, CreateFormData>({
-    resolver: zodResolver(createSchema),
-  });
-  const updateForm = useForm<UpdateFormInput, unknown, UpdateFormData>({
-    resolver: zodResolver(updateSchema),
-  });
-
-  // POST /products
-  const createMutation = useMutation({
-    mutationFn: (data: CreateFormData) => {
-      const payload: CreateProductRequest = {
-        name: data.name,
-        price: data.price,
-        category: data.category,
-        manufacturer: data.manufacturer || undefined,
-        weightGrams: data.weightGrams || undefined,
-      };
-      return adminCreateProduct(payload);
-    },
-    onSuccess: (product) => {
-      queryClient.invalidateQueries({ queryKey: ['admin-products'] });
-      toast.success('Product created!');
-      setModalType(null);
-      createForm.reset();
-      if (toComponentType(product.category)) {
-        navigate(`/admin/products/${product.id}/spec`);
-      }
-    },
-    onError: (error: unknown) => toast.error(getErrorMessage(error, 'Failed to create product')),
-  });
-
-  // PATCH /products/{id} — all fields optional
-  const updateMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: UpdateProductRequest }) =>
-      adminUpdateProduct(id, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-products'] });
-      toast.success('Product updated!');
-      setModalType(null);
-      setEditTarget(null);
-      updateForm.reset();
-    },
-    onError: (error: unknown) => toast.error(getErrorMessage(error, 'Failed to update product')),
-  });
-
-  const deleteMutation = useMutation({
-    mutationFn: adminDeleteProduct,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-products'] });
-      toast.success('Product delisted');
-      setDeleteTarget(null);
-    },
-    onError: (error: unknown) => toast.error(getErrorMessage(error, 'Failed to delist product')),
-  });
-
-  // Only fetched while the panel is open: delisting is rare and this is the only place it is shown.
-  const { data: delisted, isLoading: delistedLoading } = useQuery({
-    queryKey: ['admin-delisted-products', delistedPage, delistedSearch],
-    queryFn: () => adminGetDelistedProducts(delistedPage, DELISTED_PAGE_SIZE, delistedSearch || undefined),
-    enabled: showDelisted,
-  });
-
-  const restoreMutation = useMutation({
-    mutationFn: adminRestoreProduct,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-products'] });
-      queryClient.invalidateQueries({ queryKey: ['admin-delisted-products'] });
-      if (delisted?.items.length === 1 && delistedPage > 1) setDelistedPage((p) => p - 1);
-      toast.success('Product restored');
-    },
-    onError: (error: unknown) => toast.error(getErrorMessage(error, 'Failed to restore product')),
-  });
-
-  const openCreate = () => {
-    createForm.reset({ name: '', price: 0, manufacturer: '', weightGrams: '' });
-    setEditTarget(null);
-    setModalType('create');
-  };
-
-  const openEdit = (product: Product) => {
-    updateForm.reset({
-      name: product.name,
-      price: product.price,
-      category: product.category,
-      manufacturer: product.manufacturer ?? '',
-      weightGrams: product.weightGrams ?? '',
-    });
-    setEditTarget(product);
-    setModalType('edit');
-  };
-
-  const onCreateSubmit = (data: CreateFormData) => {
-    createMutation.mutate(data);
-  };
-
-  const onUpdateSubmit = (data: UpdateFormData) => {
-    if (editTarget) {
-      updateMutation.mutate({ id: editTarget.id, data });
+    if (creating) {
+      return (
+        <NewProductPanel
+          draft={shownDraft}
+          onDraftChange={(form) => handleDraftChange(NEW_PRODUCT, form)}
+          onCreated={(id) => {
+            setDraft(undefined);
+            changeParams({ item: id, new: undefined }, true);
+          }}
+          onClose={closePanel}
+        />
+      );
     }
+
+    if (tab === 'delisted') {
+      const product = products.find((item) => item.id === shownId);
+      return product && (
+        <DelistedProductPanel
+          key={product.id}
+          product={product}
+          onBack={closePanel}
+          onRestored={() => showList({ delisted: undefined, item: product.id })}
+        />
+      );
+    }
+
+    return shownId && (
+      <ProductPanel
+        key={shownId}
+        productId={shownId}
+        draft={shownDraft}
+        onDraftChange={(form) => handleDraftChange(shownId, form)}
+        onBack={closePanel}
+        onDelisted={() => {
+          setDraft(undefined);
+          changeParams({ item: undefined }, true);
+        }}
+      />
+    );
   };
 
   return (
-    <div className="page-enter max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-        <div>
-          <h1 className="text-3xl font-bold text-white font-orbitron">
-            Products <span className="text-cyan-400">Management</span>
-          </h1>
-          <p className="text-slate-400 text-sm mt-1">{data?.totalCount ?? 0} total products</p>
-        </div>
-        <div className="flex items-center gap-3">
-          <Button
-            variant="secondary"
-            onClick={() => setShowDelisted(true)}
-            id="admin-show-delisted-btn"
-            icon={
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
-              </svg>
-            }
-          >
-            Delisted
-          </Button>
-          <Button onClick={openCreate} id="admin-create-product-btn" icon={
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-            </svg>
-          }>
-            Add Product
-          </Button>
-        </div>
-      </div>
-
-      {/* Search */}
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <div className="w-full max-w-sm">
-          <Input
-            id="admin-product-search"
-            placeholder="Search products..."
-            value={search}
-            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-            icon={
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-            }
-          />
-        </div>
-        <select
-          id="admin-product-category"
-          value={category}
-          onChange={(e) => { setCategory(e.target.value as ProductCategory | ''); setPage(1); }}
-          className="bg-[#111827] border border-[rgba(0,212,255,0.12)] rounded-xl px-3 py-2.5 text-sm text-slate-100 cursor-pointer"
+    <div className="page-enter lg:max-w-350 mx-auto lg:px-7 lg:pt-6 lg:pb-7">
+      <div className={`${panelOpen ? 'max-xl:hidden' : ''} flex items-center justify-between gap-4 lg:mb-4 max-lg:px-3 max-lg:pt-3 max-lg:bg-white`}>
+        <h1 className="max-lg:sr-only label-heading text-[32px]">Products</h1>
+        <Button
+          id="product-add"
+          className="max-lg:w-full"
+          icon={<PlusIcon className="w-4 h-4" />}
+          onClick={() => leaveProduct(() => changeParams({ new: '1', item: undefined }))}
         >
-          <option value="">All categories</option>
-          <CategoryOptions />
-        </select>
-        <label className="flex items-center gap-2 text-sm text-slate-300 cursor-pointer">
-          <input
-            type="checkbox"
-            id="admin-product-review"
-            checked={needsReview}
-            onChange={(e) => { setSearchParams(e.target.checked ? { review: '1' } : {}); setPage(1); }}
-            className="accent-amber-400"
-          />
-          Needs review only
-        </label>
-        <label className="flex items-center gap-2 text-sm text-slate-400">
-          Show
-          <select
-            id="admin-product-page-size"
-            value={pageSize}
-            onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}
-            className="bg-[#111827] border border-[rgba(0,212,255,0.12)] rounded-xl px-3 py-2.5 text-sm text-slate-100 cursor-pointer"
-          >
-            {PAGE_SIZE_OPTIONS.map((size) => (
-              <option key={size} value={size}>{size}</option>
-            ))}
-          </select>
-        </label>
+          Add product
+        </Button>
       </div>
 
-      {/* Table */}
-      <div className="glass-card overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-white/5">
-                <th className="px-4 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">Name</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">Category</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">Price</th>
-                <th className="px-4 py-3 text-right text-xs font-medium text-slate-400 uppercase tracking-wider">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/5">
-              {isLoading
-                ? Array.from({ length: 8 }).map((_, i) => <TableRowSkeleton key={i} cols={4} />)
-                : data?.items.map((product) => (
-                    <tr key={product.id} className="hover:bg-white/2 transition-colors" id={`admin-product-row-${product.id}`}>
-                      <td className="px-4 py-3">
-                        <span className="text-sm font-medium text-white">{product.name}</span>
-                        {product.needsReview && (
-                          <span
-                            title="No component spec yet"
-                            className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-amber-300 uppercase tracking-wide"
-                          >
-                            Review
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className="text-xs px-2 py-1 rounded-full bg-slate-700/50 text-slate-300">
-                          {CATEGORY_LABELS[product.category]}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 font-orbitron text-cyan-400 font-bold text-sm">
-                        ${product.price.toLocaleString()}
-                      </td>
-                          <td className="px-4 py-3">
-                        <div className="flex items-center justify-end gap-2">
-                          <Link
-                            to={`/admin/products/${product.id}/attributes`}
-                            id={`admin-attributes-${product.id}`}
-                            className="text-xs px-2.5 py-1 rounded-lg border border-fuchsia-500/30 text-fuchsia-400 hover:bg-fuchsia-500/10 transition-all"
-                          >
-                            Attributes
-                          </Link>
-                          {toComponentType(product.category) && (
-                            <Link
-                              to={`/admin/products/${product.id}/spec`}
-                              id={`admin-spec-${product.id}`}
-                              className="text-xs px-2.5 py-1 rounded-lg border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/10 transition-all"
-                            >
-                              {product.spec ? 'Spec ✓' : 'Spec'}
-                            </Link>
-                          )}
-                          <Link
-                            to={`/admin/products/${product.id}/images`}
-                            id={`admin-images-${product.id}`}
-                            className="text-xs px-2.5 py-1 rounded-lg border border-violet-500/30 text-violet-400 hover:bg-violet-500/10 transition-all"
-                          >
-                            Images
-                          </Link>
-                          <button
-                            onClick={() => openEdit(product)}
-                            id={`admin-edit-${product.id}`}
-                            className="text-xs px-2.5 py-1 rounded-lg border border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/10 transition-all cursor-pointer"
-                          >
-                            Edit
-                          </button>
-                          <button
-                            onClick={() => setDeleteTarget(product)}
-                            id={`admin-delete-${product.id}`}
-                            className="text-xs px-2.5 py-1 rounded-lg border border-red-500/30 text-red-400 hover:bg-red-500/10 transition-all cursor-pointer"
-                          >
-                            Delete
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-            </tbody>
-          </table>
-          {!isLoading && data?.items.length === 0 && (
-            <EmptyState title="No products found" description="Add your first product to get started" />
+      <div className={`${panelOpen ? 'h-[calc(100dvh-7.25rem)]' : 'h-[calc(100dvh-10.75rem)]'} flex flex-col lg:h-[calc(100dvh-10.5rem)] min-h-110 lg:rounded-lg max-lg:border-b lg:border border-line bg-white overflow-hidden`}>
+        <div className={`${panelOpen ? 'max-xl:hidden' : ''} p-3 flex flex-col xl:flex-row-reverse xl:items-center gap-2.5 border-b border-line`}>
+          <label className="relative block xl:w-56">
+            <span className="sr-only">Search products</span>
+            <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-soft" />
+            <DebouncedInput
+              type="search"
+              id="product-search"
+              value={search}
+              maxLength={100}
+              placeholder="Product name"
+              onCommit={(value) => {
+                if (value.trim() !== search) leaveProduct(() => showList({ search: value.trim() }, true));
+              }}
+              className="w-full h-10 pl-9 pr-3 rounded-md border border-field bg-white text-sm text-ink placeholder:text-ink-soft"
+            />
+          </label>
+          {tab !== 'delisted' && (
+            <div className="grid grid-cols-2 xl:flex gap-2.5">
+              <select
+                id="product-filter-category"
+                aria-label="Category"
+                value={category ?? ''}
+                onChange={(event) => leaveProduct(() => showList({ category: event.target.value }))}
+                className={`${SELECT_CLASS} xl:w-40`}
+              >
+                <option value="">All categories</option>
+                <CategoryOptions />
+              </select>
+              <select
+                id="product-filter-data"
+                aria-label="Data"
+                value={dataFilter ?? ''}
+                onChange={(event) => leaveProduct(() => showList({ data: event.target.value }))}
+                className={`${SELECT_CLASS} xl:w-36`}
+              >
+                <option value="">All data</option>
+                {DATA_FILTERS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+              </select>
+            </div>
           )}
+          <div className="flex-1 flex gap-1 overflow-x-auto [scrollbar-width:none]">
+            {TABS.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                id={`product-tab-${option.value}`}
+                aria-pressed={option.value === tab}
+                onClick={() => openTab(option.value)}
+                className={`h-9.5 px-3 flex items-center gap-1.75 rounded-md text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer focus-visible:-outline-offset-3! ${
+                  option.value === tab ? 'bg-pale text-brand' : 'text-ink-soft hover:text-ink'
+                }`}
+              >
+                {option.label}
+                {option.value === 'no-spec' && noSpec !== undefined && noSpec.totalCount > 0 && (
+                  <span className="min-w-4.5 h-4.5 px-1 flex items-center justify-center rounded-full bg-fit text-ink text-[11px] font-bold">
+                    {noSpec.totalCount}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex-1 min-h-0 grid xl:grid-cols-[minmax(0,1fr)_560px]">
+          <div className={`${panelOpen ? 'hidden xl:flex' : 'flex'} flex-col min-h-0 min-w-0 xl:border-r border-line`}>
+            <div className="flex-1 min-h-0 overflow-y-auto">
+              {isLoading && <div className="p-4 space-y-3"><Skeleton className="h-12 w-full" count={6} /></div>}
+              {isError && !data && <p className="p-4 text-sm text-alert-ink">Failed to load the products.</p>}
+              {data?.totalCount === 0 && (
+                <p className="p-4 text-sm text-ink-soft">
+                  {isFiltered ? 'No products match.' : TABS.find((option) => option.value === tab)?.empty}
+                </p>
+              )}
+              <ul id="product-items" className="divide-y divide-line">
+                {products.map((product) => (
+                  <ProductRow
+                    key={product.id}
+                    product={product}
+                    shown={!creating && product.id === shownId}
+                    tagNoSpec={tab === 'all'}
+                    showStock={tab !== 'delisted'}
+                    onOpen={() => openProduct(product.id)}
+                  />
+                ))}
+              </ul>
+            </div>
+            {lastPage > 1 && (
+              <div className="px-4 py-2.5 border-t border-line">
+                <Pagination
+                  compact
+                  page={page}
+                  totalCount={data?.totalCount ?? 0}
+                  pageSize={PAGE_SIZE}
+                  onPageChange={(next) => leaveProduct(() => showList({ page: String(next) }))}
+                />
+              </div>
+            )}
+          </div>
+
+          <div className={`${panelOpen ? 'flex' : 'hidden xl:flex'} flex-col min-h-0 min-w-0`}>{renderPanel()}</div>
         </div>
       </div>
 
-      {data && (
-        <Pagination page={page} totalCount={data.totalCount} pageSize={pageSize} onPageChange={setPage} />
-      )}
-
-      {/* Create Modal */}
-      <Modal
-        isOpen={modalType === 'create'}
-        onClose={() => { setModalType(null); }}
-        title="Add New Product"
-      >
-        <form onSubmit={createForm.handleSubmit(onCreateSubmit)} className="space-y-4">
-          <Input
-            label="Name"
-            id="product-form-name"
-            placeholder="DJI Phantom X"
-            {...createForm.register('name')}
-            error={createForm.formState.errors.name?.message}
-          />
-          <Input
-            label="Price ($)"
-            id="product-form-price"
-            type="number"
-            step="0.01"
-            placeholder="999"
-            {...createForm.register('price')}
-            error={createForm.formState.errors.price?.message}
-          />
-          <div className="space-y-1.5">
-            <label htmlFor="product-form-category" className="text-sm font-medium text-slate-300">Category</label>
-            <select
-              id="product-form-category"
-              defaultValue=""
-              {...createForm.register('category')}
-              className="w-full bg-[#111827] border border-[rgba(0,212,255,0.12)] rounded-xl px-3 py-2.5 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-cyan-500/20"
-            >
-              <option value="" disabled>Select a category</option>
-              <CategoryOptions />
-            </select>
-            {createForm.formState.errors.category && (
-              <p className="text-xs text-red-400">{createForm.formState.errors.category.message}</p>
-            )}
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <Input
-              label="Manufacturer"
-              id="product-form-manufacturer"
-              placeholder="T-Motor"
-              {...createForm.register('manufacturer')}
-              error={createForm.formState.errors.manufacturer?.message}
-            />
-            <Input
-              label="Weight (g)"
-              id="product-form-weight"
-              type="number"
-              step="0.1"
-              placeholder="32.9"
-              {...createForm.register('weightGrams')}
-              error={createForm.formState.errors.weightGrams?.message}
-            />
-          </div>
-          <div className="flex gap-3 pt-2">
-            <Button type="button" variant="ghost" onClick={() => setModalType(null)} id="product-form-cancel">
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              loading={createMutation.isPending}
-              fullWidth
-              id="product-form-submit"
-            >
-              Create Product
-            </Button>
-          </div>
-        </form>
-      </Modal>
-
-      {/* Edit Modal */}
-      <Modal
-        isOpen={modalType === 'edit'}
-        onClose={() => { setModalType(null); setEditTarget(null); }}
-        title="Edit Product"
-      >
-        <form onSubmit={updateForm.handleSubmit(onUpdateSubmit)} className="space-y-4">
-          <Input
-            label="Name"
-            id="product-edit-name"
-            placeholder="DJI Phantom X"
-            {...updateForm.register('name')}
-            error={updateForm.formState.errors.name?.message}
-          />
-          <Input
-            label="Price ($)"
-            id="product-edit-price"
-            type="number"
-            step="0.01"
-            placeholder="999"
-            {...updateForm.register('price')}
-            error={updateForm.formState.errors.price?.message}
-          />
-          <div className="space-y-1.5">
-            <label htmlFor="product-form-category-update" className="text-sm font-medium text-slate-300">Category</label>
-            <select
-              id="product-form-category-update"
-              {...updateForm.register('category')}
-              className="w-full bg-[#111827] border border-[rgba(0,212,255,0.12)] rounded-xl px-3 py-2.5 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-cyan-500/20"
-            >
-              <option value="" disabled>Select a category</option>
-              <CategoryOptions />
-            </select>
-            {updateForm.formState.errors.category && (
-              <p className="text-xs text-red-400">{updateForm.formState.errors.category.message}</p>
-            )}
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <Input
-              label="Manufacturer"
-              id="product-edit-manufacturer"
-              placeholder="T-Motor"
-              {...updateForm.register('manufacturer')}
-              error={updateForm.formState.errors.manufacturer?.message}
-            />
-            <Input
-              label="Weight (g)"
-              id="product-edit-weight"
-              type="number"
-              step="0.1"
-              placeholder="32.9"
-              {...updateForm.register('weightGrams')}
-              error={updateForm.formState.errors.weightGrams?.message}
-            />
-          </div>
-          <div className="flex gap-3 pt-2">
-            <Button type="button" variant="ghost" onClick={() => { setModalType(null); setEditTarget(null); }} id="product-edit-cancel">
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              loading={updateMutation.isPending}
-              fullWidth
-              id="product-edit-submit"
-            >
-              Update Product
-            </Button>
-          </div>
-        </form>
-      </Modal>
-
-      {/* Delete confirmation */}
-      <Modal isOpen={!!deleteTarget} onClose={() => setDeleteTarget(null)} title="Delist Product" size="sm">
-        <p className="text-slate-300 mb-2">
-          Are you sure you want to delist <strong className="text-white">{deleteTarget?.name}</strong>?
-        </p>
-        <p className="text-sm text-slate-500 mb-6">
-          It disappears from the catalogue and from every cart.
-          Past orders keep it, and its stock count is kept so you can restore it later from Delisted.
-        </p>
-        <div className="flex gap-3">
-          <Button variant="ghost" onClick={() => setDeleteTarget(null)} id="delete-cancel">Cancel</Button>
-          <Button
-            variant="danger"
-            fullWidth
-            loading={deleteMutation.isPending}
-            onClick={() => deleteTarget && deleteMutation.mutate(deleteTarget.id)}
-            id="delete-confirm"
-          >
-            Delist
-          </Button>
+      <Modal isOpen={blockedAction !== undefined} onClose={() => setBlockedAction(undefined)} title="Discard unsaved changes?" light>
+        <p className="mb-5 text-[15px] text-ink-soft">You changed this product but did not save it.</p>
+        <div className="flex flex-wrap gap-3">
+          <Button variant="danger" id="product-discard" onClick={discardChanges}>Discard</Button>
+          <Button variant="outline" id="product-keep-editing" onClick={() => setBlockedAction(undefined)}>Keep editing</Button>
         </div>
-      </Modal>
-
-      {/* Delisted products */}
-      <Modal isOpen={showDelisted} onClose={() => setShowDelisted(false)} title="Delisted Products" size="lg">
-        <div className="mb-4">
-          <Input
-            id="admin-delisted-search"
-            placeholder="Search delisted products..."
-            value={delistedSearch}
-            onChange={(e) => { setDelistedSearch(e.target.value); setDelistedPage(1); }}
-          />
-        </div>
-        {delistedLoading ? (
-          <p className="text-slate-400 text-sm">Loading…</p>
-        ) : !delisted?.items.length ? (
-          <p className="text-slate-400 text-sm">
-            {delistedSearch ? 'No delisted products match your search.' : 'Nothing has been delisted.'}
-          </p>
-        ) : (
-          <>
-            <p className="text-sm text-slate-500 mb-4">
-              Restoring puts a product back in the catalogue with the stock it had when it was delisted.
-            </p>
-            <ul className="divide-y divide-slate-800">
-              {delisted.items.map((product) => (
-                <li key={product.id} className="flex items-center justify-between gap-4 py-2">
-                  <div className="min-w-0">
-                    <p className="text-white truncate">{product.name}</p>
-                    <p className="text-xs text-slate-500">{CATEGORY_LABELS[product.category]}</p>
-                  </div>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    loading={restoreMutation.isPending && restoreMutation.variables === product.id}
-                    onClick={() => restoreMutation.mutate(product.id)}
-                    id={`restore-product-${product.id}`}
-                  >
-                    Restore
-                  </Button>
-                </li>
-              ))}
-            </ul>
-            <Pagination
-              page={delistedPage}
-              totalCount={delisted.totalCount}
-              pageSize={DELISTED_PAGE_SIZE}
-              onPageChange={setDelistedPage}
-            />
-          </>
-        )}
       </Modal>
     </div>
   );

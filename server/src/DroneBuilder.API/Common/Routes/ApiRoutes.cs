@@ -28,9 +28,7 @@ public abstract class ApiRoutes
         public const string GetDelisted = BaseRoute + "/delisted";
         public const string GetManufacturers = BaseRoute + "/manufacturers";
         public const string Restore = BaseRoute + "/{productId:guid}/restore";
-        public const string SetSpec = BaseRoute + "/{productId:guid}/spec";
-        public const string RemoveSpec = BaseRoute + "/{productId:guid}/spec";
-        public const string SetAttributes = BaseRoute + "/{productId:guid}/attributes";
+        public const string GetForEdit = BaseRoute + "/{productId:guid}/edit";
     }
 
     public static class Builds

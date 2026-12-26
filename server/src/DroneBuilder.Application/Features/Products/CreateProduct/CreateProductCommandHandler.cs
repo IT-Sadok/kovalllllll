@@ -25,6 +25,12 @@ public class CreateProductCommandHandler(
         }
 
         Product product = command.Model.ToEntity();
+        if (product.Spec is not null && product.Spec.Type != product.Category.ToComponentType())
+        {
+            return Result.Fail<ProductModel>(new BadRequestError(
+                $"A {product.Spec.Type} spec cannot be set on a product in the {product.Category} category."));
+        }
+
         product.NeedsReview = product.IsMissingSpec();
 
         await productRepository.AddProductAsync(product, cancellationToken);

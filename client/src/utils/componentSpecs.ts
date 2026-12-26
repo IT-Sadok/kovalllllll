@@ -17,7 +17,7 @@ export type SpecField =
   | { key: string; label: string; kind: 'number'; unit?: string; step?: number; optional?: boolean }
   | { key: string; label: string; kind: 'text'; placeholder?: string }
   | { key: string; label: string; kind: 'enum'; options: readonly string[]; optional?: boolean }
-  | { key: string; label: string; kind: 'enumList'; options: readonly string[] }
+  | { key: string; label: string; kind: 'enumList'; options: readonly string[]; required?: boolean }
   | { key: string; label: string; kind: 'numberList'; options: readonly number[]; unit: string }
   | { key: string; label: string; kind: 'included' };
 
@@ -78,7 +78,7 @@ const OPTION_LABELS: Record<string, string> = {
 
 export const optionLabel = (option: string) => OPTION_LABELS[option] ?? option;
 
-const boardMounts: SpecField = { key: 'mountPatterns', label: 'Mounting', kind: 'enumList', options: MOUNT_PATTERNS };
+const boardMounts: SpecField = { key: 'mountPatterns', label: 'Mounting', kind: 'enumList', options: MOUNT_PATTERNS, required: true };
 const cells = (key: string, label: string): SpecField => ({ key, label, kind: 'number', unit: 'S' });
 
 const escFields: SpecField[] = [
@@ -92,7 +92,7 @@ const escFields: SpecField[] = [
 export const SPEC_FIELDS: Record<ComponentType, SpecField[]> = {
   Frame: [
     { key: 'maxPropSizeInch', label: 'Max prop size', kind: 'number', unit: '"', step: 0.1 },
-    { key: 'fcMountPatterns', label: 'FC/ESC mounting', kind: 'enumList', options: MOUNT_PATTERNS },
+    { key: 'fcMountPatterns', label: 'FC/ESC mounting', kind: 'enumList', options: MOUNT_PATTERNS, required: true },
     { key: 'motorMountPatterns', label: 'Motor mounting', kind: 'enumList', options: MOUNT_PATTERNS },
     { key: 'cameraWidthMm', label: 'Camera width', kind: 'number', unit: 'mm', optional: true },
   ],
@@ -128,7 +128,7 @@ export const SPEC_FIELDS: Record<ComponentType, SpecField[]> = {
   VideoTransmitter: [
     { key: 'videoSystem', label: 'Video system', kind: 'enum', options: VIDEO_SYSTEMS },
     { key: 'antennaConnector', label: 'Antenna connector', kind: 'enum', options: RF_CONNECTORS, optional: true },
-    boardMounts,
+    { key: 'mountPatterns', label: 'Mounting', kind: 'enumList', options: MOUNT_PATTERNS },
     { key: 'includesCamera', label: 'Camera', kind: 'included' },
   ],
   Camera: [
@@ -152,20 +152,21 @@ export const SPEC_FIELDS: Record<ComponentType, SpecField[]> = {
 export const emptySpec = (type: ComponentType): ComponentSpec => {
   const spec: Record<string, unknown> = { type };
   for (const field of SPEC_FIELDS[type]) {
-    spec[field.key] =
-      field.kind === 'number' ? (field.optional ? null : 0)
-        : field.kind === 'text' ? ''
-          : field.kind === 'enum' || field.kind === 'included' ? null
-            : [];
+    spec[field.key] = null;
+    if (field.kind === 'text') spec[field.key] = '';
+    if (field.kind === 'enumList' || field.kind === 'numberList') spec[field.key] = [];
   }
   return spec as ComponentSpec;
 };
 
-export const unselectedFields = (type: ComponentType, values: Record<string, unknown>): SpecField[] =>
-  SPEC_FIELDS[type].filter((field) => {
-    const isRequiredSelect = (field.kind === 'enum' && !field.optional) || field.kind === 'included';
-    return isRequiredSelect && values[field.key] === null;
-  });
+const isRequired = (field: SpecField): boolean => {
+  if (field.kind === 'number' || field.kind === 'enum') return !field.optional;
+  if (field.kind === 'enumList') return field.required === true;
+  return field.kind !== 'numberList';
+};
+
+export const missingSpecFields = (type: ComponentType, values: Record<string, unknown>): SpecField[] =>
+  SPEC_FIELDS[type].filter((field) => isRequired(field) && !hasValue(values[field.key]));
 
 export const formatSpecValue = (field: SpecField, value: unknown): string => {
   if (value === null || value === undefined) return '—';
@@ -208,7 +209,7 @@ export const specParts = (spec: ComponentSpec, omit: string[] = []): { key: stri
       if (field.key === 'minCells') return { key: 'cells', text: cellRange(values) };
       if (field.kind === 'included') return { key: field.key, text: value ? `With ${field.label.toLowerCase()}` : `No ${field.label.toLowerCase()}` };
       const text = formatSpecValue(field, value);
-      const labelled = (field.kind === 'enumList' && field !== boardMounts) || (field.kind === 'number' && !field.unit);
+      const labelled = (field.kind === 'enumList' && field.key !== 'mountPatterns') || (field.kind === 'number' && !field.unit);
       return { key: field.key, text: labelled ? `${field.label} ${text}` : text };
     });
 };

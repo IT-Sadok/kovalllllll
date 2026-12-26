@@ -127,6 +127,39 @@ public class RaceDayQuadsImporterTests
     }
 
     [Fact]
+    public async Task RunAsync_WhenAdminChangedValues_ShouldKeepThemAndUpdateTheRest()
+    {
+        // Arrange
+        var product = new Product
+        {
+            ExternalSource = "racedayquads",
+            ExternalId = "702",
+            Category = ProductCategory.Motor,
+            Name = "Old name",
+            Price = 12m,
+            Spec = new MotorSpec { StatorSize = "2207", Kv = 1800, MaxThrustGrams = 1700 },
+            Edits =
+            [
+                new ProductEdit { Field = "price", ImportedValue = "13.29" },
+                new ProductEdit { Field = "spec.maxThrustGrams", ImportedValue = "null" }
+            ]
+        };
+        _productRepository.GetByExternalIdsAsync(Arg.Any<string>(), Arg.Any<ICollection<string>>(), Arg.Any<CancellationToken>())
+            .Returns([product]);
+
+        // Act
+        await _importer.RunAsync(_run.Id, CancellationToken.None);
+
+        // Assert
+        Assert.Equal(12m, product.Price);
+        Assert.Equal("14.29", product.Edits.Single(e => e.Field == "price").ImportedValue);
+        Assert.Equal("RDQ Badass 2 - 2207.5 Motor - 1900Kv", product.Name);
+        MotorSpec spec = Assert.IsType<MotorSpec>(product.Spec);
+        Assert.Equal(1900, spec.Kv);
+        Assert.Equal(1700, spec.MaxThrustGrams);
+    }
+
+    [Fact]
     public async Task RunAsync_WhenRunIsNotQueued_ShouldDoNothing()
     {
         // Arrange

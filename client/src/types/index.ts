@@ -226,6 +226,8 @@ export interface ApiResponse<T = undefined> {
 
 export type ProductSort = 'Popular' | 'TopRated' | 'Name' | 'PriceAsc' | 'PriceDesc';
 
+export type ProductDataFilter = 'NoWeight' | 'NoThrust' | 'Edited';
+
 export interface ProductFilters {
   page?: number;
   pageSize?: number;
@@ -237,6 +239,7 @@ export interface ProductFilters {
   manufacturer?: string;
   inStock?: boolean;
   needsReview?: boolean;
+  data?: ProductDataFilter;
   sort?: ProductSort;
   cells?: number;
   mountPattern?: MountPattern;
@@ -393,6 +396,8 @@ export interface CreateProductRequest {
   category: ProductCategory;
   manufacturer?: string;
   weightGrams?: number;
+  spec?: ComponentSpec;
+  attributes?: ProductAttribute[];
 }
 
 export interface UpdateProductRequest {
@@ -400,7 +405,16 @@ export interface UpdateProductRequest {
   price?: number;
   category?: ProductCategory;
   manufacturer?: string;
+  /** Zero clears the weight. */
   weightGrams?: number;
+  spec?: ComponentSpec;
+  attributes?: ProductAttribute[];
+}
+
+export interface ProductForEdit {
+  product: Product;
+  /** What the source shop has for the values an admin changed, by field: "price", "spec.kv" or a whole "spec". */
+  importedValues: Record<string, unknown>;
 }
 
 // ─── Imports ──────────────────────────────────────────────────────────────────
