@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useLocation, useMatch } from 'react-router-dom';
+import { Link, useLocation, useMatch, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { getProduct } from '../../api/products';
@@ -8,8 +8,11 @@ import { useMarkRead } from '../../hooks/useMarkRead';
 import { useSupportUnread } from '../../hooks/useSupportUnread';
 import { useAuthStore } from '../../store/authStore';
 import { SUPPORT_REPLY_TOAST, useSupportStore } from '../../store/supportStore';
+import type { ChatAttachment } from '../../types';
 import Skeleton from '../ui/Skeleton';
 import { ChatIcon, CrossIcon } from '../ui/icons';
+import AttachmentChip from './AttachmentChip';
+import AttachMenu from './AttachMenu';
 import ChatThread from './ChatThread';
 import logoSymbol from '../../assets/logo-symbol-on-navy.svg';
 
@@ -17,6 +20,7 @@ const CustomerChat: React.FC = () => {
   const queryClient = useQueryClient();
   const viewedId = useMatch('/products/:id')?.params.id;
   const [detachedId, setDetachedId] = useState<string>();
+  const [chosen, setChosen] = useState<ChatAttachment>();
 
   const { data: chat, isError } = useQuery({ queryKey: ['support', 'chat'], queryFn: getMySupportChat });
   const { data: product } = useQuery({
@@ -32,31 +36,27 @@ const CustomerChat: React.FC = () => {
   if (isError && !chat) return <p className="p-4 text-sm text-alert-ink">Failed to load the chat.</p>;
   if (!chat) return <div className="p-4"><Skeleton className="h-16 w-full" /></div>;
 
-  const lastProductId = chat.messages.findLast((m) => m.productId)?.productId;
-  const attached = product && product.id !== lastProductId && product.id !== detachedId ? product : undefined;
+  const lastProductId = chat.messages.findLast((m) => m.product)?.product?.id;
+  const askAboutProduct = product && product.id !== lastProductId && product.id !== detachedId;
+  const viewed: ChatAttachment | undefined = askAboutProduct ? { kind: 'product', product } : undefined;
+  const attached = chosen ?? viewed;
+
+  const attach = (attachment?: ChatAttachment) => {
+    setChosen(attachment);
+    setDetachedId(viewedId);
+  };
 
   return (
     <ChatThread
       messages={chat.messages}
       emptyText="Ask about parts, compatibility or your order. We reply here."
       notice={chat.isClosed ? 'This conversation is closed. Write again to reopen it.' : undefined}
-      attachment={
-        attached && (
-          <div id="chat-attachment" className="flex items-center gap-2 rounded-md bg-pale px-3 py-1.5 text-[13px]">
-            <span className="flex-1 truncate">About: {attached.name}</span>
-            <button
-              type="button"
-              aria-label="Don't attach this product"
-              onClick={() => setDetachedId(attached.id)}
-              className="p-1 rounded text-ink-soft hover:text-ink transition-colors cursor-pointer"
-            >
-              <CrossIcon className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        )
-      }
+      ordersPath="/orders"
+      attachMenu={<AttachMenu product={product} onAttach={attach} />}
+      attachment={attached && <AttachmentChip attachment={attached} onRemove={() => attach(undefined)} />}
       onSend={async (text) => {
-        await sendSupportMessage(text, attached?.id);
+        await sendSupportMessage(text, attached);
+        attach(undefined);
         await queryClient.invalidateQueries({ queryKey: ['support'] });
       }}
     />
@@ -68,6 +68,21 @@ const SupportWidget: React.FC = () => {
   const { open, setOpen } = useSupportStore();
   const { available, unread } = useSupportUnread();
   const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const openRequested = searchParams.get('support') === 'open';
+  const signedIn = !!user;
+
+  // The link in a support email. The parameter stays until sign-in, so that the chat opens after it too.
+  useEffect(() => {
+    if (!openRequested) return;
+    setOpen(true);
+    if (signedIn) {
+      setSearchParams((params) => {
+        params.delete('support');
+        return params;
+      }, { replace: true });
+    }
+  }, [openRequested, signedIn, setOpen, setSearchParams]);
 
   if (!available) return null;
 
@@ -83,7 +98,7 @@ const SupportWidget: React.FC = () => {
             <img src={logoSymbol} alt="" className="w-9 h-9 shrink-0" />
             <div>
               <h2 className="label-heading text-[17px]">Support</h2>
-              <p className="text-[13px] text-line">A person will answer, usually not instantly.</p>
+              <p className="text-[13px] text-line">A person will answer here and by email.</p>
             </div>
           </header>
           <div className="flex-1 min-h-0 flex flex-col bg-white">

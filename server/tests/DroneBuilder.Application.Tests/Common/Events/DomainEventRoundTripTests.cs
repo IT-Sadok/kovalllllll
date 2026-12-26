@@ -4,6 +4,7 @@ using DroneBuilder.Domain.Events.CartEvents;
 using DroneBuilder.Domain.Events.ImageEvents;
 using DroneBuilder.Domain.Events.OrderEvents;
 using DroneBuilder.Domain.Events.ProductEvents;
+using DroneBuilder.Domain.Events.SupportEvents;
 using DroneBuilder.Domain.Events.UserEvents;
 using DroneBuilder.Domain.Events.WarehouseEvents;
 
@@ -184,6 +185,18 @@ public class DomainEventRoundTripTests
 
         Assert.Equal(warehouseItemId, result.WarehouseItemId);
         Assert.Equal(12, result.QuantityRemoved);
+    }
+
+    [Fact]
+    public void SupportRepliesUnreadEvent_ShouldSurviveRoundTrip()
+    {
+        var conversationId = Guid.NewGuid();
+        var replyId = Guid.NewGuid();
+
+        SupportRepliesUnreadEvent result = RoundTrip(new SupportRepliesUnreadEvent(conversationId, [replyId]));
+
+        Assert.Equal(conversationId, result.ConversationId);
+        Assert.Equal([replyId], result.ReplyIds);
     }
 
     [Fact]

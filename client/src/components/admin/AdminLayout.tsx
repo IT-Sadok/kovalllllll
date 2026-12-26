@@ -25,11 +25,11 @@ const GROUPS = [
 
 const AdminLayout: React.FC = () => {
   const { pathname } = useLocation();
-  const { ordersToSend, unreadSupport } = useAdminTodo();
+  const { ordersToSend, waitingSupport } = useAdminTodo();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const current = GROUPS.flatMap((group) => group.sections).find((section) => pathname.startsWith(section.to)) ?? OVERVIEW;
-  const waiting = new Map([[ORDERS, ordersToSend], [SUPPORT, unreadSupport]]);
+  const waiting = new Map([[ORDERS, ordersToSend], [SUPPORT, waitingSupport]]);
 
   const renderLink = (section: Section) => {
     const count = waiting.get(section) ?? 0;

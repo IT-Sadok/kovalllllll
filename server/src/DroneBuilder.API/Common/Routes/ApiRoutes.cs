@@ -61,7 +61,7 @@ public abstract class ApiRoutes
         public const string SendMessage = MyChat + "/messages";
         public const string MarkMyChatRead = MyChat + "/read";
         public const string GetConversations = BaseRoute + "/conversations";
-        public const string GetUnreadCount = BaseRoute + "/conversations/unread-count";
+        public const string GetWaitingCount = BaseRoute + "/conversations/waiting-count";
         public const string GetConversation = ConversationRoute;
         public const string Reply = ConversationRoute + "/messages";
         public const string MarkRead = ConversationRoute + "/read";

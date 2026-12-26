@@ -77,12 +77,39 @@ export interface Review {
   editedAt?: string | null;
 }
 
+export interface SupportProduct {
+  id: string;
+  name: string;
+  price: number;
+  imageUrl?: string | null;
+  isAvailable: boolean;
+}
+
+export interface SupportOrder {
+  id: string;
+  status: OrderStatus;
+  totalPrice: number;
+  createdAt: string;
+}
+
+export interface SupportBuild {
+  name?: string | null;
+  items: SavedBuildItem[];
+}
+
+/** What is about to be sent together with a message. */
+export type ChatAttachment =
+  | { kind: 'build'; name?: string; items: BuildItem[] }
+  | { kind: 'order'; order: Order }
+  | { kind: 'product'; product: Product };
+
 export interface SupportMessage {
   id: string;
   fromAdmin: boolean;
   text: string;
-  productId?: string | null;
-  productName?: string | null;
+  product?: SupportProduct | null;
+  order?: SupportOrder | null;
+  build?: SupportBuild | null;
   createdAt: string;
   adminEmail?: string | null;
 }
@@ -94,7 +121,11 @@ export interface SupportChat {
   messages: SupportMessage[];
   assignedToEmail?: string | null;
   closedByEmail?: string | null;
+  customerId?: string | null;
 }
+
+/** Waiting: the customer wrote last. Answered: an admin wrote last. */
+export type SupportConversationState = 'Waiting' | 'Answered' | 'Closed';
 
 export interface SupportConversation {
   id: string;
@@ -374,8 +405,8 @@ export interface Overview {
   newOrders: number;
   paidOrders: number;
   sentOrders: number;
-  unreadConversations: number;
-  oldestUnreadAt?: string | null;
+  waitingConversations: number;
+  longestWaitingSince?: string | null;
   productsWithoutSpec: number;
   outOfStockProducts: number;
   sales: DailySales[];

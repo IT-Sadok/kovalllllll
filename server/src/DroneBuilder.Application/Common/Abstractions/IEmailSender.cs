@@ -20,4 +20,7 @@ public interface IEmailSender
 
     Task<Result> SendOrderCancelledAsync(string toEmail, Order order, OrderCancellationReason reason,
         CancellationToken cancellationToken = default);
+
+    Task<Result> SendSupportRepliesAsync(string toEmail, SupportMessage? question,
+        IReadOnlyList<SupportMessage> replies, CancellationToken cancellationToken = default);
 }

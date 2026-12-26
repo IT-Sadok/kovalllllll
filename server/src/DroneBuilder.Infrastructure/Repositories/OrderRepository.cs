@@ -47,10 +47,12 @@ public class OrderRepository(ApplicationDbContext dbContext) : IOrderRepository
     public async Task<PagedResult<Order>> GetPagedOrdersAsync(
         PaginationParams pagination,
         Status? status,
+        Guid? userId,
         CancellationToken cancellationToken = default)
     {
         IOrderedQueryable<Order> query = dbContext.Orders
             .Where(o => status == null || o.Status == status)
+            .Where(o => userId == null || o.UserId == userId)
             .Include(o => o.OrderItems)
                 .ThenInclude(oi => oi.Product)
                     .ThenInclude(p => p!.Images)

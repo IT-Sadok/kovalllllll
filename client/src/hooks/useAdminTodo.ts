@@ -1,12 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { getAdminOrders } from '../api/orders';
-import { getSupportUnreadCount } from '../api/support';
+import { getSupportWaitingCount } from '../api/support';
 import { useAuthStore } from '../store/authStore';
 
 const PAID = 1;
 const REFRESH_MS = 60_000;
 
-/** Work that waits for an admin: paid orders to send and unread support conversations. */
+/** Work that waits for an admin: paid orders to send and support conversations without an answer. */
 export const useAdminTodo = () => {
   const isAdmin = useAuthStore((state) => state.user?.role === 'Admin');
 
@@ -16,11 +16,11 @@ export const useAdminTodo = () => {
     enabled: isAdmin,
     refetchInterval: REFRESH_MS,
   });
-  const { data: unreadSupport = 0 } = useQuery({
-    queryKey: ['support', 'unread'],
-    queryFn: getSupportUnreadCount,
+  const { data: waitingSupport = 0 } = useQuery({
+    queryKey: ['support', 'waiting'],
+    queryFn: getSupportWaitingCount,
     enabled: isAdmin,
   });
 
-  return { ordersToSend: paidOrders?.totalCount ?? 0, unreadSupport };
+  return { ordersToSend: paidOrders?.totalCount ?? 0, waitingSupport };
 };

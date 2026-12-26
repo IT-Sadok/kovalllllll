@@ -71,7 +71,12 @@ public class ResendEmailService(
         => SendAsync(toEmail, OrderEmails.Cancelled(order, reason, OrdersUrl), $"order-cancelled-{order.Id}",
             cancellationToken);
 
-    // Order events can be delivered twice. Resend sends only one email per idempotency key.
+    public Task<Result> SendSupportRepliesAsync(string toEmail, SupportMessage? question,
+        IReadOnlyList<SupportMessage> replies, CancellationToken cancellationToken = default)
+        => SendAsync(toEmail, SupportEmails.Replies(question, replies, StorefrontUrl),
+            $"support-reply-{replies[^1].Id}", cancellationToken);
+
+    // Events can be delivered twice. Resend sends only one email per idempotency key.
     private async Task<Result> SendAsync(string toEmail, EmailContent content, string? idempotencyKey,
         CancellationToken cancellationToken)
     {

@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '../../api/errors';
 import { useAuthStore } from '../../store/authStore';
 import type { SupportMessage } from '../../types';
 import { formatDay, formatTime, isSameDay } from '../../utils/chatTime';
+import MessageAttachment from './MessageAttachment';
 
 const MAX_LENGTH = 2000;
 
@@ -14,10 +14,12 @@ interface ChatThreadProps {
   emptyText: string;
   notice?: string;
   attachment?: React.ReactNode;
+  attachMenu: React.ReactNode;
+  ordersPath: string;
   onSend: (text: string) => Promise<unknown>;
 }
 
-const ChatThread: React.FC<ChatThreadProps> = ({ messages, asAdmin = false, emptyText, notice, attachment, onSend }) => {
+const ChatThread: React.FC<ChatThreadProps> = ({ messages, asAdmin = false, emptyText, notice, attachment, attachMenu, ordersPath, onSend }) => {
   const myEmail = useAuthStore((s) => s.user?.email);
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
@@ -48,6 +50,7 @@ const ChatThread: React.FC<ChatThreadProps> = ({ messages, asAdmin = false, empt
         {messages.length === 0 && <p className="text-sm text-slate-400 label:text-ink-soft text-center py-6">{emptyText}</p>}
         {messages.map((message, index) => {
           const own = message.fromAdmin === asAdmin;
+          const attached = <MessageAttachment message={message} ordersPath={ordersPath} />;
           const previous = messages[index - 1];
           const startsDay = !previous || !isSameDay(previous.createdAt, message.createdAt);
           return (
@@ -59,21 +62,15 @@ const ChatThread: React.FC<ChatThreadProps> = ({ messages, asAdmin = false, empt
               )}
               <div className={`flex flex-col ${own ? 'items-end' : 'items-start'}`}>
                 <div
-                  className={`max-w-[85%] rounded-2xl label:rounded-[10px] border px-3.5 py-2 text-sm ${
+                  className={`max-w-[85%] space-y-2 rounded-2xl label:rounded-[10px] border px-3.5 py-2 text-sm ${
                     own
                       ? 'bg-cyan-500/15 border-cyan-500/25 text-slate-100 label:bg-pale label:border-pale label:text-ink'
                       : 'bg-white/5 border-white/10 text-slate-200 label:bg-white label:border-line label:text-ink'
                   }`}
                 >
-                  {message.productId && (
-                    <Link
-                      to={`/products/${message.productId}`}
-                      className="block mb-1 text-xs text-cyan-400 hover:text-cyan-300 label:text-[13px] label:font-semibold label:text-brand label:hover:text-brand-dark label:hover:underline transition-colors"
-                    >
-                      {message.productName ?? 'Product'}
-                    </Link>
-                  )}
+                  {!message.fromAdmin && attached}
                   <p className="whitespace-pre-line wrap-anywhere">{message.text}</p>
+                  {message.fromAdmin && attached}
                 </div>
                 <span className="mt-1 text-[11px] text-slate-500 label:text-xs label:text-ink-soft">
                   {message.adminEmail && `${message.adminEmail === myEmail ? 'You' : message.adminEmail} · `}
@@ -87,7 +84,7 @@ const ChatThread: React.FC<ChatThreadProps> = ({ messages, asAdmin = false, empt
       </div>
 
       <form
-        className="border-t border-white/10 label:border-line p-3 space-y-2"
+        className="relative border-t border-white/10 label:border-line p-3 space-y-2"
         onSubmit={(e) => {
           e.preventDefault();
           void send();
@@ -95,6 +92,7 @@ const ChatThread: React.FC<ChatThreadProps> = ({ messages, asAdmin = false, empt
       >
         {attachment}
         <div className="flex items-end gap-2">
+          {attachMenu}
           <textarea
             id="chat-input"
             aria-label="Message"

@@ -100,6 +100,23 @@ public class ResendEmailServiceTests
         Assert.True(result.IsFailed);
     }
 
+    [Fact]
+    public async Task SendSupportRepliesAsync_ShouldShowQuestionRepliesProductAndChatLink()
+    {
+        var product = new Product { Name = "DogCom 4S" };
+        var question = new SupportMessage { Text = "Which <b>battery</b>?" };
+        var reply = new SupportMessage { Text = "A larger one:\nit fits", Product = product };
+
+        await _service.SendSupportRepliesAsync(Email, question, [reply]);
+
+        Assert.Equal("Support answered your question", _http.Subject);
+        Assert.Contains("You asked: Which &lt;b&gt;battery&lt;/b&gt;?", _http.Html);
+        Assert.Contains("A larger one:<br>it fits", _http.Html);
+        Assert.Contains($"https://shop.example.com/products/{product.Id}", _http.Html);
+        Assert.Contains("https://shop.example.com/?support=open", _http.Html);
+        Assert.Equal([$"support-reply-{reply.Id}"], _http.IdempotencyKeys);
+    }
+
     private sealed class RecordingHandler : HttpMessageHandler
     {
         public HttpStatusCode StatusCode { get; set; } = HttpStatusCode.OK;

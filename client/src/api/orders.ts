@@ -18,8 +18,8 @@ export const cancelOrder = (orderId: string) =>
   api.patch(`/orders/${orderId}/cancel`);
 
 // GET /orders/admin — all orders for admin
-export const getAdminOrders = (page = 1, pageSize = 20, status?: OrderStatus) =>
-  api.get<ApiResponse<Order[]>>('/orders/admin', { params: { page, pageSize, status } }).then(unwrapPaged);
+export const getAdminOrders = (page = 1, pageSize = 20, status?: OrderStatus, userId?: string) =>
+  api.get<ApiResponse<Order[]>>('/orders/admin', { params: { page, pageSize, status, userId } }).then(unwrapPaged);
 
 // PATCH /orders/{orderId}/status
 export const updateOrderStatus = (orderId: string, status: number) =>

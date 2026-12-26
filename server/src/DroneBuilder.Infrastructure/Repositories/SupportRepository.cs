@@ -23,12 +23,15 @@ public class SupportRepository(ApplicationDbContext dbContext) : ISupportReposit
         return await dbContext.SupportConversations.FirstOrDefaultAsync(c => c.UserId == userId, cancellationToken);
     }
 
+    public async Task<SupportMessage?> GetMessageAsync(Guid messageId, CancellationToken cancellationToken = default)
+    {
+        return await MessagesWithAttachments().FirstOrDefaultAsync(m => m.Id == messageId, cancellationToken);
+    }
+
     public async Task<ICollection<SupportMessage>> GetLatestMessagesAsync(Guid conversationId, int count,
         CancellationToken cancellationToken = default)
     {
-        List<SupportMessage> messages = await dbContext.SupportMessages
-            .AsNoTracking()
-            .Include(m => m.Product)
+        List<SupportMessage> messages = await MessagesWithAttachments()
             .Include(m => m.Admin)
             .Where(m => m.ConversationId == conversationId)
             .OrderByDescending(m => m.CreatedAt)
@@ -41,14 +44,23 @@ public class SupportRepository(ApplicationDbContext dbContext) : ISupportReposit
     }
 
     public async Task<PagedResult<SupportConversationModel>> GetConversationsAsync(PaginationParams pagination,
-        bool closed, CancellationToken cancellationToken = default)
+        SupportConversationState state, CancellationToken cancellationToken = default)
     {
-        IQueryable<SupportConversation> query = dbContext.SupportConversations.Where(c => c.IsClosed == closed);
+        IQueryable<SupportConversation> query = state switch
+        {
+            SupportConversationState.Waiting => WaitingConversations(),
+            SupportConversationState.Answered => dbContext.SupportConversations
+                .Where(c => !c.IsClosed && c.Messages.OrderByDescending(m => m.CreatedAt).First().FromAdmin),
+            _ => dbContext.SupportConversations.Where(c => c.IsClosed)
+        };
 
         int totalCount = await query.CountAsync(cancellationToken);
 
-        List<SupportConversationModel> items = await query
-            .OrderByDescending(c => c.LastMessageAt)
+        IOrderedQueryable<SupportConversation> ordered = state == SupportConversationState.Waiting
+            ? query.OrderBy(c => c.LastMessageAt)
+            : query.OrderByDescending(c => c.LastMessageAt);
+
+        List<SupportConversationModel> items = await ordered
             .ThenBy(c => c.Id)
             .Skip((pagination.Page - 1) * pagination.PageSize)
             .Take(pagination.PageSize)
@@ -75,18 +87,27 @@ public class SupportRepository(ApplicationDbContext dbContext) : ISupportReposit
         };
     }
 
-    public async Task<int> CountUnreadConversationsAsync(CancellationToken cancellationToken = default)
+    public async Task<int> CountWaitingConversationsAsync(CancellationToken cancellationToken = default)
     {
-        return await dbContext.SupportConversations.CountAsync(
-            c => c.Messages.Any(m => !m.FromAdmin && (c.AdminReadAt == null || m.CreatedAt > c.AdminReadAt)),
-            cancellationToken);
+        return await WaitingConversations().CountAsync(cancellationToken);
     }
 
-    public async Task<DateTime?> GetOldestUnreadMessageTimeAsync(CancellationToken cancellationToken = default)
+    public async Task<DateTime?> GetLongestWaitingMessageTimeAsync(CancellationToken cancellationToken = default)
     {
-        return await dbContext.SupportMessages
-            .Where(m => !m.FromAdmin && (m.Conversation!.AdminReadAt == null || m.CreatedAt > m.Conversation.AdminReadAt))
-            .MinAsync(m => (DateTime?)m.CreatedAt, cancellationToken);
+        return await WaitingConversations().MinAsync(c => (DateTime?)c.LastMessageAt, cancellationToken);
+    }
+
+    public async Task<List<Guid>> GetConversationIdsWithReplyToEmailAsync(DateTime repliedBefore,
+        CancellationToken cancellationToken = default)
+    {
+        return await dbContext.SupportConversations
+            .Where(c => c.Messages.Any(m =>
+                m.FromAdmin
+                && m.CreatedAt <= repliedBefore
+                && (c.CustomerReadAt == null || m.CreatedAt > c.CustomerReadAt)
+                && (c.RepliesEmailedUntil == null || m.CreatedAt > c.RepliesEmailedUntil)))
+            .Select(c => c.Id)
+            .ToListAsync(cancellationToken);
     }
 
     public async Task AddConversationAsync(SupportConversation conversation,
@@ -104,4 +125,18 @@ public class SupportRepository(ApplicationDbContext dbContext) : ISupportReposit
     {
         await dbContext.SaveChangesAsync(cancellationToken);
     }
+
+    private IQueryable<SupportMessage> MessagesWithAttachments()
+        => dbContext.SupportMessages
+            .AsNoTracking()
+            .Include(m => m.Product)
+                .ThenInclude(p => p!.Images)
+            .Include(m => m.Order)
+            .Include(m => m.BuildItems)
+                .ThenInclude(i => i.Product)
+                    .ThenInclude(p => p!.Images);
+
+    private IQueryable<SupportConversation> WaitingConversations()
+        => dbContext.SupportConversations
+            .Where(c => !c.IsClosed && !c.Messages.OrderByDescending(m => m.CreatedAt).First().FromAdmin);
 }

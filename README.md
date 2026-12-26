@@ -12,7 +12,7 @@ Built with .NET 9 (ASP.NET Core Minimal APIs, EF Core, PostgreSQL, RabbitMQ) and
 - **Catalog** with search, brand, price and stock filters, sorted by popularity, rating, price, name or stock. When you pick a category, spec filters appear for it: KV, cell count, mounting, prop size, battery capacity, video system, connectors, antenna purpose and radio protocol. Product variants such as colours or KV options show up as one card with a variant picker.
 - **Product page** (`/products/:id`): key specs, whether the part fits the current build and why not, and the parts in stock that are confirmed to work with it. Each of those lists opens in full in the catalog.
 - **Reviews**: 1 to 5 stars and an optional text from customers whose order with the product is completed. One review per customer, shared by all variants of a product.
-- **Support chat**: a button in the corner of every page. Customers write to the admins, and answers arrive live. A question asked from a product page links to that product.
+- **Support chat**: a button in the corner of every page. Customers write to the admins, and answers arrive live. If an answer stays unread for 10 minutes, it is also sent by email. Customers can attach the build from the builder, an order or the product they are looking at.
 - **Builder** (`/builder`):
   - One slot per part: frame, motors, props, stack or FC + ESC, receiver, battery, camera, VTX, antenna and radio.
   - The part picker can show only the parts that fit what's already chosen.
@@ -27,13 +27,13 @@ Built with .NET 9 (ASP.NET Core Minimal APIs, EF Core, PostgreSQL, RabbitMQ) and
 - **Order emails**: placed, paid, sent and cancelled, sent through the outbox.
 
 ### For admins
-- **Overview** (`/admin`): orders in progress, what needs attention (unread chats, parts without a spec, empty stock), sales for the last 7 days by order date, the latest orders and the last import. The menu next to it opens every admin section.
+- **Overview** (`/admin`): orders in progress, what needs attention (chats without an answer, parts without a spec, empty stock), sales for the last 7 days by order date, the latest orders and the last import. The menu next to it opens every admin section.
 - Products: create, edit, delist and restore, with a fixed category, manufacturer, weight, free-form attributes, images (Azure Blob Storage) and a typed component spec.
 - Filters for "needs review" (parts without a component spec) and by category.
 - Warehouse: stock per product, plus a one-click restock of every empty item.
 - **RaceDayQuads import**: runs in the background and reports how many products were added, updated or flagged for review. Running it again updates existing products instead of duplicating them.
 - Order management with status transitions. Cancelling a paid order refunds the customer through Stripe.
-- **Support** (`/admin/support`): customer conversations with live updates, an unread counter in the menu and a pop-up for new messages. The first admin to reply handles the conversation, and another admin can take it over.
+- **Support** (`/admin/support`): customer conversations with live updates and a pop-up for new messages. Conversations without an answer wait in a queue, longest wait first, and are counted in the menu. The customer's orders are shown next to the conversation. A reply can include a product from the catalog. The first admin to reply handles the conversation, and another admin can take it over.
 
 ### Compatibility rules
 Errors mean the part will not work. Warnings and notes flag something worth a second look. Nothing blocks checkout.
@@ -166,6 +166,7 @@ Other settings live in `server/src/DroneBuilder.API/appsettings.json`:
 | `DatabaseInitialization` | `ApplyMigrations`, `SeedIdentity` and `SeedDemoData`. All are off by default. |
 | `RaceDayQuadsImport` | Source URL, products per category, variants per product, and the delay between requests |
 | `OrderReservation` | How long an unpaid order holds its stock and how often expired orders are cancelled |
+| `SupportEmail` | How long a support reply waits unread before it is emailed, and how often unread replies are looked for |
 | `RateLimiting` | Limits for sign-in, email and support chat endpoints |
 | `Cors`, `ForwardedHeaders` | Needed when the client and API run on different origins or behind a proxy. The proxy should allow WebSockets for the support chat; without them SignalR falls back to slower transports. |
 

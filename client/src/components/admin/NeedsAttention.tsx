@@ -5,13 +5,13 @@ import { formatDuration } from '../../utils/timeAgo';
 import OverviewCard from './OverviewCard';
 
 const NeedsAttention: React.FC<{ overview: Overview }> = ({ overview }) => {
-  const { unreadConversations, oldestUnreadAt, productsWithoutSpec, outOfStockProducts } = overview;
+  const { waitingConversations, longestWaitingSince, productsWithoutSpec, outOfStockProducts } = overview;
   const tasks = [
     {
       id: 'support',
-      count: unreadConversations,
-      title: unreadConversations === 1 ? 'Unread conversation' : 'Unread conversations',
-      hint: oldestUnreadAt ? `Oldest has waited ${formatDuration(oldestUnreadAt)}` : '',
+      count: waitingConversations,
+      title: waitingConversations === 1 ? 'Conversation without an answer' : 'Conversations without an answer',
+      hint: longestWaitingSince ? `Longest wait: ${formatDuration(longestWaitingSince)}` : '',
       to: '/admin/support',
       action: 'Reply',
     },
