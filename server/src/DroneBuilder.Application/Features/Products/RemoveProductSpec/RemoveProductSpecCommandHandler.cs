@@ -23,6 +23,7 @@ public class RemoveProductSpecCommandHandler(IProductRepository productRepositor
         }
 
         product.Spec = null;
+        product.NeedsReview = product.IsMissingSpec();
 
         await productRepository.SaveChangesAsync(cancellationToken);
 

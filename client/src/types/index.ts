@@ -363,6 +363,26 @@ export interface ImportRun {
   error?: string | null;
 }
 
+// ─── Overview ─────────────────────────────────────────────────────────────────
+export interface DailySales {
+  dayStart: string;
+  total: number;
+  orderCount: number;
+}
+
+export interface Overview {
+  newOrders: number;
+  paidOrders: number;
+  sentOrders: number;
+  unreadConversations: number;
+  oldestUnreadAt?: string | null;
+  productsWithoutSpec: number;
+  outOfStockProducts: number;
+  sales: DailySales[];
+  latestOrders: Order[];
+  lastImport?: ImportRun | null;
+}
+
 // ─── Builds ───────────────────────────────────────────────────────────────────
 export interface BuildItem {
   productId: string;

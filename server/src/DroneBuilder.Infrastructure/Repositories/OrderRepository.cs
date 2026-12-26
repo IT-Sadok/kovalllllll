@@ -1,5 +1,6 @@
 using DroneBuilder.Application.Common.Pagination;
 using DroneBuilder.Application.Common.Repositories;
+using DroneBuilder.Application.Features.Orders;
 using DroneBuilder.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -7,6 +8,8 @@ namespace DroneBuilder.Infrastructure.Repositories;
 
 public class OrderRepository(ApplicationDbContext dbContext) : IOrderRepository
 {
+    private static readonly Status[] SaleStatuses = [Status.Paid, Status.Sent, Status.Completed];
+
     public async Task CreateOrderAsync(Order order, CancellationToken cancellationToken = default)
     {
         await dbContext.Orders.AddAsync(order, cancellationToken);
@@ -43,9 +46,11 @@ public class OrderRepository(ApplicationDbContext dbContext) : IOrderRepository
 
     public async Task<PagedResult<Order>> GetPagedOrdersAsync(
         PaginationParams pagination,
+        Status? status,
         CancellationToken cancellationToken = default)
     {
         IOrderedQueryable<Order> query = dbContext.Orders
+            .Where(o => status == null || o.Status == status)
             .Include(o => o.OrderItems)
                 .ThenInclude(oi => oi.Product)
                     .ThenInclude(p => p!.Images)
@@ -94,6 +99,24 @@ public class OrderRepository(ApplicationDbContext dbContext) : IOrderRepository
             .Where(o => o.Status == Status.New && o.PaymentDueAt <= moment)
             .OrderBy(o => o.PaymentDueAt)
             .Select(o => o.Id)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyDictionary<Status, int>> CountByStatusAsync(
+        CancellationToken cancellationToken = default)
+    {
+        return await dbContext.Orders
+            .GroupBy(o => o.Status)
+            .Select(g => new { Status = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.Status, x => x.Count, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<OrderSale>> GetSalesSinceAsync(DateTime moment,
+        CancellationToken cancellationToken = default)
+    {
+        return await dbContext.Orders
+            .Where(o => o.CreatedAt >= moment && SaleStatuses.Contains(o.Status))
+            .Select(o => new OrderSale(o.CreatedAt, o.TotalPrice))
             .ToListAsync(cancellationToken);
     }
 

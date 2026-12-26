@@ -22,6 +22,8 @@ const MyBuildsPage = lazy(() => import('./pages/MyBuildsPage'));
 const CartPage = lazy(() => import('./pages/CartPage'));
 const CheckoutPage = lazy(() => import('./pages/CheckoutPage'));
 const OrdersPage = lazy(() => import('./pages/OrdersPage'));
+const AdminLayout = lazy(() => import('./components/admin/AdminLayout'));
+const AdminOverviewPage = lazy(() => import('./pages/admin/AdminOverviewPage'));
 const AdminProductsPage = lazy(() => import('./pages/admin/AdminProductsPage'));
 const AdminImagesPage = lazy(() => import('./pages/admin/AdminImagesPage'));
 const AdminWarehousePage = lazy(() => import('./pages/admin/AdminWarehousePage'));
@@ -100,30 +102,19 @@ function App() {
               } />
 
               {/* Admin */}
-              <Route path="/admin/products" element={
-                <PrivateRoute requireAdmin><AdminProductsPage /></PrivateRoute>
-              } />
-              <Route path="/admin/products/:id/images" element={
-                <PrivateRoute requireAdmin><AdminImagesPage /></PrivateRoute>
-              } />
-              <Route path="/admin/products/:id/attributes" element={
-                <PrivateRoute requireAdmin><AdminProductAttributesPage /></PrivateRoute>
-              } />
-              <Route path="/admin/products/:id/spec" element={
-                <PrivateRoute requireAdmin><AdminProductSpecPage /></PrivateRoute>
-              } />
-              <Route path="/admin/import" element={
-                <PrivateRoute requireAdmin><AdminImportPage /></PrivateRoute>
-              } />
-              <Route path="/admin/warehouse" element={
-                <PrivateRoute requireAdmin><AdminWarehousePage /></PrivateRoute>
-              } />
-              <Route path="/admin/orders" element={
-                <PrivateRoute requireAdmin><AdminOrdersPage /></PrivateRoute>
-              } />
-              <Route path="/admin/support" element={
-                <PrivateRoute requireAdmin><AdminSupportPage /></PrivateRoute>
-              } />
+              <Route path="/admin" element={
+                <PrivateRoute requireAdmin><AdminLayout /></PrivateRoute>
+              }>
+                <Route index element={<AdminOverviewPage />} />
+                <Route path="products" element={<AdminProductsPage />} />
+                <Route path="products/:id/images" element={<AdminImagesPage />} />
+                <Route path="products/:id/attributes" element={<AdminProductAttributesPage />} />
+                <Route path="products/:id/spec" element={<AdminProductSpecPage />} />
+                <Route path="import" element={<AdminImportPage />} />
+                <Route path="warehouse" element={<AdminWarehousePage />} />
+                <Route path="orders" element={<AdminOrdersPage />} />
+                <Route path="support" element={<AdminSupportPage />} />
+              </Route>
 
               {/* Fallback */}
               <Route path="*" element={<Navigate to="/" replace />} />

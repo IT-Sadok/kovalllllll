@@ -16,6 +16,7 @@ public interface ISupportRepository
         CancellationToken cancellationToken = default);
 
     Task<int> CountUnreadConversationsAsync(CancellationToken cancellationToken = default);
+    Task<DateTime?> GetOldestUnreadMessageTimeAsync(CancellationToken cancellationToken = default);
     Task AddConversationAsync(SupportConversation conversation, CancellationToken cancellationToken = default);
     Task AddMessageAsync(SupportMessage message, CancellationToken cancellationToken = default);
     Task SaveChangesAsync(CancellationToken cancellationToken = default);

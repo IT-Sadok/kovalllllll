@@ -247,7 +247,7 @@ public class RaceDayQuadsImporter(
             product.Spec = item.Spec;
         }
 
-        product.NeedsReview = product.Category.ToComponentType() is not null && product.Spec is null;
+        product.NeedsReview = product.IsMissingSpec();
     }
 
     private async Task SaveProgressAsync(Guid importRunId, Counters counters, ImportRunStatus? status, string? error,

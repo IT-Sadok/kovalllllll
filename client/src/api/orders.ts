@@ -1,6 +1,6 @@
 import { api } from './axiosInstance';
 import { unwrap, unwrapPaged } from './response';
-import type { ApiResponse, Order, ShippingDetails, PaymentSession } from '../types';
+import type { ApiResponse, Order, OrderStatus, ShippingDetails, PaymentSession } from '../types';
 
 // GET /orders?page&pageSize → PagedResult<Order>
 export const getOrders = (page = 1, pageSize = 20) =>
@@ -18,8 +18,8 @@ export const cancelOrder = (orderId: string) =>
   api.patch(`/orders/${orderId}/cancel`);
 
 // GET /orders/admin — all orders for admin
-export const getAdminOrders = (page = 1, pageSize = 20) =>
-  api.get<ApiResponse<Order[]>>(`/orders/admin?page=${page}&pageSize=${pageSize}`).then(unwrapPaged);
+export const getAdminOrders = (page = 1, pageSize = 20, status?: OrderStatus) =>
+  api.get<ApiResponse<Order[]>>('/orders/admin', { params: { page, pageSize, status } }).then(unwrapPaged);
 
 // PATCH /orders/{orderId}/status
 export const updateOrderStatus = (orderId: string, status: number) =>

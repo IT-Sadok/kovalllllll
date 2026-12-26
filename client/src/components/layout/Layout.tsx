@@ -22,7 +22,8 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   useSupportConnection();
   const { pathname } = useLocation();
   const onProduct = pathname.startsWith('/products/');
-  const light = LABEL_ROUTES.includes(pathname) || onProduct;
+  const onAdmin = pathname === '/admin' || pathname.startsWith('/admin/');
+  const light = LABEL_ROUTES.includes(pathname) || onProduct || pathname === '/admin';
   const supportOpen = useSupportStore((state) => state.open);
   const building = useBuilderStore((state) => Object.keys(state.parts).length > 0);
 
@@ -40,8 +41,8 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   return (
     <div className={`min-h-screen flex flex-col ${light ? 'theme-label' : 'bg-[var(--color-bg)]'}`}>
       <Navbar />
-      <div className="flex-1 flex flex-col pb-3">
-        <main className="flex-1 pt-16 mb-9">
+      <div className={`flex-1 flex flex-col ${onAdmin ? '' : 'pb-3'}`}>
+        <main className={`flex-1 pt-16 ${onAdmin ? '' : 'mb-9'}`}>
           {children}
         </main>
         {/* Sticky inside this wrapper, so the buttons stop above the footer. An open chat needs the full height and stays fixed. */}

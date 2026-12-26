@@ -61,10 +61,10 @@ public static class OrderEndpointExtensions
             .RequireAuthorization();
 
         app.MapGet(ApiRoutes.Orders.GetAllAdminOrders,
-                async ([AsParameters] PaginationParams pagination, IMediator mediator, CancellationToken cancellationToken) =>
+                async ([AsParameters] PaginationParams pagination, Status? status, IMediator mediator, CancellationToken cancellationToken) =>
                 {
                     Result<PagedResult<OrderModel>> result = await mediator.ExecuteQueryAsync<GetAdminOrdersQuery, PagedResult<OrderModel>>(
-                        new GetAdminOrdersQuery(pagination),
+                        new GetAdminOrdersQuery(pagination, status),
                         cancellationToken);
                     return result.ToHttpResult();
                 }).WithTags("Orders")

@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -52,17 +52,24 @@ type UpdateFormData = z.output<typeof updateSchema>;
 
 const AdminProductsPage: React.FC = () => {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const needsReview = searchParams.get('review') === '1';
+  const [openedToCreate] = useState(() => searchParams.get('new') === '1');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [delistedPage, setDelistedPage] = useState(1);
   const [delistedSearch, setDelistedSearch] = useState('');
-  const [modalType, setModalType] = useState<'create' | 'edit' | null>(null);
+  const [modalType, setModalType] = useState<'create' | 'edit' | null>(openedToCreate ? 'create' : null);
   const [editTarget, setEditTarget] = useState<Product | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
   const [showDelisted, setShowDelisted] = useState(false);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState<ProductCategory | ''>('');
-  const [needsReview, setNeedsReview] = useState(false);
+
+  useEffect(() => {
+    if (openedToCreate) setSearchParams({}, { replace: true });
+  }, [openedToCreate, setSearchParams]);
 
   const { data, isLoading } = useQuery({
     queryKey: ['admin-products', page, pageSize, search, category, needsReview],
@@ -90,11 +97,14 @@ const AdminProductsPage: React.FC = () => {
       };
       return adminCreateProduct(payload);
     },
-    onSuccess: () => {
+    onSuccess: (product) => {
       queryClient.invalidateQueries({ queryKey: ['admin-products'] });
       toast.success('Product created!');
       setModalType(null);
       createForm.reset();
+      if (toComponentType(product.category)) {
+        navigate(`/admin/products/${product.id}/spec`);
+      }
     },
     onError: (error: unknown) => toast.error(getErrorMessage(error, 'Failed to create product')),
   });
@@ -231,7 +241,7 @@ const AdminProductsPage: React.FC = () => {
             type="checkbox"
             id="admin-product-review"
             checked={needsReview}
-            onChange={(e) => { setNeedsReview(e.target.checked); setPage(1); }}
+            onChange={(e) => { setSearchParams(e.target.checked ? { review: '1' } : {}); setPage(1); }}
             className="accent-amber-400"
           />
           Needs review only
@@ -272,7 +282,7 @@ const AdminProductsPage: React.FC = () => {
                         <span className="text-sm font-medium text-white">{product.name}</span>
                         {product.needsReview && (
                           <span
-                            title="Imported without a component spec"
+                            title="No component spec yet"
                             className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-amber-300 uppercase tracking-wide"
                           >
                             Review

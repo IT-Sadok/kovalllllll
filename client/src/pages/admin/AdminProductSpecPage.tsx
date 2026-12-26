@@ -8,10 +8,15 @@ import { setProductSpec, removeProductSpec } from '../../api/admin';
 import Button from '../../components/ui/Button';
 import Skeleton from '../../components/ui/Skeleton';
 import type { ComponentSpec } from '../../types';
-import { CATEGORY_LABELS, SPEC_FIELDS, emptySpec, optionLabel, toComponentType, type SpecField } from '../../utils/componentSpecs';
+import { CATEGORY_LABELS, SPEC_FIELDS, emptySpec, optionLabel, toComponentType, unselectedFields, type SpecField } from '../../utils/componentSpecs';
 
 const inputClass =
   'w-full bg-[#111827] border border-[rgba(0,212,255,0.12)] rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-cyan-500/20';
+
+const includedOption = (value: unknown) => {
+  if (value === null) return '';
+  return value ? 'yes' : 'no';
+};
 
 const AdminProductSpecPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -56,6 +61,18 @@ const AdminProductSpecPage: React.FC = () => {
 
   const setField = (key: string, value: unknown) => setDraft({ ...(spec ?? {}), [key]: value });
 
+  const save = () => {
+    if (!type || !spec) return;
+
+    const unselected = unselectedFields(type, spec);
+    if (unselected.length > 0) {
+      toast.error(`Select a value for: ${unselected.map((field) => field.label).join(', ')}`);
+      return;
+    }
+
+    saveMutation.mutate(spec as ComponentSpec);
+  };
+
   const toggleListOption = (key: string, option: string | number) => {
     const current = (spec?.[key] as (string | number)[]) ?? [];
     setField(key, current.includes(option) ? current.filter((o) => o !== option) : [...current, option]);
@@ -98,7 +115,7 @@ const AdminProductSpecPage: React.FC = () => {
           onChange={(e) => setField(field.key, e.target.value === '' ? null : e.target.value)}
           className={inputClass}
         >
-          {field.optional && <option value="">Unknown</option>}
+          {field.optional ? <option value="">Unknown</option> : <option value="" disabled>Select…</option>}
           {field.options.map((option) => (
             <option key={option} value={option}>{optionLabel(option)}</option>
           ))}
@@ -110,10 +127,11 @@ const AdminProductSpecPage: React.FC = () => {
       return (
         <select
           id={fieldId}
-          value={value ? 'yes' : 'no'}
+          value={includedOption(value)}
           onChange={(e) => setField(field.key, e.target.value === 'yes')}
           className={inputClass}
         >
+          <option value="" disabled>Select…</option>
           <option value="no">Not included</option>
           <option value="yes">Included</option>
         </select>
@@ -204,7 +222,7 @@ const AdminProductSpecPage: React.FC = () => {
                 id="spec-save-btn"
                 disabled={!spec || !draft}
                 loading={saveMutation.isPending}
-                onClick={() => spec && saveMutation.mutate(spec as ComponentSpec)}
+                onClick={save}
               >
                 Save
               </Button>

@@ -117,6 +117,11 @@ public abstract class ApiRoutes
         public const string StripeWebhook = BaseRoute + "/stripe/webhook";
     }
 
+    public static class Overview
+    {
+        public const string Get = Base + "/overview";
+    }
+
     public static class Orders
     {
         private const string BaseRoute = Base + "/orders";

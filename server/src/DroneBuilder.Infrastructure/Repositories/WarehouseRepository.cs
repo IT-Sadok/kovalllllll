@@ -75,6 +75,12 @@ public class WarehouseRepository(ApplicationDbContext dbContext) : IWarehouseRep
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<int> CountEmptyItemsAsync(CancellationToken cancellationToken = default)
+    {
+        return await dbContext.WarehouseItems
+            .CountAsync(wi => wi.Quantity == 0 && !wi.Product!.IsDeleted, cancellationToken);
+    }
+
     public async Task<ICollection<WarehouseItem>> GetTrackedWarehouseItemsByProductIdsAsync(ICollection<Guid> productIds,
         CancellationToken cancellationToken = default)
     {

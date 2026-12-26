@@ -27,8 +27,9 @@ Built with .NET 9 (ASP.NET Core Minimal APIs, EF Core, PostgreSQL, RabbitMQ) and
 - **Order emails**: placed, paid, sent and cancelled, sent through the outbox.
 
 ### For admins
+- **Overview** (`/admin`): orders in progress, what needs attention (unread chats, parts without a spec, empty stock), sales for the last 7 days by order date, the latest orders and the last import. The menu next to it opens every admin section.
 - Products: create, edit, delist and restore, with a fixed category, manufacturer, weight, free-form attributes, images (Azure Blob Storage) and a typed component spec.
-- Filters for "needs review" (imported parts whose spec could not be parsed) and by category.
+- Filters for "needs review" (parts without a component spec) and by category.
 - Warehouse: stock per product, plus a one-click restock of every empty item.
 - **RaceDayQuads import**: runs in the background and reports how many products were added, updated or flagged for review. Running it again updates existing products instead of duplicating them.
 - Order management with status transitions. Cancelling a paid order refunds the customer through Stripe.
@@ -104,7 +105,7 @@ docker compose up --build
 
 Migrations run on start, and the admin and user accounts from `.env` are seeded. To get a catalog:
 1. Sign in as the admin.
-2. Open **Import** and start the RaceDayQuads import.
+2. Open **Admin**, then **Import**, and start the RaceDayQuads import.
 3. Open **Warehouse** and use **Restock** to give the imported parts some stock.
 
 ### Demo reviews and orders

@@ -385,6 +385,11 @@ public class ProductRepository(ApplicationDbContext dbContext) : IProductReposit
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<int> CountNeedingReviewAsync(CancellationToken cancellationToken = default)
+    {
+        return await dbContext.Products.CountAsync(p => p.NeedsReview && !p.IsDeleted, cancellationToken);
+    }
+
     public async Task SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         await dbContext.SaveChangesAsync(cancellationToken);

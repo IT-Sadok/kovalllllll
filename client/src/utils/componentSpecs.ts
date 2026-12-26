@@ -155,12 +155,17 @@ export const emptySpec = (type: ComponentType): ComponentSpec => {
     spec[field.key] =
       field.kind === 'number' ? (field.optional ? null : 0)
         : field.kind === 'text' ? ''
-          : field.kind === 'enum' ? (field.optional ? null : field.options[0])
-            : field.kind === 'included' ? false
-              : [];
+          : field.kind === 'enum' || field.kind === 'included' ? null
+            : [];
   }
   return spec as ComponentSpec;
 };
+
+export const unselectedFields = (type: ComponentType, values: Record<string, unknown>): SpecField[] =>
+  SPEC_FIELDS[type].filter((field) => {
+    const isRequiredSelect = (field.kind === 'enum' && !field.optional) || field.kind === 'included';
+    return isRequiredSelect && values[field.key] === null;
+  });
 
 export const formatSpecValue = (field: SpecField, value: unknown): string => {
   if (value === null || value === undefined) return '—';

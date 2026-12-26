@@ -25,6 +25,7 @@ public class UpdateProductCommandHandler(IProductRepository productRepository)
         }
 
         command.Model.UpdateEntity(existingProduct);
+        existingProduct.NeedsReview = existingProduct.IsMissingSpec();
 
         await productRepository.SaveChangesAsync(cancellationToken);
 
