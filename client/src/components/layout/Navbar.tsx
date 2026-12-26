@@ -34,8 +34,8 @@ const Navbar: React.FC = () => {
   const [menuOpen, setMenuOpen] = useState(false);
   const isAdmin = user?.role === 'Admin';
 
-  const { ordersToSend, unreadSupport } = useAdminTodo();
-  const adminTodo = ordersToSend + unreadSupport;
+  const { ordersToSend, waitingSupport } = useAdminTodo();
+  const adminTodo = ordersToSend + waitingSupport;
 
   // Fetch cart count on mount if logged in
   useEffect(() => {

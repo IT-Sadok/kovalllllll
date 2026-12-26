@@ -519,6 +519,9 @@ namespace DroneBuilder.Infrastructure.Migrations
                     b.Property<DateTime>("LastMessageAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTime?>("RepliesEmailedUntil")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
@@ -545,6 +548,10 @@ namespace DroneBuilder.Infrastructure.Migrations
                     b.Property<Guid?>("AdminId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("BuildName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<Guid>("ConversationId")
                         .HasColumnType("uuid");
 
@@ -553,6 +560,9 @@ namespace DroneBuilder.Infrastructure.Migrations
 
                     b.Property<bool>("FromAdmin")
                         .HasColumnType("boolean");
+
+                    b.Property<Guid?>("OrderId")
+                        .HasColumnType("uuid");
 
                     b.Property<Guid?>("ProductId")
                         .HasColumnType("uuid");
@@ -566,11 +576,38 @@ namespace DroneBuilder.Infrastructure.Migrations
 
                     b.HasIndex("AdminId");
 
+                    b.HasIndex("OrderId");
+
                     b.HasIndex("ProductId");
 
                     b.HasIndex("ConversationId", "CreatedAt");
 
                     b.ToTable("SupportMessages");
+                });
+
+            modelBuilder.Entity("DroneBuilder.Domain.Entities.SupportMessageBuildItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("MessageId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("MessageId", "ProductId")
+                        .IsUnique();
+
+                    b.ToTable("SupportMessageBuildItems");
                 });
 
             modelBuilder.Entity("DroneBuilder.Domain.Entities.User", b =>
@@ -1303,6 +1340,11 @@ namespace DroneBuilder.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("DroneBuilder.Domain.Entities.Order", "Order")
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("DroneBuilder.Domain.Entities.Product", "Product")
                         .WithMany()
                         .HasForeignKey("ProductId")
@@ -1311,6 +1353,27 @@ namespace DroneBuilder.Infrastructure.Migrations
                     b.Navigation("Admin");
 
                     b.Navigation("Conversation");
+
+                    b.Navigation("Order");
+
+                    b.Navigation("Product");
+                });
+
+            modelBuilder.Entity("DroneBuilder.Domain.Entities.SupportMessageBuildItem", b =>
+                {
+                    b.HasOne("DroneBuilder.Domain.Entities.SupportMessage", "Message")
+                        .WithMany("BuildItems")
+                        .HasForeignKey("MessageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("DroneBuilder.Domain.Entities.Product", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Message");
 
                     b.Navigation("Product");
                 });
@@ -1417,6 +1480,11 @@ namespace DroneBuilder.Infrastructure.Migrations
             modelBuilder.Entity("DroneBuilder.Domain.Entities.SupportConversation", b =>
                 {
                     b.Navigation("Messages");
+                });
+
+            modelBuilder.Entity("DroneBuilder.Domain.Entities.SupportMessage", b =>
+                {
+                    b.Navigation("BuildItems");
                 });
 
             modelBuilder.Entity("DroneBuilder.Domain.Entities.User", b =>

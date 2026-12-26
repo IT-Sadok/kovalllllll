@@ -10,7 +10,7 @@ using DroneBuilder.Application.Features.Support.CloseSupportConversation;
 using DroneBuilder.Application.Features.Support.GetMySupportChat;
 using DroneBuilder.Application.Features.Support.GetSupportConversation;
 using DroneBuilder.Application.Features.Support.GetSupportConversations;
-using DroneBuilder.Application.Features.Support.GetSupportUnreadCount;
+using DroneBuilder.Application.Features.Support.GetSupportWaitingCount;
 using DroneBuilder.Application.Features.Support.MarkMySupportChatRead;
 using DroneBuilder.Application.Features.Support.MarkSupportConversationRead;
 using DroneBuilder.Application.Features.Support.ReplyToSupportConversation;
@@ -57,21 +57,21 @@ public static class SupportEndpointsExtensions
             .RequireAuthorization();
 
         app.MapGet(ApiRoutes.Support.GetConversations,
-                async ([AsParameters] PaginationParams pagination, bool? closed, IMediator mediator, CancellationToken cancellationToken) =>
+                async ([AsParameters] PaginationParams pagination, SupportConversationState state, IMediator mediator, CancellationToken cancellationToken) =>
                 {
                     Result<PagedResult<SupportConversationModel>> result =
                         await mediator.ExecuteQueryAsync<GetSupportConversationsQuery, PagedResult<SupportConversationModel>>(
-                            new GetSupportConversationsQuery(pagination, closed ?? false), cancellationToken);
+                            new GetSupportConversationsQuery(pagination, state), cancellationToken);
                     return result.ToHttpResult();
                 }).WithTags("Support")
             .RequireAuthorization(PolicyNames.Admin);
 
-        app.MapGet(ApiRoutes.Support.GetUnreadCount,
+        app.MapGet(ApiRoutes.Support.GetWaitingCount,
                 async (IMediator mediator, CancellationToken cancellationToken) =>
                 {
                     Result<int> result =
-                        await mediator.ExecuteQueryAsync<GetSupportUnreadCountQuery, int>(
-                            new GetSupportUnreadCountQuery(), cancellationToken);
+                        await mediator.ExecuteQueryAsync<GetSupportWaitingCountQuery, int>(
+                            new GetSupportWaitingCountQuery(), cancellationToken);
                     return result.ToHttpResult();
                 }).WithTags("Support")
             .RequireAuthorization(PolicyNames.Admin);

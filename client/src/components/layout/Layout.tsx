@@ -12,7 +12,7 @@ import Navbar from './Navbar';
 import ScrollTopButton from './ScrollTopButton';
 
 const BUILD_ROUTES = ['/', '/builder'];
-const LABEL_ROUTES = [...BUILD_ROUTES, '/cart', '/checkout', '/orders', '/builds', '/login', '/register', '/confirm-email', '/forgot-password', '/reset-password'];
+const LABEL_ROUTES = [...BUILD_ROUTES, '/cart', '/checkout', '/orders', '/builds', '/login', '/register', '/confirm-email', '/forgot-password', '/reset-password', '/admin', '/admin/support'];
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -23,7 +23,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   const { pathname } = useLocation();
   const onProduct = pathname.startsWith('/products/');
   const onAdmin = pathname === '/admin' || pathname.startsWith('/admin/');
-  const light = LABEL_ROUTES.includes(pathname) || onProduct || pathname === '/admin';
+  const light = LABEL_ROUTES.includes(pathname) || onProduct;
   const supportOpen = useSupportStore((state) => state.open);
   const building = useBuilderStore((state) => Object.keys(state.parts).length > 0);
 

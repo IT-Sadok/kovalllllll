@@ -17,14 +17,16 @@ const parseStatus = (value: string | null): OrderStatus | undefined => {
 const AdminOrdersPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const status = parseStatus(searchParams.get('status'));
+  const customerId = searchParams.get('customer') ?? undefined;
+  const filtered = status !== undefined || customerId !== undefined;
   const [page, setPage] = useState(1);
   const [expandedOrder, setExpandedOrder] = useState<string | null>(null);
   const pageSize = 10;
   const queryClient = useQueryClient();
 
   const { data, isLoading } = useQuery({
-    queryKey: ['admin', 'orders', status, page],
-    queryFn: () => getAdminOrders(page, pageSize, status),
+    queryKey: ['admin', 'orders', status, customerId, page],
+    queryFn: () => getAdminOrders(page, pageSize, status, customerId),
   });
 
   const updateStatusMutation = useMutation({
@@ -95,9 +97,10 @@ const AdminOrdersPage: React.FC = () => {
       </div>
 
       <div className="space-y-6">
-        {status !== undefined && (
+        {filtered && (
           <p className="text-sm text-slate-400">
-            Showing only orders with status {OrderStatusLabel[status]}.{' '}
+            Showing only orders{status !== undefined && ` with status ${OrderStatusLabel[status]}`}
+            {customerId && ` of ${orders[0]?.userEmail ?? 'this customer'}`}.{' '}
             <button
               type="button"
               id="admin-orders-show-all"
@@ -115,7 +118,7 @@ const AdminOrdersPage: React.FC = () => {
             ))}
           </div>
         ) : orders.length === 0 ? (
-          <EmptyState title="Pipeline empty" description={status === undefined ? 'No orders found in the system.' : 'No orders with this status.'} />
+          <EmptyState title="Pipeline empty" description={filtered ? 'No orders match this filter.' : 'No orders found in the system.'} />
         ) : (
           <div className="grid grid-cols-1 gap-4">
             {orders.map((order) => (

@@ -22,15 +22,15 @@ public class GetOverviewQueryHandler(
     {
         IReadOnlyDictionary<Status, int> orderCounts = await orderRepository.CountByStatusAsync(cancellationToken);
         PagedResult<Order> latestOrders = await orderRepository.GetPagedOrdersAsync(
-            new PaginationParams(1, LatestOrderCount), null, cancellationToken);
+            new PaginationParams(1, LatestOrderCount), null, null, cancellationToken);
         ICollection<ImportRun> latestImports = await importRunRepository.GetRecentAsync(1, cancellationToken);
 
         return Result.Ok(new OverviewModel(
             orderCounts.GetValueOrDefault(Status.New),
             orderCounts.GetValueOrDefault(Status.Paid),
             orderCounts.GetValueOrDefault(Status.Sent),
-            await supportRepository.CountUnreadConversationsAsync(cancellationToken),
-            await supportRepository.GetOldestUnreadMessageTimeAsync(cancellationToken),
+            await supportRepository.CountWaitingConversationsAsync(cancellationToken),
+            await supportRepository.GetLongestWaitingMessageTimeAsync(cancellationToken),
             await productRepository.CountNeedingReviewAsync(cancellationToken),
             await warehouseRepository.CountEmptyItemsAsync(cancellationToken),
             await GetDailySalesAsync(query.DayStarts, cancellationToken),

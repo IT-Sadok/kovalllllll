@@ -13,5 +13,9 @@ public class SupportConversation
     public DateTime LastMessageAt { get; set; } = DateTime.UtcNow;
     public DateTime? CustomerReadAt { get; set; }
     public DateTime? AdminReadAt { get; set; }
+
+    /// <summary>Admin replies up to this time have already been emailed to the customer.</summary>
+    public DateTime? RepliesEmailedUntil { get; set; }
+
     public ICollection<SupportMessage> Messages { get; set; } = [];
 }

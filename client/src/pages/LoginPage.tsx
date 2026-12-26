@@ -24,7 +24,8 @@ const LoginPage: React.FC = () => {
   const location = useLocation();
   const hydrate = useAuthStore((state) => state.hydrate);
   const [showPass, setShowPass] = useState(false);
-  const from = (location.state as { from?: { pathname: string } })?.from?.pathname || '/';
+  const requested = (location.state as { from?: { pathname: string; search?: string } })?.from;
+  const from = requested ? `${requested.pathname}${requested.search ?? ''}` : '/';
 
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<FormData>({
     resolver: zodResolver(schema),

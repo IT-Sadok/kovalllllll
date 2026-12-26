@@ -24,6 +24,19 @@ public class SupportMessageEntityConfiguration : IEntityTypeConfiguration<Suppor
             .HasForeignKey(m => m.ProductId)
             .OnDelete(DeleteBehavior.SetNull);
 
+        builder.HasOne(m => m.Order)
+            .WithMany()
+            .HasForeignKey(m => m.OrderId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.Property(m => m.BuildName)
+            .HasMaxLength(100);
+
+        builder.HasMany(m => m.BuildItems)
+            .WithOne(i => i.Message)
+            .HasForeignKey(i => i.MessageId)
+            .OnDelete(DeleteBehavior.Cascade);
+
         builder.HasIndex(m => new { m.ConversationId, m.CreatedAt });
     }
 }

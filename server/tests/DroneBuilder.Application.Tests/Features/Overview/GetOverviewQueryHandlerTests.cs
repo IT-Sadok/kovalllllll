@@ -32,7 +32,7 @@ public class GetOverviewQueryHandlerTests
             _warehouseRepository, _importRunRepository);
 
         _orderRepository.CountByStatusAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Status, int>());
-        _orderRepository.GetPagedOrdersAsync(Arg.Any<PaginationParams>(), null, Arg.Any<CancellationToken>())
+        _orderRepository.GetPagedOrdersAsync(Arg.Any<PaginationParams>(), null, null, Arg.Any<CancellationToken>())
             .Returns(new PagedResult<Order> { Items = [] });
         _orderRepository.GetSalesSinceAsync(Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
             .Returns(new List<OrderSale>());
@@ -45,7 +45,7 @@ public class GetOverviewQueryHandlerTests
         // Arrange
         _orderRepository.CountByStatusAsync(Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Status, int> { [Status.Paid] = 5, [Status.Sent] = 12, [Status.Completed] = 40 });
-        _supportRepository.CountUnreadConversationsAsync(Arg.Any<CancellationToken>()).Returns(3);
+        _supportRepository.CountWaitingConversationsAsync(Arg.Any<CancellationToken>()).Returns(3);
         _productRepository.CountNeedingReviewAsync(Arg.Any<CancellationToken>()).Returns(15);
         _warehouseRepository.CountEmptyItemsAsync(Arg.Any<CancellationToken>()).Returns(8);
 
@@ -56,7 +56,7 @@ public class GetOverviewQueryHandlerTests
         Assert.Equal(0, overview.NewOrders);
         Assert.Equal(5, overview.PaidOrders);
         Assert.Equal(12, overview.SentOrders);
-        Assert.Equal(3, overview.UnreadConversations);
+        Assert.Equal(3, overview.WaitingConversations);
         Assert.Equal(15, overview.ProductsWithoutSpec);
         Assert.Equal(8, overview.OutOfStockProducts);
         Assert.Null(overview.LastImport);

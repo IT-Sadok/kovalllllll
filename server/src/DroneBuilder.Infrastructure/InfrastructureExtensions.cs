@@ -54,6 +54,12 @@ public static class InfrastructureExtensions
             .ValidateOnStart();
         services.AddSingleton(sp => sp.GetRequiredService<IOptions<OrderReservationOptions>>().Value);
 
+        services.AddOptions<SupportEmailOptions>()
+            .Bind(configuration.GetSection("SupportEmail"))
+            .ValidateFluentValidation()
+            .ValidateOnStart();
+        services.AddSingleton(sp => sp.GetRequiredService<IOptions<SupportEmailOptions>>().Value);
+
         services.AddOptions<MessageQueuesConfiguration>()
             .Bind(configuration.GetSection("MessageQueues"))
             .ValidateFluentValidation()
@@ -103,6 +109,7 @@ public static class InfrastructureExtensions
         services.AddHostedService<OutboxProcessorHostedService>();
         services.AddHostedService<EventConsumerHostedService>();
         services.AddHostedService<ExpiredOrdersHostedService>();
+        services.AddHostedService<SupportReplyEmailsHostedService>();
 
         services.AddSingleton<ImportQueue>();
         services.AddSingleton<IImportQueue>(sp => sp.GetRequiredService<ImportQueue>());

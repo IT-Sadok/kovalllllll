@@ -10,7 +10,7 @@ public class GetAdminOrdersQueryHandler(IOrderRepository orderRepository)
 {
     public async Task<Result<PagedResult<OrderModel>>> ExecuteAsync(GetAdminOrdersQuery query, CancellationToken cancellationToken)
     {
-        PagedResult<Order> orders = await orderRepository.GetPagedOrdersAsync(query.Pagination, query.Status,
+        PagedResult<Order> orders = await orderRepository.GetPagedOrdersAsync(query.Pagination, query.Status, query.UserId,
             cancellationToken);
 
         return Result.Ok(new PagedResult<OrderModel>
@@ -23,4 +23,4 @@ public class GetAdminOrdersQueryHandler(IOrderRepository orderRepository)
     }
 }
 
-public record GetAdminOrdersQuery(PaginationParams Pagination, Status? Status);
+public record GetAdminOrdersQuery(PaginationParams Pagination, Status? Status, Guid? UserId);

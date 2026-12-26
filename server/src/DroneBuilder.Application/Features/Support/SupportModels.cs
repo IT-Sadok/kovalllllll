@@ -1,13 +1,24 @@
+using DroneBuilder.Application.Features.Builds.CheckBuild;
+using DroneBuilder.Application.Features.Builds.SavedBuilds;
+using DroneBuilder.Domain.Entities;
+
 namespace DroneBuilder.Application.Features.Support;
 
 public record SupportMessageModel(
     Guid Id,
     bool FromAdmin,
     string Text,
-    Guid? ProductId,
-    string? ProductName,
+    SupportProductModel? Product,
+    SupportOrderModel? Order,
+    SupportBuildModel? Build,
     DateTime CreatedAt,
     string? AdminEmail = null);
+
+public record SupportProductModel(Guid Id, string Name, decimal Price, string? ImageUrl, bool IsAvailable);
+
+public record SupportOrderModel(Guid Id, Status Status, decimal TotalPrice, DateTime CreatedAt);
+
+public record SupportBuildModel(string? Name, IReadOnlyList<SavedBuildItemModel> Items);
 
 public record SupportChatModel(
     string CustomerEmail,
@@ -15,7 +26,8 @@ public record SupportChatModel(
     int UnreadCount,
     ICollection<SupportMessageModel> Messages,
     string? AssignedToEmail = null,
-    string? ClosedByEmail = null)
+    string? ClosedByEmail = null,
+    Guid? CustomerId = null)
 {
     public const int MaxMessages = 200;
 }
@@ -30,6 +42,12 @@ public record SupportConversationModel(
     DateTime LastMessageAt,
     string? AssignedToEmail);
 
-public record SendSupportMessageModel(string Text, Guid? ProductId);
+public record SendSupportMessageModel(
+    string Text,
+    Guid? ProductId = null,
+    Guid? OrderId = null,
+    SendSupportBuildModel? Build = null);
 
-public record ReplySupportMessageModel(string Text);
+public record SendSupportBuildModel(string? Name, List<BuildItemModel> Items);
+
+public record ReplySupportMessageModel(string Text, Guid? ProductId = null);

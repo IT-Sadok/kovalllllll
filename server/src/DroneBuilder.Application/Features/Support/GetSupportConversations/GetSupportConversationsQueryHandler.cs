@@ -12,8 +12,8 @@ public class GetSupportConversationsQueryHandler(ISupportRepository supportRepos
         CancellationToken cancellationToken)
     {
         return Result.Ok(
-            await supportRepository.GetConversationsAsync(query.Pagination, query.Closed, cancellationToken));
+            await supportRepository.GetConversationsAsync(query.Pagination, query.State, cancellationToken));
     }
 }
 
-public record GetSupportConversationsQuery(PaginationParams Pagination, bool Closed);
+public record GetSupportConversationsQuery(PaginationParams Pagination, SupportConversationState State);
