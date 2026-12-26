@@ -3,6 +3,10 @@ import { unwrap, unwrapPaged } from './response';
 import type {
   Product,
   WarehouseItem,
+  AdminStockReason,
+  StockChange,
+  StockCounts,
+  StockLevel,
   Warehouse,
   Image,
   ApiResponse,
@@ -47,25 +51,18 @@ export const setProductAttributes = (productId: string, attributes: ProductAttri
 export const getWarehouse = () =>
   api.get<ApiResponse<Warehouse>>('/warehouse').then(unwrap);
 
-// GET /warehouse/items → PagedResult<WarehouseItem>
-export const getWarehouseItems = (page = 1, pageSize = 20) =>
-  api.get<ApiResponse<WarehouseItem[]>>(`/warehouse/items?page=${page}&pageSize=${pageSize}`).then(unwrapPaged);
+export const getWarehouseItems = (page: number, pageSize: number, level?: StockLevel, search?: string) =>
+  api.get<ApiResponse<WarehouseItem[]>>('/warehouse/items', { params: { page, pageSize, level, search } }).then(unwrapPaged);
 
-// GET /warehouse/items/{warehouseItemId}
-export const getWarehouseItem = (itemId: string) =>
-  api.get<ApiResponse<WarehouseItem>>(`/warehouse/items/${itemId}`).then(unwrap);
+export const getStockCounts = () =>
+  api.get<ApiResponse<StockCounts>>('/warehouse/counts').then(unwrap);
 
-// POST /warehouse/items/{warehouseItemId} body: { quantityToAdd }
-export const addWarehouseQuantity = (itemId: string, quantityToAdd: number) =>
-  api.post<ApiResponse<WarehouseItem>>(`/warehouse/items/${itemId}`, { quantityToAdd }).then(unwrap);
+export const getStockChanges = (itemId: string, page: number, pageSize: number) =>
+  api.get<ApiResponse<StockChange[]>>(`/warehouse/items/${itemId}/changes`, { params: { page, pageSize } }).then(unwrapPaged);
 
-// DELETE /warehouse/items/{warehouseItemId} body: { quantityToRemove } ← DELETE with body
-export const removeWarehouseQuantity = (itemId: string, quantityToRemove: number) =>
-  api.delete<ApiResponse<WarehouseItem>>(`/warehouse/items/${itemId}`, { data: { quantityToRemove } }).then(unwrap);
-
-// POST /warehouse/items/restock body: { quantity } — sets every empty item to that quantity
-export const restockEmptyWarehouseItems = (quantity: number) =>
-  api.post<ApiResponse<{ restockedItems: number }>>('/warehouse/items/restock', { quantity }).then(unwrap);
+/** Adds "change" parts to every item, or takes them away when it is negative. */
+export const changeStock = (warehouseItemIds: string[], change: number, reason: AdminStockReason) =>
+  api.post('/warehouse/changes', { warehouseItemIds, change, reason });
 
 // ─── Images ──────────────────────────────────────────────────────────────────
 // POST /images/upload — multipart/form-data: file (IFormFile), productId (Guid)

@@ -18,7 +18,10 @@ public class GetWarehouseItemByIdQueryHandler(IWarehouseRepository warehouseRepo
             return Result.Fail<WarehouseItemModel>(new NotFoundError($"Warehouse item with id {query.WarehouseItemId} not found."));
         }
 
-        return Result.Ok(warehouseItem.ToModel());
+        IReadOnlyDictionary<Guid, int> inOrders =
+            await warehouseRepository.GetQuantitiesInOrdersAsync([warehouseItem.ProductId], cancellationToken);
+
+        return Result.Ok(warehouseItem.ToModel(inOrders.GetValueOrDefault(warehouseItem.ProductId)));
     }
 }
 

@@ -106,9 +106,9 @@ public abstract class ApiRoutes
         public const string Get = BaseRoute;
         public const string GetAllItems = BaseRoute + "/items";
         public const string GetItemById = BaseRoute + "/items/{itemId:guid}";
-        public const string AddQuantityToItem = BaseRoute + "/items/{itemId:guid}";
-        public const string RemoveQuantityFromItem = BaseRoute + "/items/{itemId:guid}";
-        public const string RestockEmptyItems = BaseRoute + "/items/restock";
+        public const string GetItemChanges = BaseRoute + "/items/{itemId:guid}/changes";
+        public const string GetCounts = BaseRoute + "/counts";
+        public const string ChangeStock = BaseRoute + "/changes";
     }
 
     public static class Payments

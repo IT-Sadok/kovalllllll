@@ -15,12 +15,12 @@ const OVERVIEW: Section = { to: '/admin', id: 'admin-nav-overview', label: 'Over
 const ORDERS: Section = { to: '/admin/orders', id: 'admin-nav-orders', label: 'Orders', Icon: BoxIcon };
 const SUPPORT: Section = { to: '/admin/support', id: 'admin-nav-support', label: 'Support', Icon: ChatIcon };
 const PRODUCTS: Section = { to: '/admin/products', id: 'admin-nav-products', label: 'Products', Icon: MotorIcon };
-const WAREHOUSE: Section = { to: '/admin/warehouse', id: 'admin-nav-warehouse', label: 'Warehouse', Icon: WarehouseIcon };
+const STOCK: Section = { to: '/admin/stock', id: 'admin-nav-stock', label: 'Stock', Icon: WarehouseIcon };
 const IMPORT: Section = { to: '/admin/import', id: 'admin-nav-import', label: 'Import', Icon: ImportIcon };
 
 const GROUPS = [
   { title: 'Sales', sections: [ORDERS, SUPPORT] },
-  { title: 'Catalog', sections: [PRODUCTS, WAREHOUSE, IMPORT] },
+  { title: 'Catalog', sections: [PRODUCTS, STOCK, IMPORT] },
 ];
 
 const AdminLayout: React.FC = () => {

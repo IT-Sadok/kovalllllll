@@ -3,6 +3,7 @@ using DroneBuilder.Application.Common.Repositories;
 using DroneBuilder.Application.Features.Orders;
 using DroneBuilder.Application.Features.Overview;
 using DroneBuilder.Application.Features.Overview.GetOverview;
+using DroneBuilder.Application.Features.Warehouses;
 using DroneBuilder.Domain.Entities;
 using FluentResults;
 using NSubstitute;
@@ -47,7 +48,7 @@ public class GetOverviewQueryHandlerTests
             .Returns(new Dictionary<Status, int> { [Status.Paid] = 5, [Status.Sent] = 12, [Status.Completed] = 40 });
         _supportRepository.CountWaitingConversationsAsync(Arg.Any<CancellationToken>()).Returns(3);
         _productRepository.CountNeedingReviewAsync(Arg.Any<CancellationToken>()).Returns(15);
-        _warehouseRepository.CountEmptyItemsAsync(Arg.Any<CancellationToken>()).Returns(8);
+        _warehouseRepository.CountItemsAsync(StockLevel.Out, Arg.Any<CancellationToken>()).Returns(8);
 
         // Act
         OverviewModel overview = await GetOverviewAsync();

@@ -41,4 +41,5 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
     public DbSet<SupportMessageBuildItem> SupportMessageBuildItems { get; set; }
     public DbSet<Warehouse> Warehouses { get; set; }
     public DbSet<WarehouseItem> WarehouseItems { get; set; }
+    public DbSet<StockChange> StockChanges { get; set; }
 }

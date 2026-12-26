@@ -28,7 +28,7 @@ const NeedsAttention: React.FC<{ overview: Overview }> = ({ overview }) => {
       count: outOfStockProducts,
       title: outOfStockProducts === 1 ? 'Product out of stock' : 'Products out of stock',
       hint: 'Customers cannot order',
-      to: '/admin/warehouse',
+      to: '/admin/stock',
       action: 'Restock',
     },
   ].filter((task) => task.count > 0);

@@ -358,7 +358,32 @@ export interface WarehouseItem {
   warehouseId: string;
   productId: string;
   productName: string;
+  productImageUrl?: string | null;
+  /** Free to sell. */
   quantity: number;
+  /** In new and paid orders, so still on the shelf. */
+  inOrders: number;
+}
+
+export type StockLevel = 'Out' | 'Low';
+
+export interface StockCounts {
+  out: number;
+  low: number;
+}
+
+export type AdminStockReason = 'Delivery' | 'Correction' | 'DamagedOrLost';
+export type StockChangeReason = AdminStockReason | 'OrderPlaced' | 'OrderCancelled';
+
+export interface StockChange {
+  id: string;
+  change: number;
+  quantityAfter: number;
+  reason: StockChangeReason;
+  orderId?: string | null;
+  /** The customer's name for an order, the admin's email for a manual change. */
+  person?: string | null;
+  createdAt: string;
 }
 
 // ─── Request models ───────────────────────────────────────────────────────────
@@ -376,14 +401,6 @@ export interface UpdateProductRequest {
   category?: ProductCategory;
   manufacturer?: string;
   weightGrams?: number;
-}
-
-export interface AddQuantityRequest {
-  quantityToAdd: number;
-}
-
-export interface RemoveQuantityRequest {
-  quantityToRemove: number;
 }
 
 // ─── Imports ──────────────────────────────────────────────────────────────────

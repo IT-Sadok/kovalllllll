@@ -906,6 +906,13 @@ public class CreateOrderCommandHandlerTests
         Assert.True(result.IsSuccess);
         Assert.Equal(0, stock1.Quantity);
         Assert.Equal(10 - Product2Quantity, stock2.Quantity);
+
+        StockChange change = Assert.Single(stock2.StockChanges);
+        Assert.Equal(-Product2Quantity, change.Change);
+        Assert.Equal(10 - Product2Quantity, change.QuantityAfter);
+        Assert.Equal(StockChangeReason.OrderPlaced, change.Reason);
+        await _orderRepository.Received(1).CreateOrderAsync(
+            Arg.Is<Order>(order => order.Id == change.OrderId), Arg.Any<CancellationToken>());
         Assert.InRange(result.Value.PaymentDueAt,
             before.AddMinutes(PaymentWindowMinutes), DateTime.UtcNow.AddMinutes(PaymentWindowMinutes));
     }
