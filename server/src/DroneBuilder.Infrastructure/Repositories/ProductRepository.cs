@@ -13,6 +13,9 @@ public class ProductRepository(ApplicationDbContext dbContext) : IProductReposit
     private const int NeutralReviewCount = 5;
     private const int PopularityDays = 90;
     private const int OrderWeight = 3;
+    private static readonly ProductCategory[] WeighedCategories = Enum.GetValues<ProductCategory>()
+        .Where(category => category != ProductCategory.Radio && category.ToComponentType() is not null)
+        .ToArray();
     private static readonly Status[] PurchaseStatuses = [Status.Paid, Status.Sent, Status.Completed];
 
     public async Task AddProductAsync(Product product, CancellationToken cancellationToken = default)
@@ -26,6 +29,7 @@ public class ProductRepository(ApplicationDbContext dbContext) : IProductReposit
             .Include(p => p.Images)
             .Include(p => p.Spec)
             .Include(p => p.Attributes)
+            .Include(p => p.Edits)
             .FirstOrDefaultAsync(p => p.Id == id && !p.IsDeleted, cancellationToken);
     }
 
@@ -91,6 +95,15 @@ public class ProductRepository(ApplicationDbContext dbContext) : IProductReposit
         {
             query = query.Where(p => dbContext.WarehouseItems.Any(w => w.ProductId == p.Id && w.Quantity > 0));
         }
+
+        query = filter.Data switch
+        {
+            ProductDataFilter.NoWeight => query.Where(p => p.WeightGrams == null && WeighedCategories.Contains(p.Category)),
+            ProductDataFilter.NoThrust => query.Where(p =>
+                p.Spec is MotorSpec && ((MotorSpec)p.Spec).MaxThrustGrams == null),
+            ProductDataFilter.Edited => query.Where(p => p.Edits.Any()),
+            _ => query
+        };
 
         query = ApplySpecFilters(query, filter);
 
@@ -346,6 +359,7 @@ public class ProductRepository(ApplicationDbContext dbContext) : IProductReposit
             .Include(p => p.Images)
             .Include(p => p.Spec)
             .Include(p => p.Attributes)
+            .Include(p => p.Edits)
             .Where(p => p.ExternalSource == source && p.ExternalId != null && externalIds.Contains(p.ExternalId))
             .ToListAsync(cancellationToken);
     }

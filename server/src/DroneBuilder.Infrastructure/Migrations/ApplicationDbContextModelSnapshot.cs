@@ -449,6 +449,24 @@ namespace DroneBuilder.Infrastructure.Migrations
                     b.ToTable("ProductAttributes");
                 });
 
+            modelBuilder.Entity("DroneBuilder.Domain.Entities.ProductEdit", b =>
+                {
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Field")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("ImportedValue")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("ProductId", "Field");
+
+                    b.ToTable("ProductEdits", (string)null);
+                });
+
             modelBuilder.Entity("DroneBuilder.Domain.Entities.ProductGroup", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1338,6 +1356,15 @@ namespace DroneBuilder.Infrastructure.Migrations
                     b.Navigation("Product");
                 });
 
+            modelBuilder.Entity("DroneBuilder.Domain.Entities.ProductEdit", b =>
+                {
+                    b.HasOne("DroneBuilder.Domain.Entities.Product", null)
+                        .WithMany("Edits")
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("DroneBuilder.Domain.Entities.Review", b =>
                 {
                     b.HasOne("DroneBuilder.Domain.Entities.Product", "Product")
@@ -1546,6 +1573,8 @@ namespace DroneBuilder.Infrastructure.Migrations
             modelBuilder.Entity("DroneBuilder.Domain.Entities.Product", b =>
                 {
                     b.Navigation("Attributes");
+
+                    b.Navigation("Edits");
 
                     b.Navigation("Images");
 

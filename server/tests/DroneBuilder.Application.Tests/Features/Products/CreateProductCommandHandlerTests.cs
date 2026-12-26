@@ -5,6 +5,7 @@ using DroneBuilder.Application.Common.Repositories;
 using DroneBuilder.Application.Features.Products;
 using DroneBuilder.Application.Features.Products.CreateProduct;
 using DroneBuilder.Domain.Entities;
+using DroneBuilder.Domain.Entities.Components;
 using DroneBuilder.Domain.Events.ProductEvents;
 using FluentResults;
 using NSubstitute;
@@ -261,6 +262,37 @@ public class CreateProductCommandHandlerTests
         // Assert
         await _productRepository.Received(1).AddProductAsync(
             Arg.Is<Product>(p => p.NeedsReview == needsReview),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData(ProductCategory.Camera, true)]
+    [InlineData(ProductCategory.Motor, false)]
+    public async Task ExecuteCommandAsync_WhenSpecIsSent_ShouldAcceptItOnlyForItsCategory(
+        ProductCategory category, bool accepted)
+    {
+        // Arrange
+        var model = new CreateProductModel
+        {
+            Name = ProductName,
+            Price = ProductPrice,
+            Category = category,
+            Spec = new CameraSpecModel(VideoSystem.Analog, 19)
+        };
+
+        _warehouseRepository.GetWarehouseAsync(Arg.Any<CancellationToken>())
+            .Returns(new Warehouse { Id = WarehouseId });
+        _productRepository.GetProductByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(new Product { Id = ProductId });
+
+        // Act
+        Result<ProductModel> result =
+            await _handler.ExecuteCommandAsync(new CreateProductCommand(model), CancellationToken.None);
+
+        // Assert
+        Assert.Equal(accepted, result.IsSuccess);
+        await _productRepository.Received(accepted ? 1 : 0).AddProductAsync(
+            Arg.Is<Product>(p => p.Spec is CameraSpec && !p.NeedsReview),
             Arg.Any<CancellationToken>());
     }
 }

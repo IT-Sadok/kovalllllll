@@ -9,4 +9,6 @@ public class UpdateProductRequestModel
     public ProductCategory? Category { get; set; }
     public string? Manufacturer { get; set; }
     public decimal? WeightGrams { get; set; }
+    public ComponentSpecModel? Spec { get; set; }
+    public List<ProductAttributeModel>? Attributes { get; set; }
 }

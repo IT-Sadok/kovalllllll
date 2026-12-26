@@ -33,6 +33,14 @@ public class UpdateProductCommandValidator : AbstractValidator<UpdateProductComm
             RuleFor(x => x.Model.WeightGrams)
                 .InclusiveBetween(0m, 100000m).WithMessage("Weight must be between 0 and 100000 grams.")
                 .When(x => x.Model.WeightGrams.HasValue);
+
+            RuleFor(x => x.Model.Spec)
+                .SetValidator(new ComponentSpecModelValidator()!)
+                .When(x => x.Model.Spec is not null);
+
+            RuleFor(x => x.Model.Attributes)
+                .SetValidator(new ProductAttributesValidator()!)
+                .When(x => x.Model.Attributes is not null);
         });
     }
 }

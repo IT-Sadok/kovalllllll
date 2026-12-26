@@ -2,7 +2,9 @@ using System.Net;
 using DroneBuilder.Application.Common.Abstractions;
 using DroneBuilder.Application.Common.Options;
 using DroneBuilder.Application.Common.Repositories;
+using DroneBuilder.Application.Features.Products;
 using DroneBuilder.Domain.Entities;
+using DroneBuilder.Domain.Entities.Components;
 using DroneBuilder.Domain.Events.ProductEvents;
 using Microsoft.Extensions.Logging;
 
@@ -214,28 +216,20 @@ public class RaceDayQuadsImporter(
     private async Task ApplyAsync(Product product, ImportedProduct item, ProductGroup? group,
         CancellationToken cancellationToken)
     {
-        product.Name = item.Name;
-        product.Price = item.Price;
-        product.Manufacturer = item.Manufacturer ?? product.Manufacturer;
-        product.WeightGrams = item.WeightGrams ?? product.WeightGrams;
+        product.ApplyImportedValues(item.Name, item.Price, item.Manufacturer, item.WeightGrams, item.Attributes);
         product.VariantName = item.VariantName;
         product.ExternalSource = RaceDayQuadsCatalog.Source;
         product.ExternalId = item.ExternalId;
         product.SourceUrl = item.SourceUrl;
         product.Group = group;
 
-        product.Attributes.Clear();
-        for (int i = 0; i < item.Attributes.Count; i++)
+        ComponentSpec? spec = null;
+        if (item.Spec is not null && product.Category.ToComponentType() == item.Spec.Type)
         {
-            product.Attributes.Add(new ProductAttribute
-            {
-                Name = item.Attributes[i].Name,
-                Value = item.Attributes[i].Value,
-                SortOrder = i
-            });
+            spec = product.MergeImportedSpec(item.Spec);
         }
 
-        if (item.Spec is not null && product.Category.ToComponentType() == item.Spec.Type)
+        if (spec is not null)
         {
             if (product.Spec is not null)
             {
@@ -243,8 +237,7 @@ public class RaceDayQuadsImporter(
                 await productRepository.SaveChangesAsync(cancellationToken);
             }
 
-            item.Spec.ProductId = product.Id;
-            product.Spec = item.Spec;
+            product.Spec = spec;
         }
 
         product.NeedsReview = product.IsMissingSpec();

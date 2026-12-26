@@ -1,3 +1,4 @@
+using DroneBuilder.Application.Common.Abstractions;
 using DroneBuilder.Application.Common.Errors;
 using DroneBuilder.Application.Common.Repositories;
 using DroneBuilder.Application.Features.Products;
@@ -27,8 +28,10 @@ public class UpdateProductCommandHandlerTests
         // Arrange
         _productRepository = Substitute.For<IProductRepository>();
 
-        _handler = new UpdateProductCommandHandler(
-            _productRepository);
+        IUnitOfWork unitOfWork = Substitute.For<IUnitOfWork>();
+        unitOfWork.BeginTransactionAsync(Arg.Any<CancellationToken>()).Returns(Substitute.For<ITransaction>());
+
+        _handler = new UpdateProductCommandHandler(_productRepository, unitOfWork);
     }
 
     [Fact]
@@ -181,7 +184,28 @@ public class UpdateProductCommandHandlerTests
     }
 
     [Fact]
-    public async Task ExecuteCommandAsync_WhenCategoryChangeConflictsWithSpec_ShouldReturnBadRequest()
+    public async Task ExecuteCommandAsync_WhenSpecDoesNotFitCategory_ShouldReturnBadRequest()
+    {
+        // Arrange
+        var existingProduct = new Product { Id = ProductId, Category = ProductCategory.Motor };
+
+        _productRepository.GetProductByIdAsync(ProductId, Arg.Any<CancellationToken>())
+            .Returns(existingProduct);
+
+        var command = new UpdateProductCommand(ProductId,
+            new UpdateProductRequestModel { Spec = new CameraSpecModel(VideoSystem.Analog, 19) });
+
+        // Act
+        Result<ProductModel> result = await _handler.ExecuteCommandAsync(command, CancellationToken.None);
+
+        // Assert
+        Assert.True(result.HasError<BadRequestError>());
+        Assert.Null(existingProduct.Spec);
+        await _productRepository.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ExecuteCommandAsync_WhenCategoryNoLongerFitsSpec_ShouldRemoveSpecAndFlagForReview()
     {
         // Arrange
         var existingProduct = new Product
@@ -201,9 +225,88 @@ public class UpdateProductCommandHandlerTests
         Result<ProductModel> result = await _handler.ExecuteCommandAsync(command, CancellationToken.None);
 
         // Assert
-        Assert.True(result.HasError<BadRequestError>());
-        Assert.Equal(ProductCategory.Motor, existingProduct.Category);
-        await _productRepository.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+        Assert.True(result.IsSuccess);
+        Assert.Null(existingProduct.Spec);
+        Assert.True(existingProduct.NeedsReview);
+    }
+
+    [Fact]
+    public async Task ExecuteCommandAsync_WhenSpecIsReplaced_ShouldDeleteOldSpecBeforeAddingNew()
+    {
+        // Arrange
+        var existingProduct = new Product
+        {
+            Id = ProductId,
+            Category = ProductCategory.Motor,
+            NeedsReview = true,
+            Spec = new MotorSpec { ProductId = ProductId, Kv = 1700 }
+        };
+        var specsAtSave = new List<ComponentSpec?>();
+
+        _productRepository.GetProductByIdAsync(ProductId, Arg.Any<CancellationToken>())
+            .Returns(existingProduct);
+        _productRepository.When(r => r.SaveChangesAsync(Arg.Any<CancellationToken>()))
+            .Do(_ => specsAtSave.Add(existingProduct.Spec));
+
+        var command = new UpdateProductCommand(ProductId, new UpdateProductRequestModel
+        {
+            Spec = new MotorSpecModel("2207", 1950, MountPattern.M16x16, 6, 6, 45m, 5m)
+        });
+
+        // Act
+        await _handler.ExecuteCommandAsync(command, CancellationToken.None);
+
+        // Assert
+        Assert.Equal(2, specsAtSave.Count);
+        Assert.Null(specsAtSave[0]);
+        Assert.Equal(1950, Assert.IsType<MotorSpec>(specsAtSave[1]).Kv);
+        Assert.False(existingProduct.NeedsReview);
+    }
+
+    [Fact]
+    public async Task ExecuteCommandAsync_WhenAttributesProvided_ShouldReplaceThemInGivenOrder()
+    {
+        // Arrange
+        var existingProduct = new Product
+        {
+            Id = ProductId,
+            Attributes = [new ProductAttribute { Name = "Old", Value = "1" }]
+        };
+
+        _productRepository.GetProductByIdAsync(ProductId, Arg.Any<CancellationToken>())
+            .Returns(existingProduct);
+
+        var command = new UpdateProductCommand(ProductId, new UpdateProductRequestModel
+        {
+            Attributes = [new ProductAttributeModel(" Wheelbase ", "226 mm"), new ProductAttributeModel("Material", "Carbon")]
+        });
+
+        // Act
+        await _handler.ExecuteCommandAsync(command, CancellationToken.None);
+
+        // Assert
+        Assert.Equal(["Wheelbase", "Material"], existingProduct.Attributes.OrderBy(a => a.SortOrder).Select(a => a.Name));
+    }
+
+    [Fact]
+    public async Task ExecuteCommandAsync_WhenProductIsImported_ShouldRememberOnlyChangedValues()
+    {
+        // Arrange
+        var existingProduct = new Product { Id = ProductId, ExternalId = "701", Name = OriginalName, Price = 19.49m };
+
+        _productRepository.GetProductByIdAsync(ProductId, Arg.Any<CancellationToken>())
+            .Returns(existingProduct);
+
+        var command = new UpdateProductCommand(ProductId,
+            new UpdateProductRequestModel { Name = OriginalName, Price = 17.99m });
+
+        // Act
+        await _handler.ExecuteCommandAsync(command, CancellationToken.None);
+
+        // Assert
+        ProductEdit edit = Assert.Single(existingProduct.Edits);
+        Assert.Equal("price", edit.Field);
+        Assert.Equal("19.49", edit.ImportedValue);
     }
 
     [Fact]

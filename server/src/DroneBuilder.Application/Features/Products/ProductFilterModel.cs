@@ -13,6 +13,7 @@ public class ProductFilterModel
     public string? Manufacturer { get; set; }
     public bool? InStock { get; set; }
     public bool? NeedsReview { get; set; }
+    public ProductDataFilter? Data { get; set; }
     public ProductSort? Sort { get; set; }
     public int? Cells { get; set; }
     public MountPattern? MountPattern { get; set; }

@@ -1,15 +1,12 @@
 using FluentValidation;
 
-namespace DroneBuilder.Application.Features.Products.SetProductSpec;
+namespace DroneBuilder.Application.Features.Products;
 
-public class SetProductSpecCommandValidator : AbstractValidator<SetProductSpecCommand>
+public class ComponentSpecModelValidator : AbstractValidator<ComponentSpecModel>
 {
-    public SetProductSpecCommandValidator()
+    public ComponentSpecModelValidator()
     {
-        RuleFor(x => x.ProductId).NotEmpty().WithMessage("ProductId is required.");
-
-        RuleFor(x => x.Spec)
-            .NotNull().WithMessage("Component spec is required.")
+        RuleFor(x => x)
             .SetInheritanceValidator(v => v
                 .Add(new FrameSpecModelValidator())
                 .Add(new MotorSpecModelValidator())

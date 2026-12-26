@@ -26,6 +26,7 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
     public DbSet<Product> Products { get; set; }
     public DbSet<Image> Images { get; set; }
     public DbSet<ProductAttribute> ProductAttributes { get; set; }
+    public DbSet<ProductEdit> ProductEdits { get; set; }
     public DbSet<ProductGroup> ProductGroups { get; set; }
     public DbSet<ImportRun> ImportRuns { get; set; }
     public DbSet<ComponentSpec> ComponentSpecs { get; set; }
