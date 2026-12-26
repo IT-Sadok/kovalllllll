@@ -2,6 +2,7 @@ using DroneBuilder.Application.Common.Abstractions;
 using DroneBuilder.Application.Common.Errors;
 using DroneBuilder.Application.Common.Options;
 using DroneBuilder.Application.Common.Repositories;
+using DroneBuilder.Application.Features.Orders;
 using DroneBuilder.Application.Features.Orders.UpdateOrderStatus;
 using DroneBuilder.Domain.Entities;
 using DroneBuilder.Domain.Events.OrderEvents;
@@ -51,6 +52,59 @@ public class UpdateOrderStatusCommandHandlerTests
         await _outbox.Received(1).StoreEventAsync(Arg.Is<OrderSentEvent>(e => e.OrderId == OrderId), "order-queue",
             Arg.Any<CancellationToken>());
         await _orderRepository.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData(Status.New, Status.Paid)]
+    [InlineData(Status.Paid, Status.Sent)]
+    [InlineData(Status.Sent, Status.Completed)]
+    [InlineData(Status.New, Status.Cancelled)]
+    public async Task ExecuteCommandAsync_ShouldSaveTheTimeOfTheReachedStepOnly(Status current, Status next)
+    {
+        // Arrange
+        var order = new Order { Id = OrderId, Status = current };
+        _orderRepository.GetOrderByIdAsync(OrderId, Arg.Any<CancellationToken>()).Returns(order);
+        _warehouseRepository.GetAllWarehouseItemsByProductIdsAsync(default!, default).ReturnsForAnyArgs([]);
+
+        // Act
+        Result result = await _handler.ExecuteCommandAsync(new UpdateOrderStatusCommand(OrderId, next), CancellationToken.None);
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        Assert.Equal(next == Status.Paid, order.PaidAt is not null);
+        Assert.Equal(next == Status.Sent, order.SentAt is not null);
+        Assert.Equal(next == Status.Completed, order.CompletedAt is not null);
+    }
+
+    [Fact]
+    public async Task ExecuteCommandAsync_WhenSentWithTracking_ShouldSaveItTrimmed()
+    {
+        // Arrange
+        var order = new Order { Id = OrderId, Status = Status.Paid };
+        _orderRepository.GetOrderByIdAsync(OrderId, Arg.Any<CancellationToken>()).Returns(order);
+        var command = new UpdateOrderStatusCommand(OrderId, Status.Sent, new TrackingModel(" Nova Poshta ", " 2045 "));
+
+        // Act
+        await _handler.ExecuteCommandAsync(command, CancellationToken.None);
+
+        // Assert
+        Assert.Equal("Nova Poshta", order.Carrier);
+        Assert.Equal("2045", order.TrackingNumber);
+    }
+
+    [Fact]
+    public async Task ExecuteCommandAsync_WhenCompleted_ShouldKeepTracking()
+    {
+        // Arrange
+        var order = new Order { Id = OrderId, Status = Status.Sent, Carrier = "Nova Poshta", TrackingNumber = "2045" };
+        _orderRepository.GetOrderByIdAsync(OrderId, Arg.Any<CancellationToken>()).Returns(order);
+
+        // Act
+        await _handler.ExecuteCommandAsync(new UpdateOrderStatusCommand(OrderId, Status.Completed), CancellationToken.None);
+
+        // Assert
+        Assert.Equal("Nova Poshta", order.Carrier);
+        Assert.Equal("2045", order.TrackingNumber);
     }
 
     [Fact]

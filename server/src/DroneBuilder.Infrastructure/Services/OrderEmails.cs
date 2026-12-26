@@ -33,6 +33,7 @@ public static class OrderEmails
         $"Order {GetNumber(order)} has been sent",
         $"""
          <p>Your order {GetNumber(order)} is on its way.</p>
+         {TrackingNote(order)}
          {ItemList(order)}
          <p><a href="{ordersUrl}">See your orders</a></p>
          """);
@@ -59,6 +60,16 @@ public static class OrderEmails
             _ =>
                 $"The shop cancelled order {number}. If you have questions about the order or its payment, write to us in the support chat on the site."
         };
+    }
+
+    private static string TrackingNote(Order order)
+    {
+        if (order.TrackingNumber is null)
+        {
+            return string.Empty;
+        }
+
+        return $"<p>Tracking number: <strong>{WebUtility.HtmlEncode(order.TrackingNumber)}</strong> ({WebUtility.HtmlEncode(order.Carrier)})</p>";
     }
 
     private static string RefundNote(Order order)

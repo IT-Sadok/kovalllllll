@@ -291,14 +291,6 @@ export const OrderStatusLabel: Record<OrderStatus, string> = {
   4: 'Cancelled',
 };
 
-export const OrderStatusTransitions: Record<OrderStatus, OrderStatus[]> = {
-  0: [1, 4],
-  1: [2, 4],
-  2: [3],
-  3: [],
-  4: [],
-};
-
 export interface PaymentSession {
   url: string | null;
   isPaid: boolean;
@@ -334,7 +326,25 @@ export interface Order {
   shippingDetails: string; // JSON string — parse via JSON.parse(order.shippingDetails) as ShippingDetails
   createdAt: string;
   paymentDueAt: string;
+  paidAt?: string | null;
+  sentAt?: string | null;
+  completedAt?: string | null;
   refundedAt?: string | null;
+  carrier?: string | null;
+  trackingNumber?: string | null;
+}
+
+/** Both fields are filled in or both are empty. */
+export interface OrderTrackingDetails {
+  carrier: string;
+  trackingNumber: string;
+}
+
+/** Orders that are still in progress. */
+export interface OrderCounts {
+  new: number;
+  paid: number;
+  sent: number;
 }
 
 // ─── Warehouse ────────────────────────────────────────────────────────────────

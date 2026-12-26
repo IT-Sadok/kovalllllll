@@ -44,6 +44,7 @@ public class ConfirmOrderPaymentCommandHandlerTests
         // Assert
         Assert.True(result.IsSuccess);
         Assert.Equal(Status.Paid, order.Status);
+        Assert.NotNull(order.PaidAt);
         await _outbox.Received(1).StoreEventAsync(Arg.Is<OrderPaidEvent>(e => e.OrderId == OrderId), "order-queue",
             Arg.Any<CancellationToken>());
 
@@ -55,6 +56,8 @@ public class ConfirmOrderPaymentCommandHandlerTests
     {
         // Arrange
         Order order = CreateOrder(Status.Paid);
+        var paidAt = new DateTime(2026, 12, 24, 16, 5, 0, DateTimeKind.Utc);
+        order.PaidAt = paidAt;
         _orderRepository.GetOrderByIdAsync(OrderId, Arg.Any<CancellationToken>()).Returns(order);
 
         // Act
@@ -63,6 +66,7 @@ public class ConfirmOrderPaymentCommandHandlerTests
         // Assert
         Assert.True(result.IsSuccess);
         Assert.Equal(Status.Paid, order.Status);
+        Assert.Equal(paidAt, order.PaidAt);
         await _outbox.DidNotReceive().StoreEventAsync(Arg.Any<OrderPaidEvent>(), "order-queue",
             Arg.Any<CancellationToken>());
     }

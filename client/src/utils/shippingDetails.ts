@@ -1,4 +1,4 @@
-import type { ShippingDetails } from '../types';
+import type { Order, ShippingDetails } from '../types';
 
 type ShippingField = keyof ShippingDetails;
 type ShippingDetailsRecord = Record<string, unknown>;
@@ -26,4 +26,9 @@ export const getShippingValue = (
   const value = shipping[key] ?? shipping[pascalKey];
 
   return typeof value === 'string' && value.trim() ? value : 'N/A';
+};
+
+export const recipientName = (order: Order) => {
+  const name = getShippingValue(parseShippingDetails(order.shippingDetails), 'fullName');
+  return name === 'N/A' ? order.userEmail : name;
 };

@@ -1,15 +1,10 @@
 import React from 'react';
 import type { Order } from '../../types';
 import { formatMoney } from '../../utils/money';
-import { getShippingValue, parseShippingDetails } from '../../utils/shippingDetails';
+import { recipientName } from '../../utils/shippingDetails';
 import { formatTimeAgo } from '../../utils/timeAgo';
 import OrderStatusBadge from './OrderStatusBadge';
 import OverviewCard from './OverviewCard';
-
-const customerName = (order: Order) => {
-  const name = getShippingValue(parseShippingDetails(order.shippingDetails), 'fullName');
-  return name === 'N/A' ? order.userEmail : name;
-};
 
 const LatestOrders: React.FC<{ orders: Order[] }> = ({ orders }) => (
   <OverviewCard title="Latest orders">
@@ -20,7 +15,7 @@ const LatestOrders: React.FC<{ orders: Order[] }> = ({ orders }) => (
           <p className="flex-1 min-w-0 font-semibold leading-tight">
             {order.id.split('-')[0].toUpperCase()}
             <span className="block mt-0.5 truncate text-sm font-normal text-ink-soft">
-              {customerName(order)}, {formatTimeAgo(order.createdAt)}
+              {recipientName(order)}, {formatTimeAgo(order.createdAt)}
             </span>
           </p>
           <OrderStatusBadge status={order.status} />

@@ -1,326 +1,228 @@
-import React, { useState } from 'react';
+import React, { useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import toast from 'react-hot-toast';
-import { getAdminOrders, updateOrderStatus } from '../../api/orders';
-import { getErrorMessage } from '../../api/errors';
-import { OrderStatusLabel, OrderStatusTransitions, type Order, type OrderStatus, type ShippingDetails } from '../../types';
-import { getShippingValue, parseShippingDetails } from '../../utils/shippingDetails';
+import { useQuery } from '@tanstack/react-query';
+import { getAdminOrders } from '../../api/orders';
+import AdminOrderView from '../../components/admin/AdminOrderView';
+import OrderStatusBadge from '../../components/admin/OrderStatusBadge';
+import DebouncedInput from '../../components/catalog/DebouncedInput';
+import Pagination from '../../components/ui/Pagination';
 import Skeleton from '../../components/ui/Skeleton';
-import EmptyState from '../../components/ui/EmptyState';
+import { SearchIcon } from '../../components/ui/icons';
+import { useAdminTodo } from '../../hooks/useAdminTodo';
+import { useEveryMinute } from '../../hooks/useEveryMinute';
+import type { Order, OrderCounts, OrderStatus } from '../../types';
+import { formatMoney } from '../../utils/money';
+import { orderNumber } from '../../utils/orderNumber';
+import { countParts } from '../../utils/orderParts';
+import { recipientName } from '../../utils/shippingDetails';
+import { formatDuration, formatTimeAgo, isOlderThanDay } from '../../utils/timeAgo';
 
-const parseStatus = (value: string | null): OrderStatus | undefined => {
-  const isStatus = value !== null && Object.keys(OrderStatusLabel).includes(value);
-  return isStatus ? (Number(value) as OrderStatus) : undefined;
-};
+const PAGE_SIZE = 10;
+const REFRESH_MS = 60_000;
+
+interface Tab {
+  /** Value of the "status" URL parameter. */
+  value: string;
+  label: string;
+  empty: string;
+  status?: OrderStatus;
+  count?: keyof OrderCounts;
+}
+
+const PAID_TAB: Tab = { value: '1', label: 'Paid', empty: 'No orders to send.', status: 1, count: 'paid' };
+const ALL_TAB: Tab = { value: 'all', label: 'All', empty: 'No orders yet.' };
+const TABS: Tab[] = [
+  PAID_TAB,
+  { value: '0', label: 'New', empty: 'No orders wait for payment.', status: 0, count: 'new' },
+  { value: '2', label: 'Sent', empty: 'No orders on the way.', status: 2, count: 'sent' },
+  { value: '3', label: 'Completed', empty: 'No completed orders.', status: 3 },
+  { value: '4', label: 'Cancelled', empty: 'No cancelled orders.', status: 4 },
+  ALL_TAB,
+];
 
 const AdminOrdersPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const status = parseStatus(searchParams.get('status'));
+  const { orderCounts } = useAdminTodo();
+  useEveryMinute();
+
+  const search = searchParams.get('search') ?? '';
   const customerId = searchParams.get('customer') ?? undefined;
-  const filtered = status !== undefined || customerId !== undefined;
-  const [page, setPage] = useState(1);
-  const [expandedOrder, setExpandedOrder] = useState<string | null>(null);
-  const pageSize = 10;
-  const queryClient = useQueryClient();
+  const selectedId = searchParams.get('order');
+  const page = Math.max(1, Math.floor(Number(searchParams.get('page'))) || 1);
+  const narrowed = search !== '' || customerId !== undefined;
+  const defaultTab = narrowed ? ALL_TAB : PAID_TAB;
+  const tab = TABS.find((option) => option.value === searchParams.get('status')) ?? defaultTab;
 
-  const { data, isLoading } = useQuery({
-    queryKey: ['admin', 'orders', status, customerId, page],
-    queryFn: () => getAdminOrders(page, pageSize, status, customerId),
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ['admin', 'orders', 'list', tab.value, customerId, search, page],
+    queryFn: () => getAdminOrders(page, PAGE_SIZE, tab.status, customerId, search || undefined),
+    refetchInterval: REFRESH_MS,
   });
 
-  const updateStatusMutation = useMutation({
-    mutationFn: ({ orderId, status }: { orderId: string; status: number }) =>
-      updateOrderStatus(orderId, status),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin', 'orders'] });
-      toast.success('Status updated');
-    },
-    onError: (error: unknown) => {
-      toast.error(getErrorMessage(error, 'Update failed'));
-    },
-  });
+  const orders = data?.items ?? [];
+  const opened = orders.find((order) => order.id === selectedId);
+  // Wide screens always show an order. Phones show the list until one is opened.
+  const shown = opened ?? orders[0];
 
-  const changeStatus = (order: Order, status: OrderStatus) => {
-    const cancelsPaidOrder = order.status === 1 && status === 4;
-    if (cancelsPaidOrder && !window.confirm(`Cancel this order? If it was paid through Stripe, $${order.totalPrice.toFixed(2)} goes back to the customer. You cannot undo this.`)) {
-      return;
-    }
-
-    updateStatusMutation.mutate({ orderId: order.id, status });
+  const changeParams = (changes: Record<string, string | undefined>, replace = false) => {
+    const next = new URLSearchParams(searchParams);
+    Object.entries(changes).forEach(([name, value]) => {
+      if (value) next.set(name, value);
+      else next.delete(name);
+    });
+    setSearchParams(next, { replace });
   };
 
-  const formatDate = (dateString: string) => {
-    return new Intl.DateTimeFormat('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    }).format(new Date(dateString));
+  const lastPage = Math.max(1, Math.ceil((data?.totalCount ?? 0) / PAGE_SIZE));
+  const pastLastPage = data !== undefined && page > lastPage;
+
+  // Sending the last order of a page leaves that page empty.
+  useEffect(() => {
+    if (!pastLastPage) return;
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current);
+      next.set('page', String(lastPage));
+      return next;
+    }, { replace: true });
+  }, [pastLastPage, lastPage, setSearchParams]);
+
+  const renderTab = (option: Tab) => {
+    const active = option === tab;
+    const count = option.count && orderCounts ? orderCounts[option.count] : 0;
+
+    return (
+      <button
+        key={option.value}
+        type="button"
+        id={`orders-tab-${option.label.toLowerCase()}`}
+        aria-pressed={active}
+        onClick={() => changeParams({ status: option.value, page: undefined, order: undefined })}
+        className={`h-9.5 px-3 flex items-center gap-1.75 rounded-md text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer focus-visible:-outline-offset-3! ${
+          active ? 'bg-pale text-brand' : 'text-ink-soft hover:text-ink'
+        }`}
+      >
+        {option.label}
+        {count > 0 && (
+          <span
+            className={option === PAID_TAB
+              ? 'min-w-4.5 h-4.5 px-1 flex items-center justify-center rounded-full bg-fit text-ink text-[11px] font-bold'
+              : 'font-medium tabular-nums'}
+          >
+            {count}
+          </span>
+        )}
+      </button>
+    );
   };
 
-  const getStatusStyle = (status: OrderStatus) => {
-    switch (status) {
-      case 0: return 'from-blue-500/20 to-indigo-500/20 text-blue-400 border-blue-500/30';
-      case 1: return 'from-emerald-500/20 to-teal-500/20 text-emerald-400 border-emerald-500/30';
-      case 2: return 'from-purple-500/20 to-pink-500/20 text-purple-400 border-purple-500/30';
-      case 3: return 'from-cyan-500/20 to-blue-500/20 text-cyan-400 border-cyan-500/30';
-      case 4: return 'from-red-500/20 to-orange-500/20 text-red-400 border-red-500/30';
-      default: return 'from-slate-500/20 to-slate-600/20 text-slate-400 border-slate-500/30';
-    }
+  const renderRowMark = (order: Order) => {
+    if (tab === ALL_TAB) return <OrderStatusBadge status={order.status} />;
+    if (tab !== PAID_TAB) return <span className="text-[13px] text-ink-soft">{formatTimeAgo(order.createdAt)}</span>;
+
+    const waitingSince = order.paidAt ?? order.createdAt;
+    const longWait = isOlderThanDay(waitingSince);
+    return (
+      <span className={`text-[13px] ${longWait ? 'px-1.75 rounded bg-fit font-bold' : 'text-ink-soft'}`}>
+        {formatDuration(waitingSince)}
+      </span>
+    );
   };
 
-  const orders = data?.items || [];
-  const totalCount = data?.totalCount || 0;
-  const totalPages = Math.ceil(totalCount / pageSize);
+  const renderOrder = (order: Order) => (
+    <li key={order.id}>
+      <button
+        type="button"
+        id={`admin-order-${order.id}`}
+        aria-current={order === shown}
+        onClick={() => changeParams({ order: order.id })}
+        className={`w-full px-4 py-2.75 grid gap-1 text-left transition-colors cursor-pointer focus-visible:-outline-offset-3! ${
+          order === shown ? 'lg:bg-pale' : 'hover:bg-page'
+        }`}
+      >
+        <span className="flex items-center justify-between gap-2.5 whitespace-nowrap">
+          <span className="text-[15px] font-semibold">{orderNumber(order.id)}</span>
+          {renderRowMark(order)}
+        </span>
+        <span className="flex items-center justify-between gap-2.5">
+          <span className="truncate text-sm text-ink-soft">
+            {recipientName(order)}, {tab === ALL_TAB ? formatTimeAgo(order.createdAt) : countParts(order)}
+          </span>
+          <span className="text-[15px] font-bold tabular-nums">{formatMoney(order.totalPrice)}</span>
+        </span>
+      </button>
+    </li>
+  );
 
   return (
-    <div className="page-enter max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-10">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-        <div className="space-y-2">
-          <div className="inline-flex items-center px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-[10px] font-bold text-cyan-400 uppercase tracking-widest">
-            Fulfillment Center
-          </div>
-          <h1 className="text-4xl font-black text-white font-orbitron tracking-tight">
-            Order <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-500">Pipeline</span>
-          </h1>
-          <p className="text-slate-400 max-w-md">Real-time oversight and status management for all drone deployments.</p>
-        </div>
-        
-        <div className="flex items-center gap-4 bg-white/5 backdrop-blur-md p-2 rounded-2xl border border-white/10">
-          <div className="px-4 py-2 text-center">
-            <p className="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Total Orders</p>
-            <p className="text-xl font-bold text-white font-orbitron">{totalCount}</p>
-          </div>
-        </div>
-      </div>
+    <div className="page-enter lg:max-w-350 mx-auto lg:px-7 lg:pt-6 lg:pb-7">
+      <h1 className="max-lg:sr-only label-heading text-[32px] mb-4">Orders</h1>
 
-      <div className="space-y-6">
-        {filtered && (
-          <p className="text-sm text-slate-400">
-            Showing only orders{status !== undefined && ` with status ${OrderStatusLabel[status]}`}
-            {customerId && ` of ${orders[0]?.userEmail ?? 'this customer'}`}.{' '}
+      <div className="flex flex-col h-[calc(100dvh-7.25rem)] lg:h-[calc(100dvh-10.5rem)] min-h-110 lg:rounded-lg max-lg:border-b lg:border border-line bg-white overflow-hidden">
+        <div className={`${opened ? 'max-lg:hidden' : ''} p-3 flex flex-col xl:flex-row-reverse xl:items-center gap-2.5 border-b border-line`}>
+          <label className="relative block xl:w-75">
+            <span className="sr-only">Search orders</span>
+            <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-soft" />
+            <DebouncedInput
+              type="search"
+              id="orders-search"
+              value={search}
+              maxLength={100}
+              placeholder="Order number, name or email"
+              onCommit={(value) => changeParams({ search: value.trim(), status: undefined, page: undefined, order: undefined }, true)}
+              className="w-full h-10 pl-9 pr-3 rounded-md border border-field bg-white text-sm text-ink placeholder:text-ink-soft"
+            />
+          </label>
+          <div className="flex-1 flex gap-1 overflow-x-auto [scrollbar-width:none]">{TABS.map(renderTab)}</div>
+        </div>
+
+        {customerId && (
+          <p className={`${opened ? 'max-lg:hidden' : ''} px-4 py-2.5 bg-page border-b border-line text-sm text-ink-soft`}>
+            Only orders of <span className="font-semibold text-ink wrap-anywhere">{orders[0]?.userEmail ?? 'this customer'}</span>.{' '}
             <button
               type="button"
               id="admin-orders-show-all"
-              onClick={() => { setSearchParams({}); setPage(1); }}
-              className="text-cyan-400 hover:underline cursor-pointer"
+              onClick={() => setSearchParams({ status: ALL_TAB.value })}
+              className="font-semibold text-brand hover:underline cursor-pointer"
             >
               Show all orders
             </button>
           </p>
         )}
-        {isLoading ? (
-          <div className="grid grid-cols-1 gap-4">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <Skeleton key={i} className="h-24 w-full rounded-2xl" />
-            ))}
-          </div>
-        ) : orders.length === 0 ? (
-          <EmptyState title="Pipeline empty" description={filtered ? 'No orders match this filter.' : 'No orders found in the system.'} />
-        ) : (
-          <div className="grid grid-cols-1 gap-4">
-            {orders.map((order) => (
-              <div 
-                key={order.id} 
-                className={`group glass-card transition-all duration-500 border-l-4 ${
-                  expandedOrder === order.id ? 'ring-2 ring-cyan-500/50' : 'hover:bg-white/[0.03]'
-                } ${
-                  order.status === 0 ? 'border-l-blue-500' :
-                  order.status === 1 ? 'border-l-emerald-500' :
-                  order.status === 2 ? 'border-l-purple-500' :
-                  order.status === 3 ? 'border-l-cyan-500' : 'border-l-red-500'
-                }`}
-              >
-                <div className="p-5 flex flex-col md:flex-row items-center gap-6">
-                  {/* Order ID & Date */}
-                  <div className="w-full md:w-48 space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-slate-500 font-orbitron uppercase">Order</span>
-                      <span className="text-sm font-bold text-white">#{order.id.split('-')[0].toUpperCase()}</span>
-                    </div>
-                    <p className="text-[10px] text-slate-500 font-medium">{formatDate(order.createdAt)}</p>
-                  </div>
 
-                  {/* Customer */}
-                  <div className="w-full md:flex-1 space-y-1">
-                    <p className="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Recipient</p>
-                    <div className="flex items-center gap-2">
-                      <div className="w-6 h-6 rounded-full bg-gradient-to-br from-slate-700 to-slate-800 flex items-center justify-center text-[10px] text-white">
-                        {order.userEmail[0].toUpperCase()}
-                      </div>
-                      <span className="text-sm text-slate-200 truncate max-w-[200px]">{order.userEmail}</span>
-                    </div>
-                  </div>
-
-                  {/* Value */}
-                  <div className="w-full md:w-32 space-y-1">
-                    <p className="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Total Value</p>
-                    <p className="text-lg font-bold text-cyan-400 font-orbitron">${order.totalPrice.toLocaleString()}</p>
-                  </div>
-
-                  {/* Status Badge */}
-                  <div className="w-full md:w-40">
-                    <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border bg-gradient-to-br font-bold text-[10px] uppercase tracking-widest ${getStatusStyle(order.status)}`}>
-                      <span className="relative flex h-2 w-2">
-                        <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
-                          order.status === 0 ? 'bg-blue-400' :
-                          order.status === 1 ? 'bg-emerald-400' :
-                          order.status === 2 ? 'bg-purple-400' :
-                          order.status === 3 ? 'bg-cyan-400' : 'bg-red-400'
-                        }`}></span>
-                        <span className={`relative inline-flex rounded-full h-2 w-2 ${
-                          order.status === 0 ? 'bg-blue-500' :
-                          order.status === 1 ? 'bg-emerald-500' :
-                          order.status === 2 ? 'bg-purple-500' :
-                          order.status === 3 ? 'bg-cyan-500' : 'bg-red-500'
-                        }`}></span>
-                      </span>
-                      {OrderStatusLabel[order.status]}
-                    </div>
-                    {order.refundedAt && (
-                      <p className="mt-1 text-xs text-slate-400">Refunded {formatDate(order.refundedAt)}</p>
-                    )}
-                  </div>
-
-                  {/* Actions */}
-                  <div className="w-full md:w-auto flex items-center gap-2">
-                    <button
-                      onClick={() => setExpandedOrder(expandedOrder === order.id ? null : order.id)}
-                      className="p-2.5 rounded-xl bg-white/5 border border-white/10 text-slate-400 hover:text-white hover:bg-white/10 transition-all cursor-pointer"
-                    >
-                      <svg className={`w-5 h-5 transition-transform duration-300 ${expandedOrder === order.id ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                      </svg>
-                    </button>
-                    
-                    <div className="relative group/menu">
-                      <button className="p-2.5 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 hover:bg-cyan-500/20 transition-all cursor-pointer">
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
-                        </svg>
-                      </button>
-                      
-                      <div className="absolute right-0 top-12 w-48 bg-[#0f172a] border border-white/10 rounded-2xl shadow-2xl opacity-0 invisible group-hover/menu:opacity-100 group-hover/menu:visible transition-all duration-200 z-50 p-2 space-y-1">
-                        {OrderStatusTransitions[order.status].length === 0 ? (
-                          <p className="px-4 py-2 text-xs text-slate-500">No further status changes</p>
-                        ) : (
-                          OrderStatusTransitions[order.status].map((status) => (
-                            <button
-                              key={status}
-                              onClick={() => changeStatus(order, status)}
-                              disabled={updateStatusMutation.isPending}
-                              className="w-full text-left px-4 py-2 rounded-xl text-xs font-bold transition-colors text-slate-400 hover:bg-white/5 hover:text-white cursor-pointer disabled:opacity-50"
-                            >
-                              Set to {OrderStatusLabel[status]}
-                            </button>
-                          ))
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Expanded Details */}
-                {expandedOrder === order.id && (
-                  <div className="border-t border-white/5 bg-black/20 p-6 space-y-6 animate-in slide-in-from-top-2 duration-300">
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                      {/* Items */}
-                      <div className="space-y-4">
-                        <h4 className="text-xs font-bold text-slate-500 uppercase tracking-widest font-orbitron">Payload Content</h4>
-                        <div className="space-y-2">
-                          {order.orderItems.map((item, idx) => (
-                            <div key={idx} className="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/5">
-                              <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 rounded-lg bg-slate-800 flex items-center justify-center border border-white/5 overflow-hidden">
-                                  {item.productImageUrl ? (
-                                    <img src={item.productImageUrl} alt={item.productName} className="w-full h-full object-cover" />
-                                  ) : (
-                                    <svg className="w-5 h-5 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-                                    </svg>
-                                  )}
-                                </div>
-                                <div>
-                                  <p className="text-sm font-bold text-white">{item.productName}</p>
-                                  <p className="text-[10px] text-slate-500">Qty: {item.quantity} × ${item.price.toLocaleString()}</p>
-                                </div>
-                              </div>
-                              <p className="text-sm font-bold text-slate-300">${(item.quantity * item.price).toLocaleString()}</p>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-
-                      {/* Shipping */}
-                      <div className="space-y-4">
-                        <h4 className="text-xs font-bold text-slate-500 uppercase tracking-widest font-orbitron">Deployment Coordinates</h4>
-                        <div className="p-4 rounded-xl bg-cyan-500/5 border border-cyan-500/10 text-xs leading-relaxed text-slate-400 font-mono">
-                          {(() => {
-                            const shipping = parseShippingDetails(order.shippingDetails);
-                            if (!shipping) {
-                              return <p>{order.shippingDetails}</p>;
-                            }
-
-                            const getVal = (key: keyof ShippingDetails) =>
-                              getShippingValue(shipping, key);
-
-                            return (
-                              <div className="space-y-1">
-                                <p className="text-cyan-400 font-bold mb-2 uppercase">{getVal('fullName')}</p>
-                                <p>{getVal('addressLine1')}</p>
-                                {getVal('addressLine2') !== 'N/A' && <p>{getVal('addressLine2')}</p>}
-                                <p>{getVal('city')}, {getVal('state') !== 'N/A' && `${getVal('state')} `}{getVal('postalCode')}</p>
-                                <p>{getVal('country')}</p>
-                                <p className="mt-2 text-slate-500">Contact: {getVal('phoneNumber')}</p>
-                              </div>
-                            );
-                          })()}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* Improved Pagination */}
-        {totalPages > 1 && (
-          <div className="flex items-center justify-center gap-2 pt-6">
-            <button
-              onClick={() => setPage(p => Math.max(1, p - 1))}
-              disabled={page === 1}
-              className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-slate-400 hover:text-white disabled:opacity-20 transition-all cursor-pointer font-bold text-xs"
-            >
-              PREV
-            </button>
-            <div className="flex gap-1">
-              {Array.from({ length: totalPages }).map((_, i) => (
-                <button
-                  key={i}
-                  onClick={() => setPage(i + 1)}
-                  className={`w-8 h-8 rounded-xl text-xs font-bold transition-all ${
-                    page === i + 1 
-                    ? 'bg-cyan-500 text-black shadow-lg shadow-cyan-500/20' 
-                    : 'bg-white/5 text-slate-500 hover:text-white'
-                  }`}
-                >
-                  {i + 1}
-                </button>
-              ))}
+        <div className="flex-1 min-h-0 grid lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[372px_minmax(0,1fr)]">
+          <div className={`${opened ? 'hidden lg:flex' : 'flex'} flex-col min-h-0 min-w-0 lg:border-r border-line`}>
+            <div className="flex-1 min-h-0 overflow-y-auto">
+              {isLoading && <div className="p-4 space-y-3"><Skeleton className="h-14 w-full" count={4} /></div>}
+              {isError && !data && <p className="p-4 text-sm text-alert-ink">Failed to load orders.</p>}
+              {data?.totalCount === 0 && (
+                <p className="p-4 text-sm text-ink-soft">{narrowed ? 'No orders match.' : tab.empty}</p>
+              )}
+              <ul id="admin-orders" className="divide-y divide-line">{orders.map(renderOrder)}</ul>
             </div>
-            <button
-              onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-              disabled={page === totalPages}
-              className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-slate-400 hover:text-white disabled:opacity-20 transition-all cursor-pointer font-bold text-xs"
-            >
-              NEXT
-            </button>
+            {lastPage > 1 && (
+              <div className="px-3.5 py-2.5 border-t border-line">
+                <Pagination
+                  compact
+                  page={page}
+                  totalCount={data?.totalCount ?? 0}
+                  pageSize={PAGE_SIZE}
+                  onPageChange={(next) => changeParams({ page: String(next), order: undefined })}
+                />
+              </div>
+            )}
           </div>
-        )}
+
+          <div className={`${opened ? 'flex' : 'hidden lg:flex'} flex-col min-h-0 min-w-0`}>
+            {shown && (
+              <AdminOrderView
+                key={shown.id}
+                order={shown}
+                customerShown={customerId !== undefined}
+                onBack={() => changeParams({ order: undefined })}
+              />
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );

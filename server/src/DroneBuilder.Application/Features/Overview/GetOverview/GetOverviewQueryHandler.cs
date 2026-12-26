@@ -22,7 +22,7 @@ public class GetOverviewQueryHandler(
     {
         IReadOnlyDictionary<Status, int> orderCounts = await orderRepository.CountByStatusAsync(cancellationToken);
         PagedResult<Order> latestOrders = await orderRepository.GetPagedOrdersAsync(
-            new PaginationParams(1, LatestOrderCount), null, null, cancellationToken);
+            new PaginationParams(1, LatestOrderCount), new OrderFilter(), cancellationToken);
         ICollection<ImportRun> latestImports = await importRunRepository.GetRecentAsync(1, cancellationToken);
 
         return Result.Ok(new OverviewModel(

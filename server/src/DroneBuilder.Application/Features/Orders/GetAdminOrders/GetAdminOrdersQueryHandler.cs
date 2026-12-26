@@ -10,8 +10,12 @@ public class GetAdminOrdersQueryHandler(IOrderRepository orderRepository)
 {
     public async Task<Result<PagedResult<OrderModel>>> ExecuteAsync(GetAdminOrdersQuery query, CancellationToken cancellationToken)
     {
-        PagedResult<Order> orders = await orderRepository.GetPagedOrdersAsync(query.Pagination, query.Status, query.UserId,
-            cancellationToken);
+        // Paid orders wait to be sent, so the one that waits longest comes first.
+        bool oldestFirst = query.Status == Status.Paid;
+        var filter = new OrderFilter(query.Status, query.UserId, query.Search?.Trim(), oldestFirst);
+
+        PagedResult<Order> orders =
+            await orderRepository.GetPagedOrdersAsync(query.Pagination, filter, cancellationToken);
 
         return Result.Ok(new PagedResult<OrderModel>
         {
@@ -23,4 +27,4 @@ public class GetAdminOrdersQueryHandler(IOrderRepository orderRepository)
     }
 }
 
-public record GetAdminOrdersQuery(PaginationParams Pagination, Status? Status, Guid? UserId);
+public record GetAdminOrdersQuery(PaginationParams Pagination, Status? Status, Guid? UserId, string? Search = null);

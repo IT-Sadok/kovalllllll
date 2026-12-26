@@ -128,8 +128,10 @@ public abstract class ApiRoutes
         public const string CreateOrder = BaseRoute;
         public const string GetAllOrders = BaseRoute;
         public const string GetAllAdminOrders = BaseRoute + "/admin";
+        public const string GetCounts = BaseRoute + "/admin/counts";
         public const string StartPayment = BaseRoute + "/{orderId:guid}/payment";
         public const string CancelOrder = BaseRoute + "/{orderId:guid}/cancel";
         public const string UpdateStatus = BaseRoute + "/{orderId:guid}/status";
+        public const string UpdateTracking = BaseRoute + "/{orderId:guid}/tracking";
     }
 }

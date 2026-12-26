@@ -7,11 +7,13 @@ import { getErrorMessage } from '../../api/errors';
 import type { Order, OrderStatus } from '../../types';
 import { thumbnailUrl } from '../../utils/images';
 import { formatMoney } from '../../utils/money';
+import { orderStepTimes } from '../../utils/orderStepTimes';
 import Button from '../ui/Button';
 import { ChevronDownIcon } from '../ui/icons';
 import StepLine from '../ui/StepLine';
 import CancelOrderModal from './CancelOrderModal';
 import DeliveryAddress from './DeliveryAddress';
+import OrderTracking from './OrderTracking';
 
 const MAX_THUMBNAILS = 5;
 const STEPS = ['Placed', 'Payment', 'Sent', 'Completed'];
@@ -96,6 +98,7 @@ const OrderCard: React.FC<{ order: Order }> = ({ order }) => {
               steps={STEPS}
               doneCount={order.status + 1}
               currentIndex={awaitingPayment ? 1 : undefined}
+              details={orderStepTimes(order)}
               className="max-w-170 mx-auto mb-4"
             />
           )}
@@ -106,6 +109,8 @@ const OrderCard: React.FC<{ order: Order }> = ({ order }) => {
               on {formatDate(order.refundedAt)}. Banks usually need 5 to 10 business days to show it.
             </p>
           )}
+
+          {order.trackingNumber && <div className="mb-4"><OrderTracking order={order} /></div>}
 
           <div className="grid md:grid-cols-[minmax(0,1fr)_250px] gap-4 md:gap-8 items-start">
             <ul className="divide-y divide-line">

@@ -106,6 +106,7 @@ public static class OrderPaymentExtensions
         }
 
         order.Status = Status.Paid;
+        order.PaidAt = DateTime.UtcNow;
 
         return Result.Ok();
     }

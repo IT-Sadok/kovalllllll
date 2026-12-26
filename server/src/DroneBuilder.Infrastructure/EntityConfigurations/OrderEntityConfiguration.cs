@@ -1,3 +1,4 @@
+using DroneBuilder.Application.Features.Orders;
 using DroneBuilder.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -24,6 +25,12 @@ public class OrderEntityConfiguration : IEntityTypeConfiguration<Order>
 
         builder.Property(o => o.PaymentSessionId)
             .HasMaxLength(255);
+
+        builder.Property(o => o.Carrier)
+            .HasMaxLength(TrackingModelValidator.CarrierMaxLength);
+
+        builder.Property(o => o.TrackingNumber)
+            .HasMaxLength(TrackingModelValidator.TrackingNumberMaxLength);
 
         builder.HasMany(o => o.OrderItems)
             .WithOne(oi => oi.Order!)

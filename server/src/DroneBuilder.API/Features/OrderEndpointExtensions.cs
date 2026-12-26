@@ -7,9 +7,11 @@ using DroneBuilder.Application.Features.Orders;
 using DroneBuilder.Application.Features.Orders.CancelOrder;
 using DroneBuilder.Application.Features.Orders.CreateOrder;
 using DroneBuilder.Application.Features.Orders.GetAdminOrders;
+using DroneBuilder.Application.Features.Orders.GetOrderCounts;
 using DroneBuilder.Application.Features.Orders.GetOrders;
 using DroneBuilder.Application.Features.Orders.StartOrderPayment;
 using DroneBuilder.Application.Features.Orders.UpdateOrderStatus;
+using DroneBuilder.Application.Features.Orders.UpdateOrderTracking;
 using DroneBuilder.Domain.Entities;
 using FluentResults;
 using Microsoft.AspNetCore.Mvc;
@@ -61,19 +63,39 @@ public static class OrderEndpointExtensions
             .RequireAuthorization();
 
         app.MapGet(ApiRoutes.Orders.GetAllAdminOrders,
-                async ([AsParameters] PaginationParams pagination, Status? status, Guid? userId, IMediator mediator, CancellationToken cancellationToken) =>
+                async ([AsParameters] PaginationParams pagination, Status? status, Guid? userId, string? search, IMediator mediator, CancellationToken cancellationToken) =>
                 {
                     Result<PagedResult<OrderModel>> result = await mediator.ExecuteQueryAsync<GetAdminOrdersQuery, PagedResult<OrderModel>>(
-                        new GetAdminOrdersQuery(pagination, status, userId),
+                        new GetAdminOrdersQuery(pagination, status, userId, search),
+                        cancellationToken);
+                    return result.ToHttpResult();
+                }).WithTags("Orders")
+            .RequireAuthorization(PolicyNames.Admin);
+
+        app.MapGet(ApiRoutes.Orders.GetCounts,
+                async (IMediator mediator, CancellationToken cancellationToken) =>
+                {
+                    Result<OrderCountsModel> result = await mediator.ExecuteQueryAsync<GetOrderCountsQuery, OrderCountsModel>(
+                        new GetOrderCountsQuery(),
                         cancellationToken);
                     return result.ToHttpResult();
                 }).WithTags("Orders")
             .RequireAuthorization(PolicyNames.Admin);
 
         app.MapPatch(ApiRoutes.Orders.UpdateStatus,
-                async (IMediator mediator, Guid orderId, [FromBody] Status status, CancellationToken cancellationToken) =>
+                async (IMediator mediator, Guid orderId, [FromBody] UpdateOrderStatusModel model, CancellationToken cancellationToken) =>
                 {
-                    Result result = await mediator.ExecuteCommandAsync(new UpdateOrderStatusCommand(orderId, status), cancellationToken);
+                    Result result = await mediator.ExecuteCommandAsync(
+                        new UpdateOrderStatusCommand(orderId, model.Status, model.Tracking), cancellationToken);
+                    return result.ToHttpResult();
+                }).WithTags("Orders")
+            .RequireAuthorization(PolicyNames.Admin);
+
+        app.MapPatch(ApiRoutes.Orders.UpdateTracking,
+                async (IMediator mediator, Guid orderId, [FromBody] TrackingModel tracking, CancellationToken cancellationToken) =>
+                {
+                    Result result = await mediator.ExecuteCommandAsync(
+                        new UpdateOrderTrackingCommand(orderId, tracking), cancellationToken);
                     return result.ToHttpResult();
                 }).WithTags("Orders")
             .RequireAuthorization(PolicyNames.Admin);
