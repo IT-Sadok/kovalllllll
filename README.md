@@ -30,7 +30,7 @@ Built with .NET 9 (ASP.NET Core Minimal APIs, EF Core, PostgreSQL, RabbitMQ) and
 - **Overview** (`/admin`): orders in progress, what needs attention (chats without an answer, parts without a spec, empty stock), sales for the last 7 days by order date, the latest orders and the last import. The menu next to it opens every admin section.
 - Products: create, edit, delist and restore, with a fixed category, manufacturer, weight, free-form attributes, images (Azure Blob Storage) and a typed component spec.
 - Filters for "needs review" (parts without a component spec) and by category.
-- Warehouse: stock per product, plus a one-click restock of every empty item.
+- Stock (`/admin/stock`): parts on the shelf, in unsent orders and free to sell, with search and filters for empty and low stock. Quantities change in the list, one product or many at a time, and each product keeps a history of deliveries, corrections, losses and orders.
 - **RaceDayQuads import**: runs in the background and reports how many products were added, updated or flagged for review. Running it again updates existing products instead of duplicating them.
 - Order management with status transitions. Cancelling a paid order refunds the customer through Stripe.
 - **Support** (`/admin/support`): customer conversations with live updates and a pop-up for new messages. Conversations without an answer wait in a queue, longest wait first, and are counted in the menu. The customer's orders are shown next to the conversation. A reply can include a product from the catalog. The first admin to reply handles the conversation, and another admin can take it over.
@@ -106,7 +106,7 @@ docker compose up --build
 Migrations run on start, and the admin and user accounts from `.env` are seeded. To get a catalog:
 1. Sign in as the admin.
 2. Open **Admin**, then **Import**, and start the RaceDayQuads import.
-3. Open **Warehouse** and use **Restock** to give the imported parts some stock.
+3. Open **Stock**, select the imported parts and use **Add stock**. The list shows 50 parts at a time.
 
 ### Demo reviews and orders
 

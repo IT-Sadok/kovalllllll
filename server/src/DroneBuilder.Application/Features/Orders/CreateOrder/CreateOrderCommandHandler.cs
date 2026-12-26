@@ -56,6 +56,7 @@ public class CreateOrderCommandHandler(
                 $"Product {unavailableItem.ProductName} is no longer available. Remove it from the cart to continue."));
         }
 
+        var orderId = Guid.NewGuid();
         List<string> shortages = [];
         foreach (CartItem item in cart.CartItems)
         {
@@ -67,7 +68,7 @@ public class CreateOrderCommandHandler(
             }
             else
             {
-                warehouseItem.Quantity -= item.Quantity;
+                warehouseItem.TakeForOrder(item.Quantity, orderId);
             }
         }
 
@@ -92,6 +93,7 @@ public class CreateOrderCommandHandler(
 
         var order = new Order
         {
+            Id = orderId,
             UserId = userContext.UserId,
             ShippingDetails = JsonSerializer.Serialize(command.ShippingDetails, new JsonSerializerOptions
             {

@@ -4,12 +4,12 @@ using DroneBuilder.API.Common.Routes;
 using DroneBuilder.Application.Common.Mediator.Interfaces;
 using DroneBuilder.Application.Common.Pagination;
 using DroneBuilder.Application.Features.Warehouses;
-using DroneBuilder.Application.Features.Warehouses.AddQuantityToWarehouseItem;
+using DroneBuilder.Application.Features.Warehouses.ChangeStock;
+using DroneBuilder.Application.Features.Warehouses.GetStockChanges;
+using DroneBuilder.Application.Features.Warehouses.GetStockCounts;
 using DroneBuilder.Application.Features.Warehouses.GetWarehouse;
 using DroneBuilder.Application.Features.Warehouses.GetWarehouseItemById;
 using DroneBuilder.Application.Features.Warehouses.GetWarehouseItems;
-using DroneBuilder.Application.Features.Warehouses.RemoveQuantityFromWarehouseItem;
-using DroneBuilder.Application.Features.Warehouses.RestockEmptyItems;
 using FluentResults;
 using Microsoft.AspNetCore.Mvc;
 
@@ -41,50 +41,47 @@ public static class WarehouseEndpointExtensions
             .WithTags("Warehouse")
             .RequireAuthorization(PolicyNames.Admin);
 
-        app.MapPost(ApiRoutes.Warehouses.AddQuantityToItem, async (IMediator mediator, Guid itemId,
-                [FromBody] AddQuantityModel model,
-                CancellationToken cancellationToken) =>
-            {
-                Result<WarehouseItemModel> result =
-                    await mediator.ExecuteCommandAsync<AddQuantityToWarehouseItemCommand, WarehouseItemModel>(
-                        new AddQuantityToWarehouseItemCommand(itemId, model),
-                        cancellationToken);
-                return result.ToHttpResult();
-            })
+        app.MapGet(ApiRoutes.Warehouses.GetItemChanges,
+                async (Guid itemId, [AsParameters] PaginationParams pagination, IMediator mediator,
+                    CancellationToken cancellationToken) =>
+                {
+                    Result<PagedResult<StockChangeModel>> result =
+                        await mediator.ExecuteQueryAsync<GetStockChangesQuery, PagedResult<StockChangeModel>>(
+                            new GetStockChangesQuery(itemId, pagination),
+                            cancellationToken);
+                    return result.ToHttpResult();
+                })
             .WithTags("Warehouse")
             .RequireAuthorization(PolicyNames.Admin);
 
-        app.MapPost(ApiRoutes.Warehouses.RestockEmptyItems, async (IMediator mediator,
-                [FromBody] RestockEmptyItemsCommand command,
-                CancellationToken cancellationToken) =>
-            {
-                Result<RestockResultModel> result =
-                    await mediator.ExecuteCommandAsync<RestockEmptyItemsCommand, RestockResultModel>(command,
-                        cancellationToken);
-                return result.ToHttpResult();
-            })
+        app.MapGet(ApiRoutes.Warehouses.GetCounts,
+                async (IMediator mediator, CancellationToken cancellationToken) =>
+                {
+                    Result<StockCountsModel> result =
+                        await mediator.ExecuteQueryAsync<GetStockCountsQuery, StockCountsModel>(
+                            new GetStockCountsQuery(),
+                            cancellationToken);
+                    return result.ToHttpResult();
+                })
             .WithTags("Warehouse")
             .RequireAuthorization(PolicyNames.Admin);
 
-        app.MapDelete(ApiRoutes.Warehouses.RemoveQuantityFromItem, async (IMediator mediator, Guid itemId,
-                [FromBody] RemoveQuantityModel model,
-                CancellationToken cancellationToken) =>
-            {
-                Result<WarehouseItemModel> result =
-                    await mediator.ExecuteCommandAsync<RemoveQuantityFromWarehouseItemCommand, WarehouseItemModel>(
-                        new RemoveQuantityFromWarehouseItemCommand(itemId, model),
-                        cancellationToken);
-                return result.ToHttpResult();
-            })
+        app.MapPost(ApiRoutes.Warehouses.ChangeStock,
+                async (IMediator mediator, [FromBody] ChangeStockCommand command, CancellationToken cancellationToken) =>
+                {
+                    Result result = await mediator.ExecuteCommandAsync(command, cancellationToken);
+                    return result.ToHttpResult();
+                })
             .WithTags("Warehouse")
             .RequireAuthorization(PolicyNames.Admin);
 
         app.MapGet(ApiRoutes.Warehouses.GetAllItems,
-                async ([AsParameters] PaginationParams pagination, IMediator mediator, CancellationToken cancellationToken) =>
+                async ([AsParameters] PaginationParams pagination, StockLevel? level, string? search, IMediator mediator,
+                    CancellationToken cancellationToken) =>
                 {
                     Result<PagedResult<WarehouseItemModel>> result =
                         await mediator.ExecuteQueryAsync<GetWarehouseItemsQuery, PagedResult<WarehouseItemModel>>(
-                            new GetWarehouseItemsQuery(pagination),
+                            new GetWarehouseItemsQuery(pagination, level, search),
                             cancellationToken);
                     return result.ToHttpResult();
                 })

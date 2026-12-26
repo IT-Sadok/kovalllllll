@@ -26,7 +26,7 @@ const AdminLayout = lazy(() => import('./components/admin/AdminLayout'));
 const AdminOverviewPage = lazy(() => import('./pages/admin/AdminOverviewPage'));
 const AdminProductsPage = lazy(() => import('./pages/admin/AdminProductsPage'));
 const AdminImagesPage = lazy(() => import('./pages/admin/AdminImagesPage'));
-const AdminWarehousePage = lazy(() => import('./pages/admin/AdminWarehousePage'));
+const AdminStockPage = lazy(() => import('./pages/admin/AdminStockPage'));
 const AdminProductAttributesPage = lazy(() => import('./pages/admin/AdminProductAttributesPage'));
 const AdminProductSpecPage = lazy(() => import('./pages/admin/AdminProductSpecPage'));
 const AdminImportPage = lazy(() => import('./pages/admin/AdminImportPage'));
@@ -111,7 +111,7 @@ function App() {
                 <Route path="products/:id/attributes" element={<AdminProductAttributesPage />} />
                 <Route path="products/:id/spec" element={<AdminProductSpecPage />} />
                 <Route path="import" element={<AdminImportPage />} />
-                <Route path="warehouse" element={<AdminWarehousePage />} />
+                <Route path="stock" element={<AdminStockPage />} />
                 <Route path="orders" element={<AdminOrdersPage />} />
                 <Route path="support" element={<AdminSupportPage />} />
               </Route>

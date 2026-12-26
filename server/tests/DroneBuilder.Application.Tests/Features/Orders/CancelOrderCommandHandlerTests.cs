@@ -57,6 +57,11 @@ public class CancelOrderCommandHandlerTests
         Assert.True(result.IsSuccess);
         Assert.Equal(Status.Cancelled, order.Status);
         Assert.Equal(13, warehouseItem.Quantity);
+
+        StockChange change = Assert.Single(warehouseItem.StockChanges);
+        Assert.Equal(3, change.Change);
+        Assert.Equal(StockChangeReason.OrderCancelled, change.Reason);
+        Assert.Equal(order.Id, change.OrderId);
         await _outbox.Received(1).StoreEventAsync(Arg.Is<OrderCancelledEvent>(e => e.OrderId == OrderId && e.Reason == OrderCancellationReason.ByCustomer), "order-queue",
             Arg.Any<CancellationToken>());
 

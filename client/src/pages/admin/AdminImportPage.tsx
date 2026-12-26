@@ -51,7 +51,7 @@ const AdminImportPage: React.FC = () => {
             <a href="https://www.racedayquads.com" target="_blank" rel="noreferrer" className="text-cyan-400 hover:underline">
               RaceDayQuads
             </a>
-            . Prices come from the source; stock starts at 0 and is managed in the warehouse.
+            . Prices come from the source; stock starts at 0 and is managed on the Stock page.
           </p>
         </div>
         <Button

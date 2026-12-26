@@ -512,6 +512,44 @@ namespace DroneBuilder.Infrastructure.Migrations
                     b.ToTable("Reviews");
                 });
 
+            modelBuilder.Entity("DroneBuilder.Domain.Entities.StockChange", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("AdminId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Change")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("OrderId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("QuantityAfter")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Reason")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("WarehouseItemId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AdminId");
+
+                    b.HasIndex("OrderId");
+
+                    b.HasIndex("WarehouseItemId", "CreatedAt");
+
+                    b.ToTable("StockChanges");
+                });
+
             modelBuilder.Entity("DroneBuilder.Domain.Entities.SupportConversation", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1319,6 +1357,31 @@ namespace DroneBuilder.Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("DroneBuilder.Domain.Entities.StockChange", b =>
+                {
+                    b.HasOne("DroneBuilder.Domain.Entities.User", "Admin")
+                        .WithMany()
+                        .HasForeignKey("AdminId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("DroneBuilder.Domain.Entities.Order", "Order")
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("DroneBuilder.Domain.Entities.WarehouseItem", "WarehouseItem")
+                        .WithMany("StockChanges")
+                        .HasForeignKey("WarehouseItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Admin");
+
+                    b.Navigation("Order");
+
+                    b.Navigation("WarehouseItem");
+                });
+
             modelBuilder.Entity("DroneBuilder.Domain.Entities.SupportConversation", b =>
                 {
                     b.HasOne("DroneBuilder.Domain.Entities.User", "AssignedTo")
@@ -1514,6 +1577,11 @@ namespace DroneBuilder.Infrastructure.Migrations
             modelBuilder.Entity("DroneBuilder.Domain.Entities.Warehouse", b =>
                 {
                     b.Navigation("WarehouseItems");
+                });
+
+            modelBuilder.Entity("DroneBuilder.Domain.Entities.WarehouseItem", b =>
+                {
+                    b.Navigation("StockChanges");
                 });
 #pragma warning restore 612, 618
         }

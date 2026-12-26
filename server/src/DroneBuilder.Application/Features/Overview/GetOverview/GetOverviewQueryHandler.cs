@@ -3,6 +3,7 @@ using DroneBuilder.Application.Common.Pagination;
 using DroneBuilder.Application.Common.Repositories;
 using DroneBuilder.Application.Features.Imports;
 using DroneBuilder.Application.Features.Orders;
+using DroneBuilder.Application.Features.Warehouses;
 using DroneBuilder.Domain.Entities;
 using FluentResults;
 
@@ -32,7 +33,7 @@ public class GetOverviewQueryHandler(
             await supportRepository.CountWaitingConversationsAsync(cancellationToken),
             await supportRepository.GetLongestWaitingMessageTimeAsync(cancellationToken),
             await productRepository.CountNeedingReviewAsync(cancellationToken),
-            await warehouseRepository.CountEmptyItemsAsync(cancellationToken),
+            await warehouseRepository.CountItemsAsync(StockLevel.Out, cancellationToken),
             await GetDailySalesAsync(query.DayStarts, cancellationToken),
             latestOrders.Items.Select(order => order.ToModel()).ToList(),
             latestImports.FirstOrDefault()?.ToModel()));

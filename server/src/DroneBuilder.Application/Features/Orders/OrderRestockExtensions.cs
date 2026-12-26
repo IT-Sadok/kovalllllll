@@ -34,7 +34,7 @@ public static class OrderRestockExtensions
                 await warehouseRepository.AddWarehouseItemAsync(warehouseItem, cancellationToken);
             }
 
-            warehouseItem.Quantity += item.Quantity;
+            warehouseItem.ReturnFromOrder(item.Quantity, order.Id);
         }
 
         return Result.Ok();
